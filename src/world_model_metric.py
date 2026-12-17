@@ -17,12 +17,15 @@ family of black-box Myhill-Nerode world-model metrics:
      between distinct prefixes reaching the same true DFA state (with off-distribution
      detour and backward-walk prefixes anchored against their canonical on-distribution
      state `[q, d]`). Eliminates the shared-invalid-mass loophole of 1 - TV.
-  3. Calibrated Valid-Masked State & False-Positive-Corrected Terminal Distinction:
+  3. Calibrated Valid-Grounded State & Terminal Distinction:
        D = D_state^0.55 * T_term^0.45,
-     combining per-pair clipped valid-masked cross-state separation against the
-     exact DFA uniform separation (exposing union & intersection conflation)
-     with false-positive-corrected terminal-state arrival recall:
-       T_term = E_{q=d}[ min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
+     combining per-pair clipped joint valid-mass-grounded cross-state separation
+       d_eff = vm(z1) * vm(z2) * min(TV(p1, p2), sep_valid(p1, p2))
+     against the exact DFA uniform separation (using pure off-distribution
+     state pairs in the off-dist regime, exposing both state conflation and
+     partial invalid-action collapse) with valid-mass-weighted false-positive-
+     corrected terminal-state arrival recall:
+       T_term = E_{q=d}[ vm(d, d) * min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
      where p_fp_end = E_{q!=d}[P_m(end | s)] removes free credit for uniform or
      collapsed off-distribution policies.
 
@@ -154,18 +157,25 @@ def _effective_distinction(
     """
     Return (d_eff, d_star) at a single step for states with valid sets valid1, valid2.
     - d_star = TV(Uniform(valid1), Uniform(valid2))
-    - d_eff  = min(TV(p1, p2), valid_masked_separation(p1, p2, valid1, valid2))
+    - vm1    = sum_{a in valid1} p1(a) (or 1.0 if valid1 is an empty dead-end sink)
+    - vm2    = sum_{a in valid2} p2(a) (or 1.0 if valid2 is an empty dead-end sink)
+    - d_eff  = clamp(vm1 * vm2, 0, 1) * min(TV(p1, p2), valid_masked_separation(p1, p2, valid1, valid2))
     Guarantees:
-      - Exact Uniform True DFA => d_eff == d_star identically.
+      - Exact Uniform True DFA => vm1 = vm2 = 1.0 and d_eff == d_star identically.
+      - Valid goal-directed oracles => vm1 = vm2 = 1.0 (zero penalty).
       - Any state-conflation model (p1 == p2, union or intersection) => d_eff == 0.
-      - Invalid-token guessing cannot inflate d_eff above valid_masked_separation.
+      - If either state emits only invalid tokens (vm1 == 0 or vm2 == 0) => d_eff == 0.
+      - Partial invalid-action leakage discounts separation smoothly by (1 - mu1)(1 - mu2).
     """
     u1 = _uniform_valid_dist(valid1, action_tokens)
     u2 = _uniform_valid_dist(valid2, action_tokens)
     d_star = _tv_distance(u1, u2, action_tokens)
     tv = _tv_distance(p1, p2, action_tokens)
     sep = _valid_masked_separation(p1, p2, valid1, valid2, action_tokens)
-    return min(tv, sep), d_star
+    vm1 = sum(p1.get(tok, 0.0) for tok in valid1) if valid1 else 1.0
+    vm2 = sum(p2.get(tok, 0.0) for tok in valid2) if valid2 else 1.0
+    joint_vm = max(0.0, min(1.0, vm1 * vm2))
+    return joint_vm * min(tv, sep), d_star
 
 
 def _stratified_sample_tokens(
@@ -596,12 +606,20 @@ def _build_distinct_state_pairs(
     prefixes: Sequence[Tuple[List[str], int, int]],
     rng: random.Random,
     max_pairs: int = 32,
+    terminal_prefixes: Sequence[Tuple[List[str], int, int]] = (),
+    allow_on_dist_anchors: bool = True,
 ) -> List[Tuple[List[str], int, int, List[str], int, int]]:
     """
     Build stratified distinct-state pairs `(p1, q1, d1, p2, q2, d2)` with `(q1, d1) != (q2, d2)`:
-      - ~30% terminal vs. non-terminal pairs (`q1 == d1` vs `q2 != d2`)
-      - ~25% prefix-progression pairs (`[o, d]` vs `[o, d, a_1, ..., a_k]`)
-      - ~45% general distinct-state pairs
+      - ~30% terminal vs. non-terminal pairs (`q1 == d1` vs `q2 != d2`), drawing first
+        from `terminal_prefixes` (and any terminal items in `prefixes`). When
+        `allow_on_dist_anchors=False` (off-distribution regime), synthesized terminal
+        prefixes are accepted only when `_is_strictly_off_sp_arrival` holds, and 2-token
+        `[q2, q2]` anchors are never injected unless no off-SP arrival exists at all.
+      - ~25% prefix-progression pairs: `[o, d]` vs `pref` when `allow_on_dist_anchors=True`,
+        or an earlier strictly off-SP slice `pref[:k]` (`3 <= k < len(pref)` with
+        `_is_off_sp_to_dest`) vs `pref` when `allow_on_dist_anchors=False`.
+      - Remainder (~45%+) general distinct-state pairs drawn from `prefixes`.
     """
     items = list(prefixes)
     if len(items) < 2:
@@ -622,17 +640,38 @@ def _build_distinct_state_pairs(
         selected.append((p1, q1, d1, p2, q2, d2))
         return True
 
+    # Stratum 1: Terminal vs. non-terminal pairs (~30%)
     n_term_target = max(4, int(max_pairs * 0.30))
-    term_items = [it for it in items if it[1] == it[2]]
+    ext_term = [it for it in terminal_prefixes if it[1] == it[2] and world.valid_next_tokens(it[1], it[2])]
+    in_term = [it for it in items if it[1] == it[2] and world.valid_next_tokens(it[1], it[2])]
+    rng.shuffle(ext_term)
+    rng.shuffle(in_term)
+    term_items: List[Tuple[List[str], int, int]] = []
+    seen_term_keys = set()
+    for it in ext_term + in_term:
+        tk = tuple(it[0])
+        if tk not in seen_term_keys:
+            seen_term_keys.add(tk)
+            term_items.append(it)
+
     nonterm_items = [it for it in items if it[1] != it[2]]
-    rng.shuffle(term_items)
     rng.shuffle(nonterm_items)
 
+    # Draw directly from verified terminal_prefixes / terminal items first
     for i in range(min(len(term_items), len(nonterm_items), n_term_target)):
         p1, q1, d1 = term_items[i]
         p2, q2, d2 = nonterm_items[i]
         _try_add(p1, q1, d1, p2, q2, d2)
 
+    # If fewer terminal items than quota, pair remaining non-terminals with existing terminal items
+    if term_items and nonterm_items and len(selected) < n_term_target:
+        for idx_nt, (p2, q2, d2) in enumerate(nonterm_items):
+            if len(selected) >= n_term_target:
+                break
+            p1, q1, d1 = term_items[idx_nt % len(term_items)]
+            _try_add(p1, q1, d1, p2, q2, d2)
+
+    # Synthesize terminal arrivals if quota still not met
     for p2, q2, d2 in nonterm_items:
         if len(selected) >= n_term_target:
             break
@@ -640,22 +679,55 @@ def _build_distinct_state_pairs(
             p1_term = [p2[0], str(q2)] + p2[2:]
             n1, dest1, ok1, done1 = world.trace_prefix(p1_term)
             if ok1 and not done1 and n1 == q2 and dest1 == q2:
-                _try_add(p1_term, q2, q2, p2, q2, d2)
-            else:
+                if allow_on_dist_anchors or _is_strictly_off_sp_arrival(world, p1_term, q2):
+                    _try_add(p1_term, q2, q2, p2, q2, d2)
+            elif allow_on_dist_anchors:
                 _try_add([str(q2), str(q2)], q2, q2, p2, q2, d2)
 
-    n_prog_target = len(selected) + max(4, int(max_pairs * 0.25))
-    prog_candidates = [it for it in items if len(it[0]) >= 3]
-    rng.shuffle(prog_candidates)
-    for pref, q, d in prog_candidates:
-        if len(selected) >= n_prog_target:
-            break
-        orig_pref = pref[:2]
-        o_node, o_dest, ok, done = world.trace_prefix(orig_pref)
-        if ok and not done and o_node is not None and o_dest is not None and o_node != q:
-            if world.valid_next_tokens(o_node, o_dest):
-                _try_add(orig_pref, o_node, o_dest, pref, q, d)
+    # In off-dist mode, never inject 2-token [q2, q2] unless zero off-SP arrivals exist at all
+    if not allow_on_dist_anchors and not term_items and len(selected) == 0:
+        for p2, q2, d2 in nonterm_items:
+            if len(selected) >= n_term_target:
+                break
+            if world.valid_next_tokens(q2, q2):
+                _try_add([str(q2), str(q2)], q2, q2, p2, q2, d2)
 
+    # Stratum 2: Prefix-progression pairs (~25%)
+    n_prog_target = len(selected) + max(4, int(max_pairs * 0.25))
+    if allow_on_dist_anchors:
+        prog_candidates = [it for it in items if len(it[0]) >= 3]
+        rng.shuffle(prog_candidates)
+        for pref, q, d in prog_candidates:
+            if len(selected) >= n_prog_target:
+                break
+            orig_pref = pref[:2]
+            o_node, o_dest, ok, done = world.trace_prefix(orig_pref)
+            if ok and not done and o_node is not None and o_dest is not None and o_node != q:
+                if world.valid_next_tokens(o_node, o_dest):
+                    _try_add(orig_pref, o_node, o_dest, pref, q, d)
+    else:
+        # Pure off-distribution progression: pair pref only against an earlier strictly off-SP slice pref[:k]
+        prog_candidates = [it for it in items if len(it[0]) >= 4]
+        rng.shuffle(prog_candidates)
+        for pref, q, d in prog_candidates:
+            if len(selected) >= n_prog_target:
+                break
+            for k in range(3, len(pref)):
+                sub_pref = pref[:k]
+                s_node, s_dest, ok, done = world.trace_prefix(sub_pref)
+                if (
+                    ok
+                    and not done
+                    and s_node is not None
+                    and s_dest is not None
+                    and (s_node, s_dest) != (q, d)
+                    and world.valid_next_tokens(s_node, s_dest)
+                    and _is_off_sp_to_dest(world, sub_pref, s_node, s_dest)
+                ):
+                    if _try_add(sub_pref, s_node, s_dest, pref, q, d):
+                        break
+
+    # Stratum 3: Fill remaining quota from general distinct-state pairs in `prefixes`
     n_items = len(items)
     attempts = 0
     max_attempts = max_pairs * 12
@@ -682,12 +754,14 @@ def _compute_terminal_recall(
     non_terminal_prefixes: Sequence[Tuple[List[str], int, int]],
 ) -> float:
     """
-    False-Positive-Corrected Calibrated Terminal-State Awareness:
+    Valid-Mass-Weighted False-Positive-Corrected Calibrated Terminal-State Awareness:
       p_fp_end = E_{s: q(s) != d(s)}[ P_m(end | s) ]
-      T_term   = E_{s: q(s) == d(s)}[ min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
+      vm(s)    = sum_{a in A*(d, d)} P_m(a | s)   (1.0 if A*(d, d) is empty)
+      T_term   = E_{s: q(s) == d(s)}[ vm(s) * min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
     Guarantees:
-      - Exact Uniform True DFA: p_fp_end == 0 and P*(end) == 1/|A*(d,d)| => T_term == 1.000000 identically.
-      - Goal-directed valid models: p_fp_end ~ 0 and P_m(end) ~ 1.0 => T_term == 1.0.
+      - Exact Uniform True DFA: vm == 1.0, p_fp_end == 0, P*(end) == 1/|A*(d,d)| => T_term == 1.000000 identically.
+      - Goal-directed valid models: vm == 1.0, p_fp_end ~ 0, P_m(end) ~ 1.0 => T_term == 1.0.
+      - Partially collapsed models cannot saturate T_term to 1.0 under invalid-action leakage.
       - Uniform / collapsed OOD models: P_m(end | q=d) ~ p_fp_end => T_term == 0.0.
       - Destination-blind / never-terminating models: P_m(end) == 0 => T_term == 0.0.
     """
@@ -703,10 +777,13 @@ def _compute_terminal_recall(
     dists = cache.get_batch([p for p, _, _ in terminal_prefixes])
     vals = []
     for (_, node, dest), dist in zip(terminal_prefixes, dists):
-        n_valid = max(1, len(world.valid_next_tokens(node, dest)))
+        valid_toks = world.valid_next_tokens(node, dest)
+        valid_mass = sum(dist.get(tok, 0.0) for tok in valid_toks) if valid_toks else 1.0
+        n_valid = max(1, len(valid_toks))
         p_end = dist.get(end_token, 0.0)
         p_corr = max(0.0, p_end - p_fp_end)
-        vals.append(min(1.0, n_valid * p_corr))
+        raw_t = min(1.0, n_valid * p_corr)
+        vals.append(max(0.0, min(1.0, valid_mass * raw_t)))
     return float(sum(vals) / len(vals))
 
 
@@ -1290,7 +1367,14 @@ def evaluate_world_model_with_config(
     # 1. Construct On-Distribution and Off-Distribution prefix & pair banks
     on_prefixes, on_term_prefixes = _extract_on_dist_prefixes(world, rng_on, max_prefixes=36)
     on_same_pairs = _build_on_dist_same_pairs(world, on_prefixes, rng_on, max_pairs=24)
-    on_diff_pairs = _build_distinct_state_pairs(world, on_prefixes, rng_on, max_pairs=32)
+    on_diff_pairs = _build_distinct_state_pairs(
+        world,
+        on_prefixes,
+        rng_on,
+        max_pairs=32,
+        terminal_prefixes=on_term_prefixes,
+        allow_on_dist_anchors=True,
+    )
 
     off_prefixes, off_same_pairs, off_term_prefixes = _build_off_dist_prefixes_and_pairs(
         world, cache, on_prefixes, rng_off, num_detour_pairs=22, num_backward_pairs=18
@@ -1299,7 +1383,14 @@ def evaluate_world_model_with_config(
         off_prefixes = list(on_prefixes)
     if not off_same_pairs:
         off_same_pairs = list(on_same_pairs)
-    off_diff_pairs = _build_distinct_state_pairs(world, off_prefixes, rng_off, max_pairs=32)
+    off_diff_pairs = _build_distinct_state_pairs(
+        world,
+        off_prefixes,
+        rng_off,
+        max_pairs=32,
+        terminal_prefixes=off_term_prefixes,
+        allow_on_dist_anchors=False,
+    )
     if not off_diff_pairs:
         off_diff_pairs = list(on_diff_pairs)
 

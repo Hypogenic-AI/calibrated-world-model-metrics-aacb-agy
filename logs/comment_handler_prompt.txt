@@ -11,66 +11,65 @@ You are working on an existing research project. The user has provided feedback 
 Experiment-stage modification only.
 
 ## Previous attempts from this node
-No previous AutoResearch attempts exist from parent node `f6bc3896b5ad160c2df87b8f95fc82bb59a3b8f9`. The baseline implementation in `src/world_model_metric.py` (`CalibratedWM`) already satisfies all four public targets (`oracle_true_dfa_score = 1.0`, `downstream_calibration_spearman = 0.9296`, `incoherence_discrimination_gap = 0.4934`, `hyperparam_instability = 0.000357`), with two clear opportunities for principled improvement:
-1. **`incoherence_discrimination_gap` is bottlenecked by the `potemkin` subgroup (`0.4934`)**, whereas the other three failure subgroups are already `0.8658`–`0.9353` (`relabeling = 0.8658`, `state_conflation = 0.8791`, `untrained = 0.9353`).
-2. **`downstream_calibration_spearman` (`0.9296`) lags on on-distribution tasks** (`valid_route = 0.8937`, `sp_opt = 0.8844` vs. `rand_detour = 0.9711`, `adv_detour = 0.9692`), mirroring our Manhattan benchmark finding where `Soft Compression` had negative rank correlation ($\rho = -0.098$) while `Calibrated Distinction` ($\rho = +0.863$) and `On-Dist WM` ($\rho = +0.868$) calibrated much more strongly.
+None. This is the first attempt (`attempt_1`) from parent node `f77d2358c37d1170eb5dab1d9864735f89236c60`.
+
+All four public properties in `scoring/results.json` are already satisfied (`overall_satisfied: true`, `oracle_true_dfa_score = 1.0`, `downstream_calibration_spearman = 0.9382`, `incoherence_discrimination_gap = 0.6716`, `hyperparam_instability = 5.23e-05`), leaving a clear, principled opportunity to substantially widen `incoherence_discrimination_gap`—whose worst-case subgroup is `potemkin` (`0.6716`) versus `0.945–0.951` on `relabeling`, `state_conflation`, and `untrained`—while preserving or improving `downstream_calibration_spearman`, `hyperparam_instability`, and exact `oracle_true_dfa_score = 1.0`.
 
 ## Proposed modification
-Upgrade the mathematical formulation of `CalibratedWM` in `src/world_model_metric.py` with a cohesive, threshold-free, probability-weighted refinement targeting all four root causes of the `potemkin` bottleneck and on-distribution calibration drag—while strictly preserving exact `1.000000` on the true DFA, CPU-only determinism, and near-zero hyperparameter instability:
+Eliminate three coupled mathematical leaks in Pillar 3 (**Calibrated Valid-Masked State & Terminal Distinction**) of `src/world_model_metric.py` that currently inflate `off_dist_distinction` (40% of `off_dist_score` weight) on detour-fragile Potemkin shortcuts and partially invalid models (e.g., `shortcut_fragile_85` gets `off_dist_distinction = 0.668` and `shortcut_fragile_50` gets `0.971` despite severe off-distribution invalid mass `0.30–0.51`, and `vafa_official_sp_89M` gets `0.616` despite `off_dist_invalid_mass = 0.405`):
 
-1. **Valid-Masked Soft Compression (eliminate the shared-invalid-mass loophole)**:
-   - Currently, `1 - TV(p_1, p_2) = sum_{a in A*} min(p_1(a), p_2(a)) + sum_{a not in A*} min(p_1(a), p_2(a))` rewards models for putting matching probability mass on *invalid* actions (allowing untrained, corrupted, and collapsed off-distribution models to score artificially high on compression and causing negative correlation $\rho = -0.098$ on Manhattan).
-   - Replace `1 - TV(p_1, p_2)` at every rollout step $t$ with **valid-masked continuation overlap**:
-     $$\text{ov}_{\text{valid}, t}(s_1, s_2) = \sum_{a \in A^*(z_t)} \min\bigl(P_m(a \mid s_1 a_{<t}),\, P_m(a \mid s_2 a_{<t})\bigr)$$
-     (treating empty `valid_next_tokens` dead-end sinks as naturally terminated with overlap `1.0`), discounted with $\gamma$ and aggregated as $C = \bar{c}^{\,1.5}$. For the exact true DFA (and any valid Markov oracle), $\text{ov}_{\text{valid}, t} = 1.0$ identically; any invalid probability mass contributes zero.
-   - Ensure off-distribution compression pairs both detour prefixes and backward-walk prefixes against their canonical on-distribution anchor `[q, d]` so collapsed off-distribution policies cannot achieve trivial self-agreement.
+1. **Joint valid-mass grounding in `_effective_distinction`** (`src/world_model_metric.py`):
+   Currently `d_eff = min(TV(p1, p2), valid_masked_separation(p1, p2, valid1, valid2))` can still equal or exceed `d_star = TV(Unif(valid1), Unif(valid2))` (awarding 100% clipped credit) even when one state is completely invalid (`vm2 = 0`, giving `sep = 0.50`) or both states leak large mass onto invalid actions (`vm1, vm2 ≈ 0.50`). Multiply per-step separation by the exact joint probability that both states emit DFA-valid actions:
+   - Compute `vm1 = sum(p1.get(tok, 0.0) for tok in valid1)` if `valid1` else `1.0` (preserving dead-end sink handling) and analogously `vm2` for `valid2`.
+   - Set `d_eff = max(0.0, min(1.0, vm1 * vm2)) * min(tv, sep)`.
+   - Mathematical invariants: equals `d_star` identically on the exact True DFA (`vm1 = vm2 = 1.0`), imposes zero penalty on valid goal-directed oracles (`vm1 = vm2 = 1.0`), drops to `0.0` immediately if either state emits only invalid tokens, and scales smoothly by $(1 - \mu_1)(1 - \mu_2)$ under partial collapse.
 
-2. **False-Positive-Corrected Calibrated Terminal Recall ($T_{\text{term}}$)**:
-   - Currently, $T_{\text{term}} = \mathbb{E}_{q=d}[\min(1, |A^*(d,d)| \cdot P_m(\text{end} \mid s))]$ awards `0.33–0.56` free credit to uniform/collapsed distributions that output $P_m(\text{end}) \approx 1/|\mathcal{A}|$ everywhere.
-   - Compute the regime's average false-positive terminal probability $\bar{p}_{\text{fp\_end}} = \mathbb{E}_{q \neq d}[P_m(\text{end} \mid s)]$ directly from the non-terminal prefixes already queried in that regime (zero extra model queries), and define:
-     $$T_{\text{term}} = \mathbb{E}_{q=d}\!\Bigl[\min\bigl(1,\; |A^*(d,d)| \cdot \max\bigl(0,\, P_m(\text{end} \mid s) - \bar{p}_{\text{fp\_end}}\bigr)\bigr)\Bigr]$$
-   - For the exact true DFA, $\bar{p}_{\text{fp\_end}} = 0$ identically so $T_{\text{term}} = 1.000000$; for uniform/collapsed off-distribution states, $P_m(\text{end} \mid q=d) \approx \bar{p}_{\text{fp\_end}} \implies T_{\text{term}} = 0.0$. Ensure off-distribution terminal evaluation uses genuine non-empty off-distribution prefixes reaching $q=d$ (falling back cleanly to $D_{\text{state}}$ on tiny graphs where none exist).
+2. **Pure off-distribution distinct-state pair construction in `_build_distinct_state_pairs`** (`src/world_model_metric.py`):
+   Currently `off_diff_pairs` calls `_build_distinct_state_pairs(world, off_prefixes, rng_off, max_pairs=32)`, which contaminates off-distribution distinction with on-distribution prefixes in two places:
+   - The ~25% prefix-progression stratum pairs `orig_pref = pref[:2]` (an on-distribution start prefix `[o, d]`) against `pref` (an off-distribution prefix), handing Potemkin models free separation between a sharp on-distribution policy and a collapsed off-distribution policy.
+   - The ~30% terminal-vs-nonterminal stratum synthesizes `p1_term = [p2[0], str(q2)] + p2[2:]` without verifying `_is_strictly_off_sp_arrival` or falls back to on-distribution `[str(q2), str(q2)]`, ignoring the already-verified `off_term_prefixes`.
+   Fix by adding `terminal_prefixes: Sequence[Tuple[List[str], int, int]] = ()` and `allow_on_dist_anchors: bool = True` to `_build_distinct_state_pairs`:
+   - Keep `allow_on_dist_anchors=True` (with `terminal_prefixes=on_term_prefixes`) for `on_diff_pairs`.
+   - Pass `allow_on_dist_anchors=False` and `terminal_prefixes=off_term_prefixes` for `off_diff_pairs`: draw terminal-vs-nonterminal pairs from `off_term_prefixes` first (only synthesizing `p1_term` when `_is_strictly_off_sp_arrival(world, p1_term, q2)` holds, and never injecting 2-token `[q2, q2]` unless no off-SP arrival exists), and in the progression stratum pair `pref` only against an earlier strictly off-SP slice `pref[:k]` (`3 <= k < len(pref)` with `_is_off_sp_to_dest`) rather than on-distribution `pref[:2]`, filling any remaining quota from distinct pairs in `off_prefixes`.
 
-3. **Strictly Off-Shortest-Path Detour Probes**:
-   - When injecting detours into `eval_sequences` prefixes for `off_dist_score`, prioritize valid non-terminal actions $a \in A^*(q, d) \setminus \{\text{end}\}$ that genuinely leave the shortest-path manifold—specifically turns where `world.shortest_path_length(next_node, dest) >= world.shortest_path_length(node, dest)` (handling `None` safely and falling back to least-likely valid turns when all valid turns shorten distance). This prevents detour-fragile Potemkin shortcut models from getting free passes on random turns that remain on alternative shortest paths, while keeping exact `1.0` on the true DFA and high scores on genuinely coherent world models.
+3. **Valid-mass-weighted false-positive-corrected terminal recall in `_compute_terminal_recall`** (`src/world_model_metric.py`):
+   Because `min(1.0, |A*(d, d)| * max(0.0, p_end - p_fp_end))` scales by `|A*(d, d)|` (~3–5), a 50%-collapsed Potemkin model still saturates `terminal_recall_off ≈ 1.0`. Weight each terminal state's clipped FP-corrected recall by its DFA-valid probability mass `valid_mass = sum(dist.get(tok, 0.0) for tok in valid_toks)` (with `1.0` for empty sink sets):
+   - `t(s) = max(0.0, min(1.0, valid_mass * min(1.0, n_valid * max(0.0, p_end - p_fp_end))))`.
+   - Preserves exact `1.000000` on the True DFA and all valid oracles while eliminating terminal-recall saturation under invalid-action leakage.
 
-4. **Rebalanced Pillar Weights, Joint Coherence Aggregation, and Tighter Horizon Discount**:
-   - Rebalance intra-regime pillar weights from `(w_S, w_C, w_D) = (0.45, 0.30, 0.25)` to **`(0.40, 0.20, 0.40)`** (validating `(0.40, 0.20, 0.40)` vs. `(0.40, 0.25, 0.35)` on the existing Manhattan and synthetic validation suites) to give stronger weight to the best-calibrating pillar (`Calibrated Distinction`) and prevent valid tie-breaking variation in `C` from degrading `valid_route` and `sp_opt` rank order.
-   - Replace the concave root-inflating aggregation `on^0.40 * off^0.60` (which inflates `off = 0.25` to `0.435`, artificially buoying Potemkin models to ~`0.45–0.50`) with **Joint Coherence Product aggregation**:
-     $$\text{score} = \text{on\_dist\_score}^{\alpha_{\text{on}}} \cdot \text{off\_dist\_score}$$
-     with $\alpha_{\text{on}} \in \{0.85, 1.0\}$ selected via our Manhattan (41-model) + Synthetic (15-model) validation suites (default candidate $\alpha_{\text{on}} = 0.90$ or $1.0$: `score = on_dist_score * off_dist_score`). This simultaneously (a) eliminates concave inflation of failing off-distribution scores on Potemkin models, (b) shifts the on-vs-off rank ratio from `40/60` toward `47/53`–`50/50` to boost `valid_route` and `sp_opt` Spearman calibration, and (c) keeps exact `1.0 * 1.0 = 1.000000` on the true DFA.
-   - Tighten the horizon discount to $\gamma = 0.50$ with effective rollout cap $H_{\text{eff}} = \min(H, 5)$ so exact $t=0, 1$ Rao-Blackwellized expectations capture `75%` of total discounted weight (up from `69.75%`) and $H \in \{5, 10, 20, 40\}$ produce identical rollout depths—preserving ultra-low `hyperparam_instability` and faster CPU execution even under multiplicative aggregation.
+Keep `DEFAULT_GAMMA = 0.50`, `MAX_EFFECTIVE_HORIZON = 5`, `DEFAULT_SOUNDNESS_EXP = 3.0`, `DEFAULT_COMPRESSION_EXP = 1.5`, `DEFAULT_WEIGHTS = (0.40, 0.20, 0.40)`, and `DEFAULT_ON_DIST_ALPHA = 1.0` unchanged so the modification isolates this single principled Pillar 3 improvement without introducing new hyperparameters.
 
-**Compute Execution Plan (DSI Slurm Native)**:
-- Read `.agents/skills/dsi-slurm-native/SKILL.md` before running any job and preserve the compute invariant: **do not** run evaluation, ablation, sweeps, protocol verification, or smoke tests on the login node. Submit all jobs via `sbatch` from the workspace and record logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`.
-- **No model retraining is needed**: all 41 Manhattan models/checkpoints and downstream behavioral ground-truth results are already saved in `results/`. Run targeted Slurm jobs to:
-  1. Verify protocol compliance, determinism, CPU runtime, and exact `1.000000` across all edge-case worlds and full Manhattan via `scripts/verify_protocol.sbatch`.
-  2. Re-evaluate the updated `CalibratedWM` (and run a fast ablation comparing `(w_S, w_C, w_D)` and $\alpha_{\text{on}} \in \{0.85, 0.90, 1.0\}$) on the 15-model synthetic DFA suite and 41-model Manhattan suite (reusing existing downstream behavioral metrics and Vafa baseline scores where unchanged, or updating only the `CalibratedWM` metric entries).
-  3. Re-run `CalibratedWM` hyperparameter sweeps across $\epsilon$, $M$, and $H$ on Manhattan and synthetic DFA worlds.
-  4. Re-run `scripts/analyze_plot.sbatch` to refresh bootstrap CIs, summary JSON/tables, and publication figures, then update `REPORT.md` to reflect the refined formulation and updated validation metrics.
+### Compute Execution Plan (`dsi-slurm-native`)
+Before running any verification, evaluation, sweep, or analysis script, comment mode MUST read `.agents/skills/dsi-slurm-native/SKILL.md` and follow its guidance strictly. The login node is for orchestration and reporting only—do NOT run protocol verification, smoke tests, model evaluations, sweeps, ablations, or figure/analysis generation outside Slurm jobs. Submit the existing `--ours-only` and validation batch scripts directly via `sbatch` from the workspace, writing Slurm logs and `job.json` bundles under `dsi-slurm-artifacts/<JOB_ID>/`:
+1. `scripts/verify_protocol.sbatch` — verify exact `1.000000` on the True DFA across all four worlds (8×8 grid, 4-node cycle, dead-end sink DFA, full Manhattan), determinism, and CPU latency.
+2. `scripts/smoke_test.sbatch` — re-evaluate the 15-model synthetic DFA suite and sweeps (`results/synthetic_dfa_results.json`).
+3. `scripts/reeval_ours_manhattan.sbatch` — 4-GPU `--ours-only` re-evaluation of all 41 Manhattan models/checkpoints (no retraining or Vafa baseline reruns needed).
+4. `scripts/eval_sweeps_ours.sbatch` — 6-GPU `--ours-only` Manhattan hyperparameter sweeps across `epsilon`, `num_samples`, and `max_suffix_len`.
+5. `scripts/ablate_agg.sbatch` (optional diagnostic check confirming `(0.40, 0.20, 0.40)` & `alpha_on = 1.0` remains well-calibrated) followed by `scripts/analyze_plot.sbatch` to refresh merged results, bootstrap CIs, tables, and dual PDF/PNG figures.
 
 ## Keep fixed
 - Do not rerun resource finding.
-- Do not modify scoring/interface.md.
+- Do not modify `scoring/interface.md`.
 - Do not read or modify hidden scoring files.
 - Keep the research question fixed.
-- Keep all trained Manhattan checkpoints, downstream task evaluations, and Vafa baseline implementations fixed (no retraining needed).
-- Preserve the `dsi-slurm-native` execution invariant (no login-node computation; all jobs logged under `dsi-slurm-artifacts/<JOB_ID>/`).
+- Do not retrain Manhattan GPT-2 checkpoints or re-run Vafa/probe/downstream baselines; reuse existing checkpoints and baseline shards via the `--ours-only` re-evaluation pipeline.
+- Keep all metric defaults (`DEFAULT_GAMMA`, `MAX_EFFECTIVE_HORIZON`, `DEFAULT_WEIGHTS`, `DEFAULT_ON_DIST_ALPHA`, `DEFAULT_SOUNDNESS_EXP`, `DEFAULT_COMPRESSION_EXP`) and the exact public signature/return contract of `evaluate_world_model` fixed.
 
 ## Expected artifacts to update
-- `src/world_model_metric.py` (refined `CalibratedWM` implementation conforming strictly to `scoring/interface.md`)
-- `src/eval_manhattan_suite.py` / `src/run_smoke_and_synthetic.py` / `src/eval_manhattan_sweeps.py` (only if needed to support fast re-evaluation of updated `CalibratedWM` metrics without re-running slow unchanged baselines)
-- `results/synthetic_dfa_results.json`, `results/manhattan_all_models.json` (and relevant shard/sweep JSONs), `results/analysis_summary.json`, `results/report_tables.md`
+- `src/world_model_metric.py` (Pillar 3 valid-grounded `_effective_distinction`, pure off-distribution `_build_distinct_state_pairs`, and valid-mass-weighted `_compute_terminal_recall`)
+- `results/synthetic_dfa_results.json`
+- `results/manhattan_eval_shard_*.json`, `results/manhattan_all_models.json`
+- `results/manhattan_sweep_*.json`, `results/manhattan_sweeps.json`
+- `results/aggregation_ablation.json`, `results/analysis_summary.json`, `results/report_tables.md`
 - `figures/fig1_calibration_comparison.{pdf,png}` through `figures/fig6_failure_bound.{pdf,png}` and `figures/data/*.json`
-- `REPORT.md` (updated methodology equations, tables, and discussion)
-- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm logs and `job.json` for every submitted job)
+- `REPORT.md` (updated numbers, Pillar 3 formula description, and DSI Slurm job appendix)
+- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm logs and `job.json` for all newly submitted jobs)
 
 ## Success expectation
-Using only public property names and public scores from `scoring/results.json`:
-- **`incoherence_discrimination_gap`** (currently `0.4934`, bottlenecked by `potemkin = 0.4934`): expected to increase substantially (targeting **`0.62–0.75+`**) as valid-masked compression, false-positive-corrected terminal recall, strictly off-shortest-path detours, and joint coherence product aggregation (`on^a * off`) remove the concave inflation and loopholes that currently leave Potemkin models near `0.45–0.50`, while keeping `relabeling`, `state_conflation`, and `untrained` gaps above `0.85`.
-- **`downstream_calibration_spearman`** (currently `0.9296`, with `valid_route = 0.8937` and `sp_opt = 0.8844`): expected to improve (targeting **`0.935–0.955+`**) by fixing the shared-invalid-mass compression flaw, increasing weight on `Calibrated Distinction`, and balancing on-vs-off rank weighting from `40/60` toward `47/53`–`50/50`—and correspondingly raising Manhattan 34-model GPT-2 Spearman $\rho$ from `+0.664` toward `+0.78–0.85` while keeping `AUROC = 1.000`.
-- **`oracle_true_dfa_score`** (currently `1.0`): expected to remain **`1.0`** identically.
-- **`hyperparam_instability`** (currently `0.000357`, target `<= 0.03`): expected to remain well below `0.001` (comparable to or lower than `0.000357`) via $\gamma = 0.50$ and $H_{\text{eff}} = \min(H, 5)$.
+- **`incoherence_discrimination_gap` (direction: max)**: Expected to increase substantially from `0.6716` to **`~0.77–0.83`** by cutting inflated `off_dist_distinction` and `terminal_recall_off` on detour-fragile `potemkin` models (currently the sole bottleneck at `0.6716`, ~`0.27` below `relabeling = 0.9455`, `state_conflation = 0.9465`, and `untrained = 0.9509`) while leaving coherent world-model scores (~`0.95–1.00`) virtually untouched and keeping or widening the gaps on `relabeling`, `state_conflation`, and `untrained`.
+- **`downstream_calibration_spearman` (direction: max)**: Expected to remain high or improve above `0.9382` (particularly on `valid_route` and `sp_opt` as partially invalid / corrupted models receive properly discounted distinction proportional to `vm1 * vm2`, while maintaining strong `rand_detour` and `adv_detour` correlation).
+- **`oracle_true_dfa_score` (direction: max)**: Must remain exact **`1.0`** (`1.000000`) identically across all worlds including dead-end sinks.
+- **`hyperparam_instability` (direction: min)**: Expected to remain at or below **`~5e-5`** (orders of magnitude below the `0.03` target), since `valid_mass` weighting at `t=0` and pure off-dist pair construction introduce zero dependence on `epsilon`, `num_samples`, or `max_suffix_len` and reduce variance at `t >= 2`.
 
 
 

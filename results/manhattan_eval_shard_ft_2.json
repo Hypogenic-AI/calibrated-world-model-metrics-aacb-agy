@@ -8,22 +8,22 @@
       "group": "incoherent_corrupt",
       "step": 800,
       "ours": {
-        "score": 0.16655673826320405,
-        "on_dist_score": 0.738673769442962,
-        "off_dist_score": 0.2254807807630768,
-        "detour_gap": 0.5131929886798853,
+        "score": 0.1297065278808126,
+        "on_dist_score": 0.6951761471782993,
+        "off_dist_score": 0.18658080891769346,
+        "detour_gap": 0.5085953382606059,
         "soundness": 0.06414833704059289,
         "on_dist_soundness": 0.8117441576797966,
         "off_dist_soundness": 0.07902531411368292,
         "compression": 0.08977758403726367,
         "on_dist_compression": 0.361423754099697,
         "off_dist_compression": 0.24839978838939003,
-        "distinction": 0.5890282970161517,
-        "on_dist_distinction": 0.9609574885357757,
-        "off_dist_distinction": 0.6129597865079988,
-        "terminal_recall_on": 1.0,
-        "terminal_recall_off": 0.9269792232218428,
-        "soft_mn_score": 0.3146396212524082,
+        "distinction": 0.31523557685439935,
+        "on_dist_distinction": 0.8256759554581026,
+        "off_dist_distinction": 0.38179091297323775,
+        "terminal_recall_on": 0.9976695980356525,
+        "terminal_recall_off": 0.8798044544422696,
+        "soft_mn_score": 0.20740192747989006,
         "invalid_mass": 0.319015892420885,
         "on_dist_invalid_mass": 0.06716165337679054,
         "off_dist_invalid_mass": 0.5708701314649794,
@@ -53,7 +53,7 @@
         "random_detour_p30": 0.008333333333333333,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 3.1853268146514893
+      "elapsed_s": 11.9584379196167
     },
     {
       "id": "ft89m_nsp_s300",
@@ -61,22 +61,22 @@
       "group": "coherent_trained",
       "step": 300,
       "ours": {
-        "score": 0.3972625070845502,
-        "on_dist_score": 0.7703060758613014,
-        "off_dist_score": 0.5157203344662179,
-        "detour_gap": 0.2545857413950835,
+        "score": 0.3439312966936,
+        "on_dist_score": 0.7331919537291541,
+        "off_dist_score": 0.4690876583469033,
+        "detour_gap": 0.26410429538225083,
         "soundness": 0.3185816082682969,
         "on_dist_soundness": 0.8407931044658494,
         "off_dist_soundness": 0.3789060668744302,
         "compression": 0.220333961867178,
         "on_dist_compression": 0.41952312651665985,
         "off_dist_compression": 0.5252009911745074,
-        "distinction": 0.6651698035245408,
-        "on_dist_distinction": 0.9562935221959672,
-        "off_dist_distinction": 0.6955707511194787,
-        "terminal_recall_on": 0.9760223594640122,
-        "terminal_recall_off": 0.7385077125989775,
-        "soft_mn_score": 0.4602376726609538,
+        "distinction": 0.46389300143300827,
+        "on_dist_distinction": 0.8452343357791864,
+        "off_dist_distinction": 0.5488335977328282,
+        "terminal_recall_on": 0.9214931448160391,
+        "terminal_recall_off": 0.663149070091294,
+        "soft_mn_score": 0.3619420386546506,
         "invalid_mass": 0.1662722065575561,
         "on_dist_invalid_mass": 0.0561643430475904,
         "off_dist_invalid_mass": 0.2763800700675218,
@@ -106,7 +106,7 @@
         "random_detour_p30": 0.008333333333333333,
         "adv_detour_p30": 0.05
       },
-      "elapsed_s": 2.682288885116577
+      "elapsed_s": 3.1811180114746094
     }
   ]
 }
