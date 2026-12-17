@@ -127,6 +127,7 @@ def evaluate_spec(
     tok_sp: Any,
     frozen_mod: Any,
     device: torch.device,
+    prev_record: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     t0 = time.time()
     kind = spec["kind"]
@@ -193,41 +194,54 @@ def evaluate_spec(
     q_ours_v2 = proxy.unique_queries
     dt_ours_v2 = time.time() - t_m
 
-    # 2. Simple baselines (`baselines/simple_baselines.py`)
-    proxy.reset_counts()
-    t_m = time.time()
-    sb = simple_baselines.evaluate_simple_baselines(eval_world, proxy, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
-    q_sb = proxy.unique_queries
-    dt_sb = time.time() - t_m
-
     # 3. Full ablation ladder (`src/ablation_ladder.py`)
     lad = evaluate_ablation_ladder(eval_world, bb_model, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
 
-    # 4. Frozen Round-1 CalibratedWM (`baselines/calibrated_wm_v1.py`)
-    proxy.reset_counts()
-    t_m = time.time()
-    v1 = calibrated_wm_v1.evaluate_world_model(eval_world, proxy, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
-    q_v1 = proxy.unique_queries
-    dt_v1 = time.time() - t_m
+    if prev_record is not None:
+        sb = prev_record["simple_baselines"]
+        q_sb = prev_record["query_counts"]["simple_baselines"]
+        dt_sb = prev_record["metric_wall_s"]["simple_baselines"]
+        v1 = prev_record["v1_frozen"]
+        q_v1 = prev_record["query_counts"]["v1_frozen"]
+        dt_v1 = prev_record["metric_wall_s"]["v1_frozen"]
+        vafa = prev_record["vafa"]
+        q_vafa = prev_record["query_counts"]["vafa"]
+        dt_vafa = prev_record["metric_wall_s"]["vafa"]
+        downstream = prev_record["downstream"]
+        probe_acc = prev_record["linear_probe_acc"]
+    else:
+        # 2. Simple baselines (`baselines/simple_baselines.py`)
+        proxy.reset_counts()
+        t_m = time.time()
+        sb = simple_baselines.evaluate_simple_baselines(eval_world, proxy, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
+        q_sb = proxy.unique_queries
+        dt_sb = time.time() - t_m
 
-    # 5. Vafa et al. (2024) original metrics (`baselines/vafa_metrics.py`)
-    proxy.reset_counts()
-    t_m = time.time()
-    vafa = vafa_metrics.evaluate_world_model(eval_world, proxy, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
-    q_vafa = proxy.unique_queries
-    dt_vafa = time.time() - t_m
+        # 4. Frozen Round-1 CalibratedWM (`baselines/calibrated_wm_v1.py`)
+        proxy.reset_counts()
+        t_m = time.time()
+        v1 = calibrated_wm_v1.evaluate_world_model(eval_world, proxy, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
+        q_v1 = proxy.unique_queries
+        dt_v1 = time.time() - t_m
 
-    # 6. Downstream behavioral evaluation
-    downstream = evaluate_routes_and_detours(
-        eval_world, bb_model, num_trials=150, max_steps=95, detour_probs=(0.05, 0.15, 0.30), seed=0
-    )
+        # 5. Vafa et al. (2024) original metrics (`baselines/vafa_metrics.py`)
+        proxy.reset_counts()
+        t_m = time.time()
+        vafa = vafa_metrics.evaluate_world_model(eval_world, proxy, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
+        q_vafa = proxy.unique_queries
+        dt_vafa = time.time() - t_m
 
-    # 7. Linear probe (neural models only)
-    probe_acc = None
-    if gpt2_lm is not None:
-        probe_acc = evaluate_linear_state_probe(
-            gpt2_lm, eval_tok, eval_world, num_train_seqs=240, num_test_seqs=80, batch_size=32, seed=0
+        # 6. Downstream behavioral evaluation
+        downstream = evaluate_routes_and_detours(
+            eval_world, bb_model, num_trials=150, max_steps=95, detour_probs=(0.05, 0.15, 0.30), seed=0
         )
+
+        # 7. Linear probe (neural models only)
+        probe_acc = None
+        if gpt2_lm is not None:
+            probe_acc = evaluate_linear_state_probe(
+                gpt2_lm, eval_tok, eval_world, num_train_seqs=240, num_test_seqs=80, batch_size=32, seed=0
+            )
 
     elapsed = time.time() - t0
     rec = {
@@ -279,8 +293,17 @@ def main() -> None:
     parser.add_argument("--shard-id", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
     parser.add_argument("--family-prefix", type=str, default="")
+    parser.add_argument("--reuse-unchanged", type=str, default="")
     parser.add_argument("--out-path", type=str, default="results/heldout_manhattan_shard_0.json")
     args = parser.parse_args()
+
+    prev_by_id: Dict[str, Dict[str, Any]] = {}
+    if args.reuse_unchanged and os.path.exists(args.reuse_unchanged):
+        with open(args.reuse_unchanged, "r") as f:
+            prev_data = json.load(f)
+        for r in prev_data.get("records", []):
+            prev_by_id[r["id"]] = r
+        print(f"Loaded {len(prev_by_id)} previous baseline records from {args.reuse_unchanged}", flush=True)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Held-out Manhattan eval shard {args.shard_id}/{args.num_shards} on {device}", flush=True)
@@ -301,7 +324,7 @@ def main() -> None:
 
     records = []
     for spec in my_specs:
-        rec = evaluate_spec(spec, world_sp, tok_sp, frozen_mod, device)
+        rec = evaluate_spec(spec, world_sp, tok_sp, frozen_mod, device, prev_record=prev_by_id.get(spec["id"]))
         records.append(rec)
         os.makedirs(os.path.dirname(args.out_path) or ".", exist_ok=True)
         with open(args.out_path, "w") as f:

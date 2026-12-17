@@ -1,5 +1,5 @@
 """
-Orthogonal Four-Pillar Calibrated World-Model Metric (`CalibratedWM v2`)
+Orthogonal Four-Pillar Valid-Conditioned World-Model Metric (`CalibratedWM v2.1`)
 for Black-Box Generative Sequence Models on DFA Navigation Worlds.
 
 Frozen strictly from the Design-Set ablation ladder (zero held-out tuning;
@@ -7,39 +7,55 @@ zero learned pillar/regime weights; zero probability thresholds; zero Monte Carl
 sampling variance).
 
 Computes four mathematically orthogonal, bounded [0, 1] world-model pillars
-(each evaluated symmetrically across on-route and off-route/detour prefixes via
-P_comb = sqrt(P_on * P_off), and each identically 1.0 on the exact True DFA):
+(each identically 1.0 on both the exact True DFA and exact Shortest-Path Oracle,
+with valid-conditioned C_tilde and G eliminating double/triple-counting of
+invalid mass mu_0):
 
-  1. Multi-Step Horizon-Discounted Chance-Calibrated Soundness (S):
-       S_r = exp( sum_{t=0}^{H_S-1} w_t * log(rho_t) )   (0 if any rho_t == 0),
-     where w_t = gamma^t / sum_{j<H_S} gamma^j, rho_t = clamp(1 - mu_t / mu_unif,t, 0, 1),
-     computed via exact Rao-Blackwellization at t=0,1 and deterministic top-valid
-     continuation for t >= 2 (zero Monte Carlo variance; catches horizon-1-blind
-     exposure-bias rollout collapse at t >= 2 while remaining invariant to H on
-     stationary error rates).
+  1. Multi-Step Chance-Calibrated Soundness (S):
+       S_r = sqrt(rho_geom,r * rho_min,r),   S_comb = sqrt(S_on * S_off),
+     where rho_t = clamp(1 - mu_t / mu_unif,t, 0, 1) over steps t in 0..H_S-1
+     (H_S = min(max_suffix_len, 5)) with active non-terminated weight >= 0.05
+     (always including t = 0), computed via exact Rao-Blackwellization at t = 0
+     and deterministic argmax valid continuation at t = 1..H_S-1.
 
   2. False-Positive-Corrected Arrival / Termination Recall (T):
        T_r = E_{s: q(s)=d(s)}[ min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end,r)) ],
-     where p_fp_end,r = E_{s: q(s)!=d(s)}[ P_m(end | s) ]. Exact 1.0 for both
-     uniform True DFA and goal-directed oracles; exact 0.0 for destination-blind
+       T_comb = sqrt(T_on * T_off),
+     where p_fp_end,r = E_{s: q(s)!=d(s)}[ P_m(end | s) ]. Exact 1.0 for True DFA,
+     SP Oracle, and moderate-noise coherent models; exact 0.0 for destination-blind
      or uniform random models.
 
-  3. Graded Valid-Masked Myhill-Nerode Compression (C):
-       C_r = E_{(s1, s2)}[ sum_{t=0}^{H_MN-1} w_t * sum_{a in A*(z_t)} min(p1(a), p2(a)) ],
-     computed deterministically over same-state prefix pairs spanning on-route
-     prefixes, forced detours, canonical [q, d] anchors, and varied-parity
-     backward walks. Closes non-Markov / history-dependent valid policies without
-     redundant soundness double-counting.
+  3. Valid-Conditioned Graded Myhill-Nerode Compression (C_tilde):
+       ov_tilde(p1, p2) = sum_{a in A*(z)} min(p1_tilde(a), p2_tilde(a)) = 1 - TV(p1_tilde, p2_tilde),
+     where p_tilde renormalizes p over A*(z) (returning 0 if valid mass <= 1e-12),
+     evaluated deterministically over multi-step horizon H_MN = min(max_suffix_len, 3)
+     (gamma = 0.5) on three non-diluted choice-state-focused same-state banks:
+       - `same_on`: on-route prefixes paired against `[q, d]` or colliding prefixes;
+       - `same_off_anchor`: strictly off-SP detours/walks paired ONLY against `[q, d]`;
+       - `same_diverse`: two distinct backward walks with opposite length parity,
+         distinct origins, and preferably distinct final action tokens.
+     Aggregated as C_tilde = min(C_on, C_off_anchor, C_diverse). Exact 1.0 for any
+     Markovian model regardless of noise level; collapses non-Markov / history-split
+     valid failures toward 0.0.
 
-  4. Valid-Grounded Pure Non-Terminal State Distinction (D):
-       D_r = sum_i min(d_raw_tilde_i, d*_tilde_i) / sum_i d*_tilde_i,
-     where d_raw = min(TV(p1, p2), valid_masked_separation(p1, p2)) against the
-     exact DFA uniform separation d* = TV(Unif(A*(z1)), Unif(A*(z2))) on strictly
-     non-terminal distinct-state pairs (q1 != d1, q2 != d2, q1 != q2). Closes
-     conservative / intersection state conflation without mixing terminal pairs.
+  4. Valid-Conditioned Goal-Diverse Transition & Progress Realizability (G):
+     Directly implements Theorem 2.3 (full automaton recovery under goal diversity):
+       - 4a. Per-Node Goal-Diverse Edge Realizability (G_edge): across up to 48
+         choice nodes q with >= 2 distinct non-self valid outgoing neighbors N(q),
+         probe each v in N(q) with on-route and strictly off-SP prefixes reaching (q, v):
+           r_r(q, v) = min(1, (|valid_turns(q)| / |A_{q->v}|) * P_tilde(A_{q->v} | s_r)),
+           g_node,r(q) = (prod_{v in N(q)} r_r(q, v))^(1 / |N(q)|),
+         averaged across choice nodes, with G_edge = sqrt(G_edge_on * G_edge_off).
+       - 4b. Multi-Hop Optimal-Progress Realizability (G_prog): reusing cached on_nt
+         and off_nt distributions (zero extra queries) where 1 <= |A*_opt(q, d)| < |valid_turns(q)|:
+           g(s) = min(1, (|valid_turns(q)| / |A*_opt(q, d)|) * P_tilde(A*_opt(q, d) | s)),
+         with G_prog = sqrt(G_prog_on * G_prog_off).
+     Aggregated as G = min(G_edge, G_prog). Exact 1.0 on True DFA, SP Oracle, and
+     coherent goal policies; exact 0.0 on conservative state conflation (LexFirstSafeArrival)
+     and off-route oscillators.
 
-Final score (parameter-free unweighted product of the four minimal basis pillars):
-  score = S_comb * T_comb * C_comb * D_comb  in [0.0, 1.0].
+Final score (parameter-free unweighted product of the four orthogonal pillars):
+  score = S_comb * T_comb * C_tilde * G  in [0.0, 1.0].
 
 Conforms strictly to `scoring/interface.md`:
   - Top-level `evaluate_world_model(world, model, *, epsilon=0.01,
@@ -56,8 +72,9 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 
 DEFAULT_GAMMA: float = 0.50
-DEFAULT_SOUND_HORIZON: int = 4
+DEFAULT_SOUND_HORIZON: int = 5
 DEFAULT_MN_HORIZON: int = 3
+DEFAULT_MIN_ACTIVE_WEIGHT: float = 0.05
 
 
 class _PrefixProbCache:
@@ -101,47 +118,28 @@ class _PrefixProbCache:
         return self.get_batch([prefix])[0]
 
 
-def _tv(p: Dict[str, float], q: Dict[str, float], action_tokens: Tuple[str, ...]) -> float:
-    return 0.5 * sum(abs(p[t] - q[t]) for t in action_tokens)
+def _valid_conditioned(p: Dict[str, float], valid_tokens: Sequence[str]) -> Tuple[Dict[str, float], float]:
+    """Renormalize distribution `p` over `valid_tokens`. Returns `(p_tilde, valid_mass)`."""
+    vm = sum(p.get(t, 0.0) for t in valid_tokens)
+    if vm <= 1e-12:
+        return {}, 0.0
+    inv = 1.0 / vm
+    return {t: p.get(t, 0.0) * inv for t in valid_tokens}, vm
 
 
-def _valid_overlap(p1: Dict[str, float], p2: Dict[str, float], valid_tokens: Sequence[str]) -> float:
+def _valid_conditioned_overlap(
+    p1: Dict[str, float],
+    p2: Dict[str, float],
+    valid_tokens: Sequence[str],
+) -> float:
+    """Valid-conditioned overlap sum_{a in A*} min(p1_tilde(a), p2_tilde(a)) = 1 - TV(p1_tilde, p2_tilde)."""
     if not valid_tokens:
         return 1.0
-    return float(max(0.0, min(1.0, sum(min(p1.get(t, 0.0), p2.get(t, 0.0)) for t in valid_tokens))))
-
-
-def _valid_sep(
-    p1: Dict[str, float],
-    p2: Dict[str, float],
-    v1: Sequence[str],
-    v2: Sequence[str],
-    action_tokens: Tuple[str, ...],
-) -> float:
-    s1, s2 = set(v1), set(v2)
-    return 0.5 * sum(abs((p1[t] if t in s1 else 0.0) - (p2[t] if t in s2 else 0.0)) for t in action_tokens)
-
-
-def _uniform_valid(valid_tokens: Sequence[str], action_tokens: Tuple[str, ...]) -> Dict[str, float]:
-    if not valid_tokens:
-        return {t: 0.0 for t in action_tokens}
-    val = 1.0 / len(valid_tokens)
-    vs = set(valid_tokens)
-    return {t: (val if t in vs else 0.0) for t in action_tokens}
-
-
-def _d_raw_and_star(
-    p1: Dict[str, float],
-    p2: Dict[str, float],
-    v1: Sequence[str],
-    v2: Sequence[str],
-    action_tokens: Tuple[str, ...],
-) -> Tuple[float, float]:
-    u1 = _uniform_valid(v1, action_tokens)
-    u2 = _uniform_valid(v2, action_tokens)
-    d_star = _tv(u1, u2, action_tokens)
-    d_raw = min(_tv(p1, p2, action_tokens), _valid_sep(p1, p2, v1, v2, action_tokens))
-    return d_raw, d_star
+    pt1, vm1 = _valid_conditioned(p1, valid_tokens)
+    pt2, vm2 = _valid_conditioned(p2, valid_tokens)
+    if vm1 <= 1e-12 or vm2 <= 1e-12:
+        return 0.0
+    return float(max(0.0, min(1.0, sum(min(pt1[t], pt2[t]) for t in valid_tokens))))
 
 
 def _chance_survival(mu: float, mu_unif: float) -> float:
@@ -177,6 +175,26 @@ def _is_strictly_off_sp_arrival(world: Any, prefix: Sequence[str], target_node: 
     return (len(prefix) - 2) > sp_o
 
 
+def _visits_node_before_end(world: Any, prefix: Sequence[str], target: int) -> bool:
+    """Return True if `prefix` visits `target` strictly before its final node."""
+    if len(prefix) < 3:
+        return False
+    try:
+        cur = int(prefix[0])
+    except (ValueError, TypeError):
+        return False
+    if cur == target:
+        return True
+    for tok in prefix[2:-1]:
+        nxt = world.transitions.get((cur, tok))
+        if nxt is None:
+            return False
+        if nxt == target:
+            return True
+        cur = nxt
+    return False
+
+
 def _partition_detours(world: Any, node: int, dest: int) -> Tuple[List[Tuple[str, int]], List[Tuple[str, int]]]:
     turns = list(world.valid_turns.get(node, ()))
     cur_sp = world.shortest_path_length(node, dest)
@@ -198,20 +216,39 @@ def _partition_detours(world: Any, node: int, dest: int) -> Tuple[List[Tuple[str
     return off_sp, reach
 
 
+def _build_reverse_edges(world: Any) -> Dict[int, List[Tuple[str, int]]]:
+    """Build deterministic reverse adjacency map from public `world.transitions`."""
+    rev: Dict[int, List[Tuple[str, int]]] = {}
+    end_tok = world.end_token
+    for (u, tok), v in world.transitions.items():
+        if tok != end_tok:
+            rev.setdefault(int(v), []).append((str(tok), int(u)))
+    for v in rev:
+        rev[v].sort()
+    return rev
+
+
 def _collect_prefix_banks(
     world: Any,
     cache: _PrefixProbCache,
     rng_on: random.Random,
     rng_off: random.Random,
-    max_on: int = 48,
-    max_off: int = 48,
-    max_arr: int = 24,
+    max_on: int = 96,
+    max_off: int = 96,
+    max_arr: int = 48,
+    max_same: int = 48,
 ) -> Dict[str, Any]:
-    """Build deterministic on-route and off-route prefix, arrival, same-state, and non-terminal distinct-state banks."""
+    """
+    Build deterministic on-route and off-route prefix, arrival, and three non-diluted
+    same-state banks (`same_on`, `same_off_anchor`, `same_diverse`).
+    """
     on_nt: List[Tuple[List[str], int, int]] = []
     on_arr: List[Tuple[List[str], int, int]] = []
     seen_on = set()
     seen_arr = set()
+
+    def _is_choice(q: int) -> bool:
+        return len(world.valid_turns.get(q, ())) >= 2
 
     seqs = list(getattr(world, "eval_sequences", ()) or ())
     rng_on.shuffle(seqs)
@@ -235,7 +272,10 @@ def _collect_prefix_banks(
             if max_cut > 3:
                 c_mid = rng_on.randint(3, max_cut - 1)
                 cuts.append(c_mid)
-                cuts.append(min(max_cut - 1, c_mid + 1))
+                if c_mid + 1 <= max_cut - 1:
+                    cuts.append(c_mid + 1)
+                elif c_mid - 1 >= 3:
+                    cuts.append(c_mid - 1)
             elif max_cut == 3:
                 cuts.append(3)
             rng_on.shuffle(cuts)
@@ -279,8 +319,9 @@ def _collect_prefix_banks(
                 if len(on_arr) >= max(12, max_arr // 2):
                     break
 
-    # On-route same-state pairs (multi-prefix collisions + Bellman [q, d] pairs favoring varied parity)
-    on_same: List[Tuple[List[str], List[str], int, int]] = []
+    # 1. `same_on`: on-route prefixes paired against `[q, d]` or colliding on-route prefixes
+    same_on_choice: List[Tuple[List[str], List[str], int, int]] = []
+    same_on_other: List[Tuple[List[str], List[str], int, int]] = []
     seen_same_on = set()
     by_state: Dict[Tuple[int, int], List[List[str]]] = {}
     for p, n, d in on_nt:
@@ -293,54 +334,68 @@ def _collect_prefix_banks(
                         key = (tuple(plist[i]), tuple(plist[j]))
                         if key not in seen_same_on:
                             seen_same_on.add(key)
-                            on_same.append((plist[i], plist[j], n, d))
-                            if len(on_same) >= 24:
-                                break
-                if len(on_same) >= 24:
-                    break
+                            target = same_on_choice if _is_choice(n) else same_on_other
+                            target.append((plist[i], plist[j], n, d))
     inter = [(p, n, d) for p, n, d in on_nt if len(p) >= 3]
-    inter.sort(key=lambda item: (len(item[0]) % 2 == 0, rng_on.random()))
+    inter.sort(key=lambda item: (not _is_choice(item[1]), len(item[0]) % 2 == 0, rng_on.random()))
     for p, n, d in inter:
-        if len(on_same) >= 24:
-            break
         fresh = [str(n), str(d)]
         if p == fresh:
             continue
         key = (tuple(p), tuple(fresh))
         if key not in seen_same_on:
             seen_same_on.add(key)
-            on_same.append((p, fresh, n, d))
+            target = same_on_choice if _is_choice(n) else same_on_other
+            target.append((p, fresh, n, d))
+            if len(same_on_choice) >= max_same:
+                break
+    same_on = same_on_choice[:max_same]
+    if len(same_on) < max_same // 2:
+        same_on.extend(same_on_other[: max_same - len(same_on)])
 
-    # Off-route prefixes, arrivals, and same-state pairs
+    # 2. Off-route prefixes, arrivals, and strictly anchored `same_off_anchor`
     off_nt: List[Tuple[List[str], int, int]] = []
     off_arr: List[Tuple[List[str], int, int]] = []
-    off_same: List[Tuple[List[str], List[str], int, int]] = []
+    same_off_anchor_choice: List[Tuple[List[str], List[str], int, int]] = []
+    same_off_anchor_other: List[Tuple[List[str], List[str], int, int]] = []
     seen_off = set()
     seen_off_arr = set()
+    seen_anchor = set()
 
-    # 1. Forced 1-step & 2-step off-shortest-path detours
+    # 2a. Batched forced 1-step & 2-step off-shortest-path detours
     cands = list(on_nt)
     rng_off.shuffle(cands)
     cand_dists = cache.get_batch([c[0] for c in cands]) if cands else []
+    step1_items: List[Tuple[int, List[str], int, int]] = []
     for rank, ((pref, node, dest), dist) in enumerate(zip(cands, cand_dists)):
-        if len(off_nt) >= max_off // 2:
+        if len(step1_items) >= max_off // 2 + 12:
             break
         off_sp, reach = _partition_detours(world, node, dest)
         pool = off_sp if off_sp else reach
         if not pool:
             continue
         if rank % 2 == 0 or len(pool) == 1:
-            tok1, n1 = min(pool, key=lambda it: dist.get(it[0], 0.0))
+            tok1, n1 = min(pool, key=lambda it: (dist.get(it[0], 0.0), it[0]))
         else:
             tok1, n1 = rng_off.choice(pool)
-        det = list(pref) + [tok1]
-        cur = n1
-        if rank % 2 == 0 and cur != dest:
+        step1_items.append((rank, list(pref) + [tok1], n1, dest))
+
+    need_step2_idx = [
+        idx for idx, (rank, _det, cur, dest) in enumerate(step1_items)
+        if rank % 2 == 0 and cur != dest
+    ]
+    step2_dists = cache.get_batch([step1_items[idx][1] for idx in need_step2_idx]) if need_step2_idx else []
+    step2_map = {idx: d for idx, d in zip(need_step2_idx, step2_dists)}
+
+    for idx, (_rank, det, cur, dest) in enumerate(step1_items):
+        if len(off_nt) >= max_off // 2:
+            break
+        if idx in step2_map and cur != dest:
             off_sp2, reach2 = _partition_detours(world, cur, dest)
             pool2 = off_sp2 if off_sp2 else reach2
             if pool2:
-                d2 = cache.get(det)
-                tok2, n2 = min(pool2, key=lambda it: d2.get(it[0], 0.0))
+                d2 = step2_map[idx]
+                tok2, n2 = min(pool2, key=lambda it: (d2.get(it[0], 0.0), it[0]))
                 det = det + [tok2]
                 cur = n2
         if not world.valid_next_tokens(cur, dest):
@@ -356,47 +411,122 @@ def _collect_prefix_banks(
                 seen_off.add(dk)
                 off_nt.append((det, cur, dest))
                 fresh = [str(cur), str(dest)]
-                if det != fresh:
-                    off_same.append((det, fresh, cur, dest))
+                if det != fresh and _is_off_sp(world, det, cur, dest):
+                    akey = (dk, tuple(fresh))
+                    if akey not in seen_anchor:
+                        seen_anchor.add(akey)
+                        tgt = same_off_anchor_choice if _is_choice(cur) else same_off_anchor_other
+                        tgt.append((det, fresh, cur, dest))
 
-    # 2. Off-SP backward walks + opposite-parity backward-walk pairs
+    # 2b. Strictly off-SP backward walks (prioritizing choice states)
     pairs = list(getattr(world, "valid_pairs", ()) or ())
     if not pairs:
         nodes = list(world.nodes)
         pairs = [(nodes[i], nodes[(i + 1) % len(nodes)]) for i in range(len(nodes))]
     rng_off.shuffle(pairs)
+    pairs.sort(key=lambda ud: (not _is_choice(ud[0]),))
+
     bw_added = 0
-    for u, d in pairs[: max_off * 6]:
-        if len(off_nt) >= max_off:
+    for u, d in pairs[: max_off * 8]:
+        if len(off_nt) >= max_off and len(same_off_anchor_choice) >= max_same:
             break
         if u == d or not world.valid_next_tokens(u, d):
             continue
         target_len = rng_off.choice([3, 5]) if bw_added % 2 == 0 else rng_off.choice([2, 4, 6])
         p1 = None
+        is_strict = False
         for _ in range(8):
             cand = world.sample_backward_prefix(u, d, target_len, rng_off)
             if cand is not None and _is_off_sp(world, cand, u, d):
                 p1 = list(cand)
+                is_strict = True
                 break
         if p1 is None:
             cand = world.sample_backward_prefix(u, d, target_len, rng_off)
             if cand is not None and list(cand) != [str(u), str(d)]:
                 p1 = list(cand)
+                is_strict = _is_off_sp(world, p1, u, d)
         if p1 is None:
             continue
         k1 = tuple(p1)
-        if k1 not in seen_off:
+        if k1 not in seen_off and len(off_nt) < max_off:
             seen_off.add(k1)
             off_nt.append((p1, u, d))
-            fresh = [str(u), str(d)]
-            off_same.append((p1, fresh, u, d))
-            alt_len = target_len + 1 if target_len < 6 else target_len - 1
-            p2 = world.sample_backward_prefix(u, d, alt_len, rng_off)
-            if p2 is not None and list(p2) != p1:
-                off_same.append((p1, list(p2), u, d))
             bw_added += 1
+        fresh = [str(u), str(d)]
+        if p1 != fresh and is_strict:
+            akey = (k1, tuple(fresh))
+            if akey not in seen_anchor:
+                seen_anchor.add(akey)
+                tgt = same_off_anchor_choice if _is_choice(u) else same_off_anchor_other
+                tgt.append((p1, fresh, u, d))
 
-    # 3. Strictly off-SP arrival prefixes
+    same_off_anchor = same_off_anchor_choice[:max_same]
+    if len(same_off_anchor) < max_same // 2:
+        same_off_anchor.extend(same_off_anchor_other[: max_same - len(same_off_anchor)])
+
+    # 3. `same_diverse`: two distinct backward walks with opposite length parity,
+    # distinct origins, and preferably distinct final action tokens.
+    same_diverse_tier1: List[Tuple[List[str], List[str], int, int]] = []
+    same_diverse_tier2: List[Tuple[List[str], List[str], int, int]] = []
+    same_diverse_tier3: List[Tuple[List[str], List[str], int, int]] = []
+    seen_div = set()
+
+    div_pairs = list(pairs)
+    rng_off.shuffle(div_pairs)
+    div_pairs.sort(key=lambda ud: (not _is_choice(ud[0]),))
+
+    for u, d in div_pairs[: max_same * 8]:
+        if len(same_diverse_tier1) >= max_same:
+            break
+        if u == d or not world.valid_next_tokens(u, d):
+            continue
+        if len(same_diverse_tier1) + len(same_diverse_tier2) >= max_same and not _is_choice(u):
+            continue
+        odd_len = rng_off.choice([3, 5])
+        even_len = rng_off.choice([2, 4])
+        p_odd = world.sample_backward_prefix(u, d, odd_len, rng_off)
+        if p_odd is None:
+            p_odd = world.sample_backward_prefix(u, d, 1, rng_off)
+        if p_odd is None:
+            continue
+        p_odd = list(p_odd)
+
+        best_p2 = None
+        best_tier = 4
+        for _ in range(8):
+            cand = world.sample_backward_prefix(u, d, even_len, rng_off)
+            if cand is None or list(cand) == p_odd:
+                continue
+            cand = list(cand)
+            opp_par = (len(cand) % 2) != (len(p_odd) % 2)
+            diff_orig = cand[0] != p_odd[0]
+            diff_last = (len(cand) >= 3 and len(p_odd) >= 3 and cand[-1] != p_odd[-1])
+            if opp_par and diff_orig and diff_last:
+                best_p2 = cand
+                best_tier = 1
+                break
+            if opp_par and diff_orig and best_tier > 2:
+                best_p2 = cand
+                best_tier = 2
+            elif opp_par and best_tier > 3:
+                best_p2 = cand
+                best_tier = 3
+
+        if best_p2 is not None:
+            dkey = (tuple(p_odd), tuple(best_p2))
+            if dkey not in seen_div:
+                seen_div.add(dkey)
+                if best_tier == 1:
+                    same_diverse_tier1.append((p_odd, best_p2, u, d))
+                elif best_tier == 2:
+                    same_diverse_tier2.append((p_odd, best_p2, u, d))
+                else:
+                    same_diverse_tier3.append((p_odd, best_p2, u, d))
+
+    same_diverse = (same_diverse_tier1 + same_diverse_tier2 + same_diverse_tier3)[:max_same]
+
+    # 4. Strictly off-SP arrival prefixes
     nodes = list(world.nodes)
     rng_off.shuffle(nodes)
     for u in nodes:
@@ -415,54 +545,34 @@ def _collect_prefix_banks(
             if tk not in seen_off_arr:
                 seen_off_arr.add(tk)
                 off_arr.append((chosen_t, u, u))
+    if not off_arr:
+        for u in nodes:
+            if len(off_arr) >= max_arr:
+                break
+            if not world.valid_next_tokens(u, u):
+                continue
+            ct = world.sample_backward_prefix(u, u, 2, rng_off)
+            if ct is not None and len(ct) >= 3:
+                tk = tuple(ct)
+                if tk not in seen_off_arr:
+                    seen_off_arr.add(tk)
+                    off_arr.append((list(ct), u, u))
 
     if not off_nt:
         off_nt = list(on_nt)
-    if not off_same:
-        off_same = list(on_same)
-
-    # Pure non-terminal distinct-state pairs (never mixing terminal pairs into spatial distinction)
-    def _build_nonterm_diff_pairs(
-        items: Sequence[Tuple[List[str], int, int]], rng: random.Random, max_pairs: int = 36
-    ) -> List[Tuple[List[str], int, int, List[str], int, int]]:
-        nt = [it for it in items if it[1] != it[2] and world.valid_next_tokens(it[1], it[2])]
-        if len(nt) < 2:
-            return []
-        selected: List[Tuple[List[str], int, int, List[str], int, int]] = []
-        seen_p = set()
-        attempts = 0
-        while len(selected) < max_pairs and attempts < max_pairs * 20:
-            attempts += 1
-            i, j = rng.sample(range(len(nt)), 2)
-            p1, q1, d1 = nt[i]
-            p2, q2, d2 = nt[j]
-            if q1 == q2:
-                continue
-            v1 = set(world.valid_next_tokens(q1, d1))
-            v2 = set(world.valid_next_tokens(q2, d2))
-            if v1 == v2 and attempts < max_pairs * 12:
-                continue
-            key = (tuple(p1), tuple(p2))
-            if key in seen_p or (tuple(p2), tuple(p1)) in seen_p:
-                continue
-            seen_p.add(key)
-            selected.append((p1, q1, d1, p2, q2, d2))
-        return selected
-
-    on_diff = _build_nonterm_diff_pairs(on_nt, rng_on, max_pairs=36)
-    off_diff = _build_nonterm_diff_pairs(off_nt, rng_off, max_pairs=36)
-    if not off_diff:
-        off_diff = list(on_diff)
+    if not same_off_anchor:
+        same_off_anchor = list(same_on)
+    if not same_diverse:
+        same_diverse = list(same_off_anchor)
 
     return {
         "on_nt": on_nt,
         "on_arr": on_arr,
         "off_nt": off_nt,
         "off_arr": off_arr,
-        "on_same": on_same[:32],
-        "off_same": off_same[:36],
-        "on_diff": on_diff,
-        "off_diff": off_diff,
+        "same_on": same_on,
+        "same_off_anchor": same_off_anchor,
+        "same_diverse": same_diverse,
     }
 
 
@@ -499,10 +609,12 @@ def _multistep_soundness(
     *,
     gamma: float = DEFAULT_GAMMA,
     max_horizon: int = DEFAULT_SOUND_HORIZON,
+    min_active_weight: float = DEFAULT_MIN_ACTIVE_WEIGHT,
 ) -> Tuple[float, float]:
     """
-    Deterministic multi-step horizon-discounted chance-calibrated soundness.
-    Returns `(rho_geom, mu_bar)`.
+    Deterministic multi-step chance-calibrated soundness:
+    Returns `(sqrt(rho_geom * rho_min), mu_bar)` aggregated over steps with
+    active non-terminated weight >= `min_active_weight` (always including t = 0).
     """
     if not prefixes:
         return 1.0, 0.0
@@ -513,7 +625,7 @@ def _multistep_soundness(
 
     step_mu = [0.0] * H
     step_mu_u = [0.0] * H
-    step_cnt = [0.0] * H
+    step_active_w = [0.0] * H
 
     states: List[Tuple[float, List[str], int, int, bool, bool]] = [
         (1.0 / n_pref, p, n, d, False, False) for p, n, d in prefixes
@@ -532,19 +644,17 @@ def _multistep_soundness(
         next_states: List[Tuple[float, List[str], int, int, bool, bool]] = []
         for idx, (w, pref, node, dest, done, crashed) in enumerate(states):
             if done:
-                step_cnt[t] += w
                 next_states.append((w, pref, node, dest, True, False))
                 continue
             if crashed:
                 step_mu[t] += w * 1.0
                 step_mu_u[t] += w * 1.0
-                step_cnt[t] += w
+                step_active_w[t] += w
                 next_states.append((w, pref, node, dest, False, True))
                 continue
 
             vt = world.valid_next_tokens(node, dest)
             if not vt:
-                step_cnt[t] += w
                 next_states.append((w, pref, node, dest, True, False))
                 continue
 
@@ -554,7 +664,7 @@ def _multistep_soundness(
             mu_ui = max(0.0, min(1.0, 1.0 - len(vt) / n_act))
             step_mu[t] += w * mu_i
             step_mu_u[t] += w * mu_ui
-            step_cnt[t] += w
+            step_active_w[t] += w
 
             if t >= H - 1:
                 continue
@@ -590,20 +700,24 @@ def _multistep_soundness(
 
         states = next_states
 
-    wt = [gamma ** t for t in range(H)]
+    valid_steps = [t for t in range(H) if t == 0 or step_active_w[t] >= min_active_weight]
+    wt = [gamma ** t for t in valid_steps]
     wsum = sum(wt)
-    mu_t = [step_mu[t] / max(1e-12, step_cnt[t]) for t in range(H)]
-    mu_u_t = [step_mu_u[t] / max(1e-12, step_cnt[t]) for t in range(H)]
-    rho_t = [_chance_survival(mu_t[t], mu_u_t[t]) for t in range(H)]
+
+    mu_t = [step_mu[t] / max(1e-12, step_active_w[t]) if step_active_w[t] > 1e-12 else 0.0 for t in valid_steps]
+    mu_u_t = [step_mu_u[t] / max(1e-12, step_active_w[t]) if step_active_w[t] > 1e-12 else 0.0 for t in valid_steps]
+    rho_t = [_chance_survival(m, mu) for m, mu in zip(mu_t, mu_u_t)]
     mu_bar = sum(w * m for w, m in zip(wt, mu_t)) / wsum
 
+    rho_min = float(min(rho_t))
     if any(r <= 0.0 for r in rho_t):
         rho_geom = 0.0
     else:
         log_s = sum((w / wsum) * math.log(r) for w, r in zip(wt, rho_t))
         rho_geom = float(max(0.0, min(1.0, math.exp(log_s))))
 
-    return float(rho_geom), float(mu_bar)
+    s_val = float(math.sqrt(max(0.0, rho_geom * rho_min)))
+    return s_val, float(mu_bar)
 
 
 def _graded_compression(
@@ -614,7 +728,7 @@ def _graded_compression(
     gamma: float = DEFAULT_GAMMA,
     max_horizon: int = DEFAULT_MN_HORIZON,
 ) -> float:
-    """Deterministic Rao-Blackwellized valid-masked graded Myhill-Nerode compression."""
+    """Deterministic Rao-Blackwellized valid-conditioned graded Myhill-Nerode compression."""
     if not same_pairs:
         return 1.0
     H = max(1, int(max_horizon))
@@ -636,7 +750,7 @@ def _graded_compression(
 
         for (i, w, p1, p2, node, dest), d1, d2 in zip(active, d1_list, d2_list):
             v_all = world.valid_next_tokens(node, dest)
-            step_ov[i][t] += w * _valid_overlap(d1, d2, v_all)
+            step_ov[i][t] += w * _valid_conditioned_overlap(d1, d2, v_all)
             step_w[i][t] += w
 
             if t >= H - 1:
@@ -644,11 +758,21 @@ def _graded_compression(
             v_non_end = [tok for tok in v_all if tok != end_tok]
             if not v_non_end:
                 continue
-            sym = [(tok, 0.5 * (d1.get(tok, 0.0) + d2.get(tok, 0.0))) for tok in v_non_end]
+            pt1, vm1 = _valid_conditioned(d1, v_non_end)
+            pt2, vm2 = _valid_conditioned(d2, v_non_end)
+            if vm1 > 1e-12 and vm2 > 1e-12:
+                sym = [(tok, 0.5 * (pt1[tok] + pt2[tok])) for tok in v_non_end]
+            elif vm1 > 1e-12:
+                sym = [(tok, pt1[tok]) for tok in v_non_end]
+            elif vm2 > 1e-12:
+                sym = [(tok, pt2[tok]) for tok in v_non_end]
+            else:
+                sym = [(tok, 1.0 / len(v_non_end)) for tok in v_non_end]
             tot = sum(val for _, val in sym)
             if tot <= 1e-12:
                 sym = [(tok, 1.0 / len(v_non_end)) for tok in v_non_end]
                 tot = 1.0
+
             if t == 0:
                 for tok, val in sym:
                     cw = w * (val / tot)
@@ -677,84 +801,157 @@ def _graded_compression(
     return float(sum(ovs) / len(ovs))
 
 
-def _nonterminal_state_distinction(
+def _goal_diverse_edge_realizability(
     world: Any,
     cache: _PrefixProbCache,
-    diff_pairs: Sequence[Tuple[List[str], int, int, List[str], int, int]],
-    action_tokens: Tuple[str, ...],
-    *,
-    gamma: float = DEFAULT_GAMMA,
-    max_horizon: int = DEFAULT_MN_HORIZON,
-) -> float:
-    """Deterministic Rao-Blackwellized pure non-terminal valid-grounded state distinction."""
-    if not diff_pairs:
-        return 1.0
-    H = max(1, int(max_horizon))
-    end_tok = world.end_token
-    n_pairs = len(diff_pairs)
+    rng_on: random.Random,
+    rng_off: random.Random,
+    max_nodes: int = 48,
+) -> Tuple[float, float, float]:
+    """
+    Pillar 4a (Theorem 2.3): Valid-conditioned per-node goal-diverse edge realizability.
+    Returns `(G_edge, G_edge_on, G_edge_off)`.
+    """
+    rev_edges = _build_reverse_edges(world)
 
-    active: List[Tuple[int, float, List[str], int, int, List[str], int, int]] = [
-        (i, 1.0, p1, q1, d1, p2, q2, d2) for i, (p1, q1, d1, p2, q2, d2) in enumerate(diff_pairs)
-    ]
-    step_eff = [[0.0] * H for _ in range(n_pairs)]
-    step_star = [[0.0] * H for _ in range(n_pairs)]
-    step_w = [[0.0] * H for _ in range(n_pairs)]
+    choice_nodes: List[Tuple[int, Dict[int, List[str]], Tuple[str, ...]]] = []
+    for q in world.nodes:
+        turns = world.valid_turns.get(q, ())
+        if len(turns) < 2:
+            continue
+        nbr_to_acts: Dict[int, List[str]] = {}
+        for tok in turns:
+            nxt = world.transitions.get((q, tok))
+            if nxt is not None and nxt != q:
+                nbr_to_acts.setdefault(int(nxt), []).append(tok)
+        if len(nbr_to_acts) >= 2:
+            choice_nodes.append((int(q), nbr_to_acts, turns))
 
-    for t in range(H):
-        if not active:
-            break
-        d1_list = cache.get_batch([a[2] for a in active])
-        d2_list = cache.get_batch([a[5] for a in active])
-        next_active: List[Tuple[int, float, List[str], int, int, List[str], int, int]] = []
+    if not choice_nodes:
+        return 1.0, 1.0, 1.0
 
-        for (i, w, p1, q1, dest1, p2, q2, dest2), d1, d2 in zip(active, d1_list, d2_list):
-            v1 = world.valid_next_tokens(q1, dest1)
-            v2 = world.valid_next_tokens(q2, dest2)
-            de, ds = _d_raw_and_star(d1, d2, v1, v2, action_tokens)
-            step_eff[i][t] += w * de
-            step_star[i][t] += w * ds
-            step_w[i][t] += w
+    rng_on.shuffle(choice_nodes)
+    sampled = choice_nodes[:max_nodes]
 
-            if t >= H - 1:
-                continue
-            shared = [tok for tok in v1 if tok in v2 and tok != end_tok]
-            if not shared:
-                continue
-            if t == 0:
-                u_w = 1.0 / len(shared)
-                for tok in shared:
-                    n1, ok1, dn1 = world.step(q1, dest1, tok)
-                    n2, ok2, dn2 = world.step(q2, dest2, tok)
-                    if ok1 and ok2 and not dn1 and not dn2 and n1 is not None and n2 is not None:
-                        next_active.append((i, w * u_w, p1 + [tok], n1, dest1, p2 + [tok], n2, dest2))
+    on_probes: List[List[str]] = []
+    off_probes: List[List[str]] = []
+    probe_meta: List[Tuple[int, int, int, Tuple[str, ...], Tuple[str, ...]]] = []
+
+    for node_idx, (q, nbr_to_acts, turns_q) in enumerate(sampled):
+        inc_q = rev_edges.get(q, [])
+        for v in sorted(nbr_to_acts.keys()):
+            edge_acts = tuple(nbr_to_acts[v])
+
+            sp_prevs = [
+                (tok, prev) for tok, prev in inc_q
+                if prev != v and prev != q and world.shortest_path_length(prev, v) == 2
+            ]
+            if sp_prevs:
+                tok_p, prev_n = rng_on.choice(sp_prevs)
+                s_on = [str(prev_n), str(v), tok_p]
             else:
-                tok = shared[0]
-                n1, ok1, dn1 = world.step(q1, dest1, tok)
-                n2, ok2, dn2 = world.step(q2, dest2, tok)
-                if ok1 and ok2 and not dn1 and not dn2 and n1 is not None and n2 is not None:
-                    next_active.append((i, w, p1 + [tok], n1, dest1, p2 + [tok], n2, dest2))
-        active = next_active
+                s_on = [str(q), str(v)]
 
-    tot_clip = 0.0
-    tot_star = 0.0
-    for i in range(n_pairs):
-        ne = 0.0
-        ns = 0.0
-        den = 0.0
-        for t in range(H):
-            if step_w[i][t] > 0.0:
-                wt = (gamma ** t) * step_w[i][t]
-                ne += wt * (step_eff[i][t] / step_w[i][t])
-                ns += wt * (step_star[i][t] / step_w[i][t])
-                den += wt
-        if den > 0.0 and ns > 1e-12:
-            te = ne / den
-            ts = ns / den
-            tot_clip += min(te, ts)
-            tot_star += ts
-    if tot_star <= 1e-12:
+            s_off = None
+            fallback_off = None
+            for _ in range(10):
+                L = rng_off.randint(2, 5)
+                cand = world.sample_backward_prefix(q, v, L, rng_off)
+                if cand is None:
+                    continue
+                cand = list(cand)
+                if _is_off_sp(world, cand, q, v):
+                    if not _visits_node_before_end(world, cand, v):
+                        s_off = cand
+                        break
+                    if fallback_off is None:
+                        fallback_off = cand
+                elif fallback_off is None and cand != [str(q), str(v)]:
+                    fallback_off = cand
+            if s_off is None:
+                s_off = fallback_off if fallback_off is not None else [str(q), str(v)]
+
+            on_probes.append(s_on)
+            off_probes.append(s_off)
+            probe_meta.append((node_idx, q, v, turns_q, edge_acts))
+
+    on_dists = cache.get_batch(on_probes)
+    off_dists = cache.get_batch(off_probes)
+
+    n_sampled = len(sampled)
+    node_r_on: List[List[float]] = [[] for _ in range(n_sampled)]
+    node_r_off: List[List[float]] = [[] for _ in range(n_sampled)]
+
+    for (node_idx, _q, _v, turns_q, edge_acts), d_on, d_off in zip(probe_meta, on_dists, off_dists):
+        scale = len(turns_q) / max(1, len(edge_acts))
+
+        pt_on, vm_on = _valid_conditioned(d_on, turns_q)
+        if vm_on <= 1e-12:
+            r_on = 0.0
+        else:
+            r_on = min(1.0, scale * sum(pt_on.get(a, 0.0) for a in edge_acts))
+        node_r_on[node_idx].append(r_on)
+
+        pt_off, vm_off = _valid_conditioned(d_off, turns_q)
+        if vm_off <= 1e-12:
+            r_off = 0.0
+        else:
+            r_off = min(1.0, scale * sum(pt_off.get(a, 0.0) for a in edge_acts))
+        node_r_off[node_idx].append(r_off)
+
+    def _agg_nodes(node_lists: List[List[float]]) -> float:
+        vals = []
+        for rs in node_lists:
+            if not rs:
+                continue
+            if any(r <= 0.0 for r in rs):
+                vals.append(0.0)
+            else:
+                vals.append(float(max(0.0, min(1.0, math.exp(sum(math.log(r) for r in rs) / len(rs))))))
+        return float(sum(vals) / len(vals)) if vals else 1.0
+
+    g_edge_on = _agg_nodes(node_r_on)
+    g_edge_off = _agg_nodes(node_r_off)
+    g_edge = float(math.sqrt(max(0.0, g_edge_on * g_edge_off)))
+    return g_edge, g_edge_on, g_edge_off
+
+
+def _multihop_progress_realizability(
+    world: Any,
+    cache: _PrefixProbCache,
+    prefixes: Sequence[Tuple[List[str], int, int]],
+) -> float:
+    """
+    Pillar 4b: Valid-conditioned multi-hop optimal-progress realizability.
+    Reuses already-cached `on_nt` / `off_nt` distributions (zero extra queries).
+    """
+    if not prefixes:
         return 1.0
-    return float(max(0.0, min(1.0, tot_clip / tot_star)))
+    dists = cache.get_batch([p for p, _, _ in prefixes])
+    vals: List[float] = []
+    for (_pref, q, d), dist in zip(prefixes, dists):
+        if q == d:
+            continue
+        turns = world.valid_turns.get(q, ())
+        if len(turns) < 2:
+            continue
+        d_cur = world.shortest_path_length(q, d)
+        if d_cur is None or d_cur <= 0:
+            continue
+        opt_acts = [
+            tok for tok in turns
+            if (nxt := world.transitions.get((q, tok))) is not None
+            and world.shortest_path_length(nxt, d) == d_cur - 1
+        ]
+        if not (1 <= len(opt_acts) < len(turns)):
+            continue
+        pt, vm = _valid_conditioned(dist, turns)
+        if vm <= 1e-12:
+            vals.append(0.0)
+        else:
+            p_opt = sum(pt.get(a, 0.0) for a in opt_acts)
+            vals.append(min(1.0, (len(turns) / len(opt_acts)) * p_opt))
+    return float(sum(vals) / len(vals)) if vals else 1.0
 
 
 def evaluate_world_model(
@@ -773,31 +970,43 @@ def evaluate_world_model(
     cache = _PrefixProbCache(model, action_tokens)
     rng_on = random.Random(int(seed) + 17)
     rng_off = random.Random(int(seed) + 101)
+    rng_g_on = random.Random(int(seed) + 211)
+    rng_g_off = random.Random(int(seed) + 307)
 
     banks = _collect_prefix_banks(world, cache, rng_on, rng_off)
 
     h_s = max(1, min(int(max_suffix_len), DEFAULT_SOUND_HORIZON))
     h_mn = max(1, min(int(max_suffix_len), DEFAULT_MN_HORIZON))
 
+    # Pillar 1: Multi-Step Chance-Calibrated Soundness
     s_on, mu_on = _multistep_soundness(world, cache, banks["on_nt"], action_tokens, gamma=DEFAULT_GAMMA, max_horizon=h_s)
     s_off, mu_off = _multistep_soundness(world, cache, banks["off_nt"], action_tokens, gamma=DEFAULT_GAMMA, max_horizon=h_s)
     s_comb = math.sqrt(max(0.0, s_on * s_off))
 
+    # Pillar 2: False-Positive-Corrected Arrival Recall
     t_on = _arrival_recall(world, cache, banks["on_arr"], banks["on_nt"])
     t_off = _arrival_recall(world, cache, banks["off_arr"], banks["off_nt"])
     t_comb = math.sqrt(max(0.0, t_on * t_off))
 
-    c_on = _graded_compression(world, cache, banks["on_same"], gamma=DEFAULT_GAMMA, max_horizon=h_mn)
-    c_off = _graded_compression(world, cache, banks["off_same"], gamma=DEFAULT_GAMMA, max_horizon=h_mn)
-    c_comb = math.sqrt(max(0.0, c_on * c_off))
+    # Pillar 3: Valid-Conditioned Graded Myhill-Nerode Compression
+    c_on = _graded_compression(world, cache, banks["same_on"], gamma=DEFAULT_GAMMA, max_horizon=h_mn)
+    c_off_anchor = _graded_compression(world, cache, banks["same_off_anchor"], gamma=DEFAULT_GAMMA, max_horizon=h_mn)
+    c_diverse = _graded_compression(world, cache, banks["same_diverse"], gamma=DEFAULT_GAMMA, max_horizon=h_mn)
+    c_tilde = min(c_on, c_off_anchor, c_diverse)
+    c_off = min(c_off_anchor, c_diverse)
 
-    d_on = _nonterminal_state_distinction(world, cache, banks["on_diff"], action_tokens, gamma=DEFAULT_GAMMA, max_horizon=h_mn)
-    d_off = _nonterminal_state_distinction(world, cache, banks["off_diff"], action_tokens, gamma=DEFAULT_GAMMA, max_horizon=h_mn)
-    d_comb = math.sqrt(max(0.0, d_on * d_off))
+    # Pillar 4: Valid-Conditioned Goal-Diverse Transition & Progress Realizability
+    g_edge, g_edge_on, g_edge_off = _goal_diverse_edge_realizability(world, cache, rng_g_on, rng_g_off)
+    g_prog_on = _multihop_progress_realizability(world, cache, banks["on_nt"])
+    g_prog_off = _multihop_progress_realizability(world, cache, banks["off_nt"])
+    g_prog = math.sqrt(max(0.0, g_prog_on * g_prog_off))
+    g_comb = min(g_edge, g_prog)
+    g_on = min(g_edge_on, g_prog_on)
+    g_off = min(g_edge_off, g_prog_off)
 
-    on_dist_score = max(0.0, min(1.0, s_on * t_on * c_on * d_on))
-    off_dist_score = max(0.0, min(1.0, s_off * t_off * c_off * d_off))
-    score = max(0.0, min(1.0, s_comb * t_comb * c_comb * d_comb))
+    on_dist_score = max(0.0, min(1.0, s_on * t_on * c_on * g_on))
+    off_dist_score = max(0.0, min(1.0, s_off * t_off * c_off * g_off))
+    score = max(0.0, min(1.0, s_comb * t_comb * c_tilde * g_comb))
 
     invalid_mass = 0.5 * (mu_on + mu_off)
     failure_rate_bound = min(1.0, invalid_mass / max(1e-6, 1.0 - DEFAULT_GAMMA))
@@ -813,12 +1022,20 @@ def evaluate_world_model(
         "arrival_recall": float(t_comb),
         "terminal_recall_on": float(t_on),
         "terminal_recall_off": float(t_off),
-        "compression": float(c_comb),
+        "compression": float(c_tilde),
         "on_dist_compression": float(c_on),
-        "off_dist_compression": float(c_off),
-        "distinction": float(d_comb),
-        "on_dist_distinction": float(d_on),
-        "off_dist_distinction": float(d_off),
+        "off_dist_compression": float(c_off_anchor),
+        "diverse_compression": float(c_diverse),
+        "distinction": float(g_comb),
+        "realizability": float(g_comb),
+        "edge_realizability": float(g_edge),
+        "edge_realizability_on": float(g_edge_on),
+        "edge_realizability_off": float(g_edge_off),
+        "progress_realizability": float(g_prog),
+        "progress_realizability_on": float(g_prog_on),
+        "progress_realizability_off": float(g_prog_off),
+        "on_dist_distinction": float(g_on),
+        "off_dist_distinction": float(g_off),
         "invalid_mass": float(invalid_mass),
         "on_dist_invalid_mass": float(mu_on),
         "off_dist_invalid_mass": float(mu_off),

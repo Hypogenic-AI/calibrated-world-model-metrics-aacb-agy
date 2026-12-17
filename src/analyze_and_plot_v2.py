@@ -755,7 +755,7 @@ def main() -> None:
     )
 
     lines.append("\n=== TABLE 4: PER-MODEL HELD-OUT MANHATTAN BREAKDOWN (n=" + str(len(man_recs)) + ") ===")
-    lines.append("| Model | Group | Ours V2 | S | T | C | D | Off-Val+Arr | On-Val | Off-Val | V1 | Vafa | Probe | VR | Opt | RDet | ADet | DS |")
+    lines.append("| Model | Group | Ours V2 | S | T | C | G | Off-Val+Arr | On-Val | Off-Val | V1 | Vafa | Probe | VR | Opt | RDet | ADet | DS |")
     lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for r in sorted(man_recs, key=lambda x: (x["downstream"]["downstream_composite"], x["ours_v2"]["score"]), reverse=True):
         o = r["ours_v2"]

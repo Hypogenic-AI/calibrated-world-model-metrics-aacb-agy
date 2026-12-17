@@ -93,8 +93,9 @@ def run_design_synthetic_ablation() -> Dict[str, Any]:
         recs.append({"id": name, "group": grp, "simple": sb, "v1": v1, "ladder": lad, "downstream": ds})
         print(
             f"  {name:24s} | SB={sb['score']:.3f} V1={v1['score']:.3f} | "
-            f"L3p={lad['L3_prod']:.3f} L4p={lad['L4_prod']:.3f} L5p={lad['L5_prod']:.3f} L5g={lad['L5_gmean']:.3f} | "
-            f"S={lad['s_comb']:.2f} T={lad['t_comb']:.2f} C={lad['c_comb']:.2f} D={lad['d_comb']:.2f} | DS={ds['downstream_composite']:.3f}",
+            f"L3p={lad['L3_prod']:.3f} L4p={lad['L4_prod']:.3f} L5b={lad['L5_prod']:.3f} L5m={lad['L5_prod_smin']:.3f} | "
+            f"S=({lad['s_blend_comb']:.2f},{lad['s_min_comb']:.2f}) T={lad['t_comb']:.2f} "
+            f"C={lad['c_comb']:.2f} G=({lad['g_edge']:.2f},{lad['g_prog']:.2f}) | DS={ds['downstream_composite']:.3f}",
             flush=True,
         )
 
@@ -105,16 +106,16 @@ def run_design_synthetic_ablation() -> Dict[str, Any]:
         ("SB_comb_val", lambda r: r["simple"]["combined_validity"]),
         ("SB_val_arr", lambda r: r["simple"]["off_route_validity_with_arrival"]),
         ("V1_frozen", lambda r: r["v1"]["score"]),
-        ("L3_prod", lambda r: r["ladder"]["L3_prod"]),
-        ("L3_gmean", lambda r: r["ladder"]["L3_gmean"]),
-        ("L4_prod", lambda r: r["ladder"]["L4_prod"]),
-        ("L4_gmean", lambda r: r["ladder"]["L4_gmean"]),
-        ("L5_prod", lambda r: r["ladder"]["L5_prod"]),
-        ("L5_gmean", lambda r: r["ladder"]["L5_gmean"]),
+        ("L3_prod_blend", lambda r: r["ladder"]["L3_prod"]),
+        ("L3_prod_smin", lambda r: r["ladder"]["L3_prod_smin"]),
+        ("L4_prod_blend", lambda r: r["ladder"]["L4_prod"]),
+        ("L4_prod_smin", lambda r: r["ladder"]["L4_prod_smin"]),
+        ("L5_prod_blend", lambda r: r["ladder"]["L5_prod"]),
+        ("L5_prod_smin", lambda r: r["ladder"]["L5_prod_smin"]),
+        ("L5_prod_sgeom", lambda r: r["ladder"]["L5_prod_sgeom"]),
+        ("L5_gmean_blend", lambda r: r["ladder"]["L5_gmean"]),
+        ("L5_gmean_smin", lambda r: r["ladder"]["L5_gmean_smin"]),
         ("L5_min", lambda r: r["ladder"]["L5_min"]),
-        ("L5_coff_prod", lambda r: r["ladder"]["L5_coff_only_prod"]),
-        ("L5_coff_gmean", lambda r: r["ladder"]["L5_coff_only_gmean"]),
-        ("L5_reg_gm_prod", lambda r: r["ladder"]["L5_regime_gmean_of_prod"]),
     ]
 
     goal_recs = [r for r in recs if r["group"] != "coherent_oracle"]
@@ -193,8 +194,10 @@ def run_design_manhattan_ablation(device: torch.device) -> Dict[str, Any]:
         })
         print(
             f"  {mid:24s} | SB={sb['score']:.3f} V1={v1['score']:.3f} | "
-            f"L3p={lad['L3_prod']:.3f} L4p={lad['L4_prod']:.3f} L5p={lad['L5_prod']:.3f} L5g={lad['L5_gmean']:.3f} | "
-            f"S={lad['s_comb']:.2f} T={lad['t_comb']:.2f} C=({lad['c_on']:.2f},{lad['c_off']:.2f}) D={lad['d_comb']:.2f} | DS={ds['downstream_composite']:.3f}",
+            f"L3p={lad['L3_prod']:.3f} L4p={lad['L4_prod']:.3f} L5b={lad['L5_prod']:.3f} L5m={lad['L5_prod_smin']:.3f} | "
+            f"S=({lad['s_blend_comb']:.2f},{lad['s_min_comb']:.2f}) T={lad['t_comb']:.2f} "
+            f"C=({lad['c_on']:.2f},{lad['c_off_anchor']:.2f},{lad['c_diverse']:.2f}) "
+            f"G=({lad['g_edge']:.2f},{lad['g_prog']:.2f}) | DS={ds['downstream_composite']:.3f}",
             flush=True,
         )
         del bb, lm
@@ -209,16 +212,16 @@ def run_design_manhattan_ablation(device: torch.device) -> Dict[str, Any]:
         ("SB_val_arr", lambda r: r["simple"]["off_route_validity_with_arrival"]),
         ("LinearProbe", lambda r: r["linear_probe_acc"] or 0.0),
         ("V1_frozen", lambda r: r["v1"]["score"]),
-        ("L3_prod", lambda r: r["ladder"]["L3_prod"]),
-        ("L3_gmean", lambda r: r["ladder"]["L3_gmean"]),
-        ("L4_prod", lambda r: r["ladder"]["L4_prod"]),
-        ("L4_gmean", lambda r: r["ladder"]["L4_gmean"]),
-        ("L5_prod", lambda r: r["ladder"]["L5_prod"]),
-        ("L5_gmean", lambda r: r["ladder"]["L5_gmean"]),
+        ("L3_prod_blend", lambda r: r["ladder"]["L3_prod"]),
+        ("L3_prod_smin", lambda r: r["ladder"]["L3_prod_smin"]),
+        ("L4_prod_blend", lambda r: r["ladder"]["L4_prod"]),
+        ("L4_prod_smin", lambda r: r["ladder"]["L4_prod_smin"]),
+        ("L5_prod_blend", lambda r: r["ladder"]["L5_prod"]),
+        ("L5_prod_smin", lambda r: r["ladder"]["L5_prod_smin"]),
+        ("L5_prod_sgeom", lambda r: r["ladder"]["L5_prod_sgeom"]),
+        ("L5_gmean_blend", lambda r: r["ladder"]["L5_gmean"]),
+        ("L5_gmean_smin", lambda r: r["ladder"]["L5_gmean_smin"]),
         ("L5_min", lambda r: r["ladder"]["L5_min"]),
-        ("L5_coff_prod", lambda r: r["ladder"]["L5_coff_only_prod"]),
-        ("L5_coff_gmean", lambda r: r["ladder"]["L5_coff_only_gmean"]),
-        ("L5_reg_gm_prod", lambda r: r["ladder"]["L5_regime_gmean_of_prod"]),
     ]
 
     summary = {}

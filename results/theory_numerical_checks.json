@@ -192,12 +192,12 @@
       "adv_detour": 0.0
     },
     "oracle_sp_clean": {
-      "ours_v2": 0.946812299262077,
+      "ours_v2": 1.0,
       "SB_off_val_arr": 1.0,
       "S_multistep": 1.0,
       "T_arrival": 1.0,
       "C_compression": 1.0,
-      "D_distinction": 0.946812299262077,
+      "D_distinction": 1.0,
       "valid_route_rate": 1.0,
       "adv_detour": 1.0
     },
@@ -206,8 +206,8 @@
       "SB_off_val_arr": 0.9666055582985301,
       "S_multistep": 0.0,
       "T_arrival": 1.0,
-      "C_compression": 0.7559289460184544,
-      "D_distinction": 0.9279091470992715,
+      "C_compression": 0.5952380952380952,
+      "D_distinction": 0.0,
       "valid_route_rate": 0.0,
       "adv_detour": 0.008333333333333333
     },
@@ -217,37 +217,37 @@
       "S_multistep": 1.0,
       "T_arrival": 0.0,
       "C_compression": 1.0,
-      "D_distinction": 0.998645099152521,
+      "D_distinction": 1.0,
       "valid_route_rate": 0.0,
       "adv_detour": 0.0
     },
     "fail_compression_only (PolicyParitySplit)": {
-      "ours_v2": 0.37356480821409643,
+      "ours_v2": 0.0,
       "SB_off_val_arr": 1.0,
       "S_multistep": 1.0,
       "T_arrival": 1.0,
-      "C_compression": 0.3897484022833045,
-      "D_distinction": 0.9584768174176007,
+      "C_compression": 0.011408730158730158,
+      "D_distinction": 0.0,
       "valid_route_rate": 0.06666666666666667,
       "adv_detour": 0.23888888888888893
     },
     "fail_compression_detour (HistoryOscillator)": {
-      "ours_v2": 0.6236556744986774,
+      "ours_v2": 0.0,
       "SB_off_val_arr": 1.0,
       "S_multistep": 1.0,
       "T_arrival": 1.0,
-      "C_compression": 0.6516158182573337,
-      "D_distinction": 0.9570910604450452,
+      "C_compression": 0.30257936507936506,
+      "D_distinction": 0.0,
       "valid_route_rate": 1.0,
       "adv_detour": 0.5916666666666667
     },
     "fail_distinction_only (LexFirstSafeArrival)": {
-      "ours_v2": 0.5094996982531731,
+      "ours_v2": 0.0,
       "SB_off_val_arr": 1.0,
       "S_multistep": 1.0,
       "T_arrival": 1.0,
       "C_compression": 1.0,
-      "D_distinction": 0.5094996982531731,
+      "D_distinction": 0.0,
       "valid_route_rate": 0.14166666666666666,
       "adv_detour": 0.2388888888888889
     }

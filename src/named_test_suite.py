@@ -95,8 +95,10 @@ def verify_protocol_strict(wm_mod: Any) -> Dict[str, Any]:
         assert 0.0 <= r1["score"] <= 1.0, f"Score out of [0,1] on {wname}: {r1['score']}"
         assert r1 == r2, f"Non-deterministic on {wname}"
         assert abs(r1["score"] - 1.0) < 1e-12, f"True DFA oracle != 1.0 on {wname}: {r1['score']}"
-        checks[wname] = {"oracle_score": r1["score"], "deterministic": True, "elapsed_ms": dt_ms}
-        print(f"  [{wname:20s}] oracle={r1['score']:.6f} | deterministic=True | {dt_ms:.1f} ms", flush=True)
+        sp_res = wm_mod.evaluate_world_model(w, ShortestPathOracleModel(w), epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
+        assert abs(sp_res["score"] - 1.0) < 1e-12, f"SP oracle != 1.0 on {wname}: {sp_res['score']}"
+        checks[wname] = {"oracle_score": r1["score"], "sp_oracle_score": sp_res["score"], "deterministic": True, "elapsed_ms": dt_ms}
+        print(f"  [{wname:20s}] oracle={r1['score']:.6f} | sp={sp_res['score']:.6f} | deterministic=True | {dt_ms:.1f} ms", flush=True)
     return checks
 
 
@@ -212,7 +214,7 @@ def run_hyperparam_sweeps(wm_mod: Any) -> Dict[str, Any]:
     ]
     eps_grid = [1e-5, 1e-4, 1e-3, 1e-2, 5e-2, 1e-1]
     m_grid = [5, 10, 20, 30, 50]
-    h_grid = [3, 5, 10, 20, 40]
+    h_grid = [3, 4, 5, 10, 20, 40]
 
     sweeps: Dict[str, Any] = {"epsilon": {}, "num_samples": {}, "max_suffix_len": {}}
     for mname, m in sweep_models:

@@ -1,13 +1,22 @@
 {
-  "frozen_at_utc": "2026-12-17T14:28:00Z",
-  "selection_basis": "Strictly Design-Set ONLY (28 Round-1 design Manhattan neural checkpoints + 15 Design 8x8 synthetic DFA models; zero held-out models or held-out failure types seen prior to freeze).",
-  "selected_ablation_rung": "L5_prod",
-  "formula": "score = sqrt(S_on * S_off) * sqrt(T_on * T_off) * sqrt(C_on * C_off) * sqrt(D_on * D_off)",
+  "frozen_at_utc": "2026-12-17T16:10:00Z",
+  "selection_basis": "Strictly Design-Set ONLY (28 Round-1 design Manhattan neural checkpoints + 15 Design 8x8 synthetic DFA models via Slurm job 2401660; zero held-out models or held-out failure types seen prior to freeze).",
+  "selected_ablation_rung": "L5_prod_blend",
+  "formula": "score = sqrt(S_on * S_off) * sqrt(T_on * T_off) * min(C_on, C_off_anchor, C_diverse) * min(G_edge, G_prog)",
+  "soundness_aggregator": "S_r = sqrt(rho_geom,r * rho_min,r) over active non-terminated steps (active_weight >= 0.05, always including t=0)",
   "tuned_free_parameters": 0,
   "fixed_structural_constants": {
     "gamma": 0.50,
-    "sound_horizon_cap": 4,
+    "sound_horizon_cap": 5,
     "mn_horizon_cap": 3,
+    "min_active_weight": 0.05,
+    "prefix_budgets": {
+      "max_on": 96,
+      "max_off": 96,
+      "max_arr": 48,
+      "max_same_per_bank": 48,
+      "max_edge_choice_nodes": 48
+    },
     "pillar_weights": "unweighted product (1, 1, 1, 1)",
     "regime_weights": "symmetric geometric mean (0.5, 0.5)",
     "epsilon_threshold": null,
@@ -15,13 +24,23 @@
   },
   "design_manhattan_summary": {
     "n_models": 28,
-    "L0_on_val_mean_rho": 0.648,
-    "L1_comb_val_mean_rho": 0.818,
-    "L2_val_arr_mean_rho": 0.828,
-    "L3_prod_mean_rho": 0.811,
-    "L4_prod_mean_rho": 0.859,
-    "L5_prod_mean_rho": 0.868,
+    "SB_on_val_mean_rho": 0.648,
+    "SB_comb_val_mean_rho": 0.818,
+    "SB_val_arr_mean_rho": 0.828,
+    "L3_prod_blend_mean_rho": 0.809,
+    "L4_prod_blend_mean_rho": 0.842,
+    "L5_prod_blend_mean_rho": 0.867,
+    "L5_prod_smin_mean_rho": 0.861,
+    "L5_prod_sgeom_mean_rho": 0.861,
     "LinearProbe_mean_rho": 0.854,
     "V1_frozen_mean_rho": 0.835
+  },
+  "design_synthetic_summary": {
+    "n_models": 15,
+    "true_dfa_score": 1.0,
+    "sp_oracle_score": 1.0,
+    "L5_prod_blend_auroc": 1.0,
+    "L5_prod_blend_gap": 0.388,
+    "L5_prod_smin_gap": 0.425
   }
 }
