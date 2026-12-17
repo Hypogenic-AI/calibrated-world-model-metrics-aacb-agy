@@ -107,13 +107,13 @@ def _chance_survival(mu: float, mu_unif: float) -> float:
     return float(max(0.0, min(1.0, 1.0 - mu / mu_unif)))
 
 
-def _hill_gate(u: float) -> float:
-    """Parameter-free symmetric order-2 Hill / rational smoothstep gate h(u) = u^2 / (u^2 + (1-u)^2)."""
+def _hill_gate(u: float, order: int = 2) -> float:
+    """Parameter-free symmetric order-k Hill / rational smoothstep gate h_k(u) = u^k / (u^k + (1-u)^k)."""
     x = max(0.0, min(1.0, float(u)))
-    x2 = x * x
-    omx = 1.0 - x
-    denom = x2 + omx * omx
-    return float(x2 / denom) if denom > 0.0 else 0.0
+    xk = x ** order
+    omxk = (1.0 - x) ** order
+    denom = xk + omxk
+    return float(xk / denom) if denom > 0.0 else 0.0
 
 
 def _is_off_sp(world: Any, prefix: Sequence[str], cur_node: int, dest_node: int) -> bool:
@@ -905,7 +905,21 @@ def _goal_diverse_edge_realizability(
             r_off = min(1.0, scale * sum(pt_off.get(a, 0.0) for a in edge_acts))
         node_r_off[node_idx].append(r_off)
 
-    def _agg_nodes(node_lists: List[List[float]]) -> float:
+    def _agg_nodes_excess(node_lists: List[List[float]]) -> float:
+        """Degree-invariant excess-over-max node aggregation: (sum(r) - max(r)) / (k - 1)."""
+        vals = []
+        for rs in node_lists:
+            if not rs:
+                continue
+            if len(rs) == 1:
+                vals.append(float(max(0.0, min(1.0, rs[0]))))
+            else:
+                val = (sum(rs) - max(rs)) / (len(rs) - 1)
+                vals.append(float(max(0.0, min(1.0, val))))
+        return float(sum(vals) / len(vals)) if vals else 1.0
+
+    def _agg_nodes_gmean(node_lists: List[List[float]]) -> float:
+        """Legacy geometric-mean node aggregation (kept for Design-Set ablation comparison)."""
         vals = []
         for rs in node_lists:
             if not rs:
@@ -916,10 +930,13 @@ def _goal_diverse_edge_realizability(
                 vals.append(float(max(0.0, min(1.0, math.exp(sum(math.log(r) for r in rs) / len(rs))))))
         return float(sum(vals) / len(vals)) if vals else 1.0
 
-    g_edge_on = _agg_nodes(node_r_on)
-    g_edge_off = _agg_nodes(node_r_off)
+    g_edge_on = _agg_nodes_excess(node_r_on)
+    g_edge_off = _agg_nodes_excess(node_r_off)
     g_edge = float(math.sqrt(max(0.0, g_edge_on * g_edge_off)))
-    return g_edge, g_edge_on, g_edge_off
+    g_edge_legacy_on = _agg_nodes_gmean(node_r_on)
+    g_edge_legacy_off = _agg_nodes_gmean(node_r_off)
+    g_edge_legacy = float(math.sqrt(max(0.0, g_edge_legacy_on * g_edge_legacy_off)))
+    return g_edge, g_edge_on, g_edge_off, g_edge_legacy
 
 
 def _multihop_progress_realizability(
@@ -1035,18 +1052,26 @@ def evaluate_ablation_ladder(
     c_off_anchor = _graded_compression(world, cache, banks["same_off_anchor"], gamma=gamma, max_horizon=h_mn)
     c_diverse = _graded_compression(world, cache, banks["same_diverse"], gamma=gamma, max_horizon=h_mn)
     c_tilde = min(c_on, c_off_anchor, c_diverse)
-    h_c = _hill_gate(c_tilde)
+    h_c_2 = _hill_gate(c_tilde, order=2)
+    h_c_4 = _hill_gate(c_tilde, order=4)
+    h_c_6 = _hill_gate(c_tilde, order=6)
+    h_c = h_c_6
     q_l4 = cache.unique_queries
 
     # Pillar 4: Valid-conditioned goal-diverse edge & multi-hop progress realizability (L5)
-    g_edge, g_edge_on, g_edge_off = _goal_diverse_edge_realizability(world, cache, rng_g_on, rng_g_off)
+    g_edge, g_edge_on, g_edge_off, g_edge_legacy = _goal_diverse_edge_realizability(world, cache, rng_g_on, rng_g_off)
     g_prog_on = _multihop_progress_realizability(world, cache, banks["on_nt"])
     g_prog_off = _multihop_progress_realizability(world, cache, banks["off_nt"])
     g_prog = math.sqrt(max(0.0, g_prog_on * g_prog_off))
     g_comb = min(g_edge, g_prog)
+    g_comb_legacy = min(g_edge_legacy, g_prog)
     g_on = min(g_edge_on, g_prog_on)
     g_off = min(g_edge_off, g_prog_off)
-    h_g = _hill_gate(g_comb)
+    h_g_2 = _hill_gate(g_comb, order=2)
+    h_g_4 = _hill_gate(g_comb, order=4)
+    h_g_6 = _hill_gate(g_comb, order=6)
+    h_g_2_legacy = _hill_gate(g_comb_legacy, order=2)
+    h_g = h_g_6
     q_l5 = cache.unique_queries
 
     # Legacy unweighted linear product rungs (for ablation comparison)
@@ -1061,20 +1086,43 @@ def evaluate_ablation_ladder(
     l5_gmean_min = _gmean([s_min_comb, t_comb, c_tilde, g_comb])
     l5_lin_geom = _prod([s_geom_comb, t_comb, c_tilde, g_comb])
 
-    # Zero-free-parameter rebalanced behavioral core + order-2 Hill structural gate candidates
+    # Zero-free-parameter behavioral core + symmetric order-k Hill gate family (p in {1/3, 1/2, 1}, k in {2, 4, 6})
     # (1) With S_r = rho_blend = sqrt(rho_geom * rho_min)
     l3_core_blend = _prod([s_on_blend, s_off_blend, t_comb])
-    l4_gated_blend = _prod([s_on_blend, s_off_blend, t_comb, h_c])
-    gated_prod_blend = _prod([s_on_blend, s_off_blend, t_comb, h_c, h_g])
+    l3_core_half_blend = math.sqrt(max(0.0, l3_core_blend))
+    l3_core_gmean_blend = _gmean([s_on_blend, s_off_blend, t_comb])
+    l4_gated_blend = _prod([l3_core_blend, h_c_2])
+    gated_prod_blend = _prod([l3_core_blend, h_c_2, h_g_2])
+    gated_prod_v22_legacy = _prod([l3_core_blend, h_c_2, h_g_2_legacy])
     gated_prod_sqrt_blend = math.sqrt(max(0.0, gated_prod_blend))
-    gated_core_blend = _prod([_gmean([s_on_blend, s_off_blend, t_comb]), h_c, h_g])
+    gated_core_blend = _prod([l3_core_gmean_blend, h_c_2, h_g_2])
+
+    gated_core_h4_blend = _prod([l3_core_gmean_blend, h_c_4, h_g_4])
+    gated_core_h6_blend = _prod([l3_core_gmean_blend, h_c_6, h_g_6])
+    gated_half_h4_blend = _prod([l3_core_half_blend, h_c_4, h_g_4])
+    gated_half_h6_blend = _prod([l3_core_half_blend, h_c_6, h_g_6])
+    gated_prod_h4_blend = _prod([l3_core_blend, h_c_4, h_g_4])
+    gated_prod_h6_blend = _prod([l3_core_blend, h_c_6, h_g_6])
+    l4_core_h4_blend = _prod([l3_core_gmean_blend, h_c_4])
+    l4_core_h6_blend = _prod([l3_core_gmean_blend, h_c_6])
+    l4_half_h4_blend = _prod([l3_core_half_blend, h_c_4])
+    l4_half_h6_blend = _prod([l3_core_half_blend, h_c_6])
 
     # (2) With S_r = rho_geom
     l3_core_geom = _prod([s_on_geom, s_off_geom, t_comb])
-    l4_gated_geom = _prod([s_on_geom, s_off_geom, t_comb, h_c])
-    gated_prod_geom = _prod([s_on_geom, s_off_geom, t_comb, h_c, h_g])
+    l3_core_half_geom = math.sqrt(max(0.0, l3_core_geom))
+    l3_core_gmean_geom = _gmean([s_on_geom, s_off_geom, t_comb])
+    l4_gated_geom = _prod([l3_core_geom, h_c_2])
+    gated_prod_geom = _prod([l3_core_geom, h_c_2, h_g_2])
     gated_prod_sqrt_geom = math.sqrt(max(0.0, gated_prod_geom))
-    gated_core_geom = _prod([_gmean([s_on_geom, s_off_geom, t_comb]), h_c, h_g])
+    gated_core_geom = _prod([l3_core_gmean_geom, h_c_2, h_g_2])
+
+    gated_core_h4_geom = _prod([l3_core_gmean_geom, h_c_4, h_g_4])
+    gated_core_h6_geom = _prod([l3_core_gmean_geom, h_c_6, h_g_6])
+    gated_half_h4_geom = _prod([l3_core_half_geom, h_c_4, h_g_4])
+    gated_half_h6_geom = _prod([l3_core_half_geom, h_c_6, h_g_6])
+    gated_prod_h4_geom = _prod([l3_core_geom, h_c_4, h_g_4])
+    gated_prod_h6_geom = _prod([l3_core_geom, h_c_6, h_g_6])
 
     # Default aliases (updated to match frozen choice after Design-Set selection)
     s_on = s_on_blend
@@ -1104,30 +1152,38 @@ def evaluate_ablation_ladder(
         "c_diverse": c_diverse,
         "c_comb": c_tilde,
         "h_c": h_c,
+        "h_c_2": h_c_2,
+        "h_c_4": h_c_4,
+        "h_c_6": h_c_6,
         "d_on": g_on,
         "d_off": g_off,
         "d_comb": g_comb,
         "g_edge": g_edge,
+        "g_edge_legacy": g_edge_legacy,
         "g_edge_on": g_edge_on,
         "g_edge_off": g_edge_off,
         "g_prog": g_prog,
         "g_prog_on": g_prog_on,
         "g_prog_off": g_prog_off,
         "g_comb": g_comb,
+        "g_comb_legacy": g_comb_legacy,
         "h_g": h_g,
+        "h_g_2": h_g_2,
+        "h_g_4": h_g_4,
+        "h_g_6": h_g_6,
         "mu_on": s_on_d["mu_bar"],
         "mu_off": s_off_d["mu_bar"],
         # Legacy ablation ladder rungs (linear C_tilde, G)
         "L0_on_val": l0,
         "L1_comb_val": l1,
         "L2_val_arr": l2,
-        "L3_prod": l3_core_blend,
-        "L3_gmean": _gmean([s_on_blend, s_off_blend, t_comb]),
+        "L3_prod": l3_core_gmean_blend,
+        "L3_gmean": l3_core_gmean_blend,
         "L3_min": min(s_blend_comb, t_comb),
-        "L4_prod": l4_gated_blend,
+        "L4_prod": l4_core_h6_blend,
         "L4_gmean": _gmean([s_blend_comb, t_comb, c_tilde]),
         "L4_min": min(s_blend_comb, t_comb, c_tilde),
-        "L5_prod": gated_prod_blend,
+        "L5_prod": gated_core_h6_blend,
         "L5_gmean": l5_gmean_blend,
         "L5_min": min(s_blend_comb, t_comb, c_tilde, g_comb),
         # Linear v2.1 formula variants (with fixes 1-3)
@@ -1140,17 +1196,36 @@ def evaluate_ablation_ladder(
         "L5_prod_smin": l5_lin_min,
         "L5_gmean_smin": l5_gmean_min,
         "L5_prod_sgeom": l5_lin_geom,
-        # Rebalanced behavioral core + Hill-gated Design-Set candidates
+        # Rebalanced behavioral core + Hill-gated Design-Set candidates (v2.2 and v2.3)
         "L3_core_blend": l3_core_blend,
+        "L3_core_half_blend": l3_core_half_blend,
+        "L3_core_gmean_blend": l3_core_gmean_blend,
         "L4_gated_blend": l4_gated_blend,
+        "L4_core_h4_blend": l4_core_h4_blend,
+        "L4_core_h6_blend": l4_core_h6_blend,
+        "L4_half_h4_blend": l4_half_h4_blend,
+        "L4_half_h6_blend": l4_half_h6_blend,
+        "GatedProd_v22_legacy": gated_prod_v22_legacy,
         "GatedProd_blend": gated_prod_blend,
         "GatedProdSqrt_blend": gated_prod_sqrt_blend,
         "GatedCore_blend": gated_core_blend,
+        "GatedCore_h4_blend": gated_core_h4_blend,
+        "GatedCore_h6_blend": gated_core_h6_blend,
+        "GatedHalf_h4_blend": gated_half_h4_blend,
+        "GatedHalf_h6_blend": gated_half_h6_blend,
+        "GatedProd_h4_blend": gated_prod_h4_blend,
+        "GatedProd_h6_blend": gated_prod_h6_blend,
         "L3_core_geom": l3_core_geom,
         "L4_gated_geom": l4_gated_geom,
         "GatedProd_geom": gated_prod_geom,
         "GatedProdSqrt_geom": gated_prod_sqrt_geom,
         "GatedCore_geom": gated_core_geom,
+        "GatedCore_h4_geom": gated_core_h4_geom,
+        "GatedCore_h6_geom": gated_core_h6_geom,
+        "GatedHalf_h4_geom": gated_half_h4_geom,
+        "GatedHalf_h6_geom": gated_half_h6_geom,
+        "GatedProd_h4_geom": gated_prod_h4_geom,
+        "GatedProd_h6_geom": gated_prod_h6_geom,
         # Query counts
         "queries_L2": float(q_l2),
         "queries_L3": float(q_l3),

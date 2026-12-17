@@ -180,6 +180,246 @@
     "true_dfa_distinct_pairs_total": 32640,
     "true_dfa_distinct_pairs_separated": 32640
   },
+  "prop43_hill_and_excess_lemma": {
+    "hill_gates": {
+      "k=2": [
+        {
+          "u": 0.1,
+          "h_k": 0.012195121951219514,
+          "log_elasticity": 2.195121951219512
+        },
+        {
+          "u": 0.17,
+          "h_k": 0.04026191139593202,
+          "log_elasticity": 2.312621900250766
+        },
+        {
+          "u": 0.25,
+          "h_k": 0.1,
+          "log_elasticity": 2.4
+        },
+        {
+          "u": 0.32,
+          "h_k": 0.1813031161473088,
+          "log_elasticity": 2.407932011331445
+        },
+        {
+          "u": 0.35,
+          "h_k": 0.22477064220183482,
+          "log_elasticity": 2.385321100917431
+        },
+        {
+          "u": 0.5,
+          "h_k": 0.5,
+          "log_elasticity": 2.0
+        },
+        {
+          "u": 0.65,
+          "h_k": 0.7752293577981652,
+          "log_elasticity": 1.2844036697247705
+        },
+        {
+          "u": 0.7,
+          "h_k": 0.8448275862068965,
+          "log_elasticity": 1.03448275862069
+        },
+        {
+          "u": 0.75,
+          "h_k": 0.9,
+          "log_elasticity": 0.8
+        },
+        {
+          "u": 0.85,
+          "h_k": 0.9697986577181208,
+          "log_elasticity": 0.4026845637583894
+        },
+        {
+          "u": 0.9,
+          "h_k": 0.9878048780487805,
+          "log_elasticity": 0.24390243902439018
+        },
+        {
+          "u": 0.95,
+          "h_k": 0.9972375690607734,
+          "log_elasticity": 0.11049723756906087
+        }
+      ],
+      "k=4": [
+        {
+          "u": 0.1,
+          "h_k": 0.00015239256324291376,
+          "log_elasticity": 4.443767144163365
+        },
+        {
+          "u": 0.17,
+          "h_k": 0.0017567893141372194,
+          "log_elasticity": 4.810810653907773
+        },
+        {
+          "u": 0.25,
+          "h_k": 0.012195121951219513,
+          "log_elasticity": 5.2682926829268295
+        },
+        {
+          "u": 0.32,
+          "h_k": 0.046748918588858344,
+          "log_elasticity": 5.607359302418481
+        },
+        {
+          "u": 0.35,
+          "h_k": 0.07754667011174986,
+          "log_elasticity": 5.676635876235385
+        },
+        {
+          "u": 0.5,
+          "h_k": 0.5,
+          "log_elasticity": 4.0
+        },
+        {
+          "u": 0.65,
+          "h_k": 0.9224533298882501,
+          "log_elasticity": 0.8862476584199983
+        },
+        {
+          "u": 0.7,
+          "h_k": 0.967365028203062,
+          "log_elasticity": 0.43513295729250634
+        },
+        {
+          "u": 0.75,
+          "h_k": 0.9878048780487805,
+          "log_elasticity": 0.1951219512195122
+        },
+        {
+          "u": 0.85,
+          "h_k": 0.9990311236573287,
+          "log_elasticity": 0.02583670247123276
+        },
+        {
+          "u": 0.9,
+          "h_k": 0.9998476074367572,
+          "log_elasticity": 0.0060957025297165455
+        },
+        {
+          "u": 0.95,
+          "h_k": 0.9999923266984853,
+          "log_elasticity": 0.0006138641211767792
+        }
+      ],
+      "k=6": [
+        {
+          "u": 0.1,
+          "h_k": 1.8816728824594222e-06,
+          "log_elasticity": 6.666654122180784
+        },
+        {
+          "u": 0.17,
+          "h_k": 7.382320769539742e-05,
+          "log_elasticity": 7.228382000908226
+        },
+        {
+          "u": 0.25,
+          "h_k": 0.0013698630136986301,
+          "log_elasticity": 7.989041095890411
+        },
+        {
+          "u": 0.32,
+          "h_k": 0.010743732928334042,
+          "log_elasticity": 8.728731768279406
+        },
+        {
+          "u": 0.35,
+          "h_k": 0.023794114541978096,
+          "log_elasticity": 9.011131250381741
+        },
+        {
+          "u": 0.5,
+          "h_k": 0.5,
+          "log_elasticity": 6.0
+        },
+        {
+          "u": 0.65,
+          "h_k": 0.9762058854580219,
+          "log_elasticity": 0.40789910643391025
+        },
+        {
+          "u": 0.7,
+          "h_k": 0.9938417611380492,
+          "log_elasticity": 0.12316477723901412
+        },
+        {
+          "u": 0.75,
+          "h_k": 0.9986301369863013,
+          "log_elasticity": 0.03287671232876712
+        },
+        {
+          "u": 0.85,
+          "h_k": 0.9999697990305696,
+          "log_elasticity": 0.0012080387772161907
+        },
+        {
+          "u": 0.9,
+          "h_k": 0.9999981183271175,
+          "log_elasticity": 0.00011290037294756516
+        },
+        {
+          "u": 0.95,
+          "h_k": 0.9999999787441546,
+          "log_elasticity": 2.550701462032332e-06
+        }
+      ]
+    },
+    "degree_scaling_p15": [
+      {
+        "degree_k": 2,
+        "E_excess_p15": 0.7225,
+        "E_gmean_p15": 0.7224999999999999,
+        "single_edge_miss_excess": 0.0,
+        "single_edge_miss_gmean": 0.0,
+        "single_action_conflation_excess": 0.0
+      },
+      {
+        "degree_k": 3,
+        "E_excess_p15": 0.7766875,
+        "E_gmean_p15": 0.6141249999999999,
+        "single_edge_miss_excess": 0.5,
+        "single_edge_miss_gmean": 0.0,
+        "single_action_conflation_excess": 0.0
+      },
+      {
+        "degree_k": 4,
+        "E_excess_p15": 0.80016875,
+        "E_gmean_p15": 0.5220062499999999,
+        "single_edge_miss_excess": 0.6666666666666666,
+        "single_edge_miss_gmean": 0.0,
+        "single_action_conflation_excess": 0.0
+      },
+      {
+        "degree_k": 5,
+        "E_excess_p15": 0.812518984375,
+        "E_gmean_p15": 0.44370531249999995,
+        "single_edge_miss_excess": 0.75,
+        "single_edge_miss_gmean": 0.0,
+        "single_action_conflation_excess": 0.0
+      },
+      {
+        "degree_k": 6,
+        "E_excess_p15": 0.820002278125,
+        "E_gmean_p15": 0.37714951562499993,
+        "single_edge_miss_excess": 0.8,
+        "single_edge_miss_gmean": 0.0,
+        "single_action_conflation_excess": 0.0
+      },
+      {
+        "degree_k": 7,
+        "E_excess_p15": 0.825000284765625,
+        "E_gmean_p15": 0.3205770882812499,
+        "single_edge_miss_excess": 0.8333333333333334,
+        "single_edge_miss_gmean": 0.0,
+        "single_action_conflation_excess": 0.0
+      }
+    ]
+  },
   "theorem3_orthogonality_matrix": {
     "true_dfa_oracle": {
       "ours_v2": 1.0,
@@ -222,12 +462,12 @@
       "adv_detour": 0.0
     },
     "fail_compression_only (PolicyParitySplit)": {
-      "ours_v2": 0.0,
+      "ours_v2": 4.613594279196973e-16,
       "SB_off_val_arr": 1.0,
       "S_multistep": 1.0,
       "T_arrival": 1.0,
       "C_compression": 0.012648809523809522,
-      "D_distinction": 0.0,
+      "D_distinction": 0.17829934783797266,
       "valid_route_rate": 0.06666666666666667,
       "adv_detour": 0.23888888888888893
     },

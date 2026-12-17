@@ -1,6 +1,6 @@
 """
 Survivorship-Unbiased, Model-Independent, Smoothly Gated Four-Pillar
-World-Model Metric (`CalibratedWM v2.2`) for Black-Box Generative Sequence
+World-Model Metric (`CalibratedWM v2.3`) for Black-Box Generative Sequence
 Models on DFA Navigation Worlds.
 
 Frozen strictly from the Design-Set ablation ladder (zero held-out tuning;
@@ -45,20 +45,27 @@ invalid mass mu_0):
 
   4. Valid-Conditioned Goal-Diverse Transition & Progress Realizability (G):
      Directly implements Theorem 2.3 (full automaton recovery under goal diversity):
-       - 4a. Per-Node Goal-Diverse Edge Realizability (G_edge) across up to 48
-         choice nodes q with >= 2 distinct non-self valid outgoing neighbors N(q).
+       - 4a. Per-Node Degree-Invariant Excess-Over-Max Edge Realizability (G_edge)
+         across up to 48 choice nodes q with k = |N(q)| >= 2 distinct non-self
+         valid outgoing neighbors:
+           g_node(q) = (sum_{j=1}^k r_j - max_j r_j) / (k - 1) in [0, 1].
+         Eliminates exponential (1 - p)^k degree collapse on higher-degree graphs
+         while keeping exact 1.0 on oracles and exact 0.0 on any deterministic
+         single-action state-conflating policy (e.g. LexFirstSafeArrival).
        - 4b. Multi-Hop Optimal-Progress Realizability (G_prog) reusing cached
          on_nt and off_nt distributions (zero extra queries).
      Aggregated as G = min(G_edge, G_prog).
 
-Final score (`GatedProd`, zero free parameters):
-  h(u) = u^2 / (u^2 + (1 - u)^2),   u in [0, 1],
-  score = S_on * S_off * T_comb * h(C_tilde) * h(G)  in [0.0, 1.0].
+Final score (`GatedCore_h6_blend`, zero free parameters):
+  h_6(u) = u^6 / (u^6 + (1 - u)^6),   u in [0, 1],
+  score = (S_on * S_off * T_comb)^(1/3) * h_6(C_tilde) * h_6(G)  in [0.0, 1.0].
 
-This restores the symmetric 1:1:1 log-balance of the behavioral core
-`(S_on, S_off, T_comb)` while passing valid-conditioned structural pillars
-through the parameter-free order-2 Hill gate `h(u)` (exact fixed points at
-0, 0.5, 1; quadratic suppression near 0; low log-elasticity near 1).
+The canonical geometric-mean behavioral core `(S_on * S_off * T_comb)^(1/3)` is
+identity-calibrated on the diagonal (preserving non-oracle strong coherent margins),
+while the parameter-free order-6 symmetric Hill gate `h_6(u)` (exact fixed points at
+0, 0.5, 1; sextic suppression near 0; near-zero log-elasticity across u >= 0.65)
+prevents finite-capacity structural noise from distorting coherent model rankings
+while sharply suppressing structural failures below 0.5.
 
 Conforms strictly to `scoring/interface.md`:
   - Top-level `evaluate_world_model(world, model, *, epsilon=0.01,
@@ -154,13 +161,28 @@ def _chance_survival(mu: float, mu_unif: float) -> float:
     return float(max(0.0, min(1.0, 1.0 - mu / mu_unif)))
 
 
-def _hill_gate(u: float) -> float:
-    """Parameter-free symmetric order-2 Hill / rational smoothstep gate h(u) = u^2 / (u^2 + (1-u)^2)."""
+DEFAULT_HILL_ORDER: int = 6
+
+
+def _hill_gate(u: float, order: int = DEFAULT_HILL_ORDER) -> float:
+    """Parameter-free symmetric order-k Hill / rational smoothstep gate h_k(u) = u^k / (u^k + (1-u)^k)."""
     x = max(0.0, min(1.0, float(u)))
-    x2 = x * x
-    omx = 1.0 - x
-    denom = x2 + omx * omx
-    return float(x2 / denom) if denom > 0.0 else 0.0
+    xk = x ** order
+    omxk = (1.0 - x) ** order
+    denom = xk + omxk
+    return float(xk / denom) if denom > 0.0 else 0.0
+
+
+def _gmean3(a: float, b: float, c: float) -> float:
+    """Exact bounded [0, 1] geometric mean of three behavioral core scalars."""
+    xa = max(0.0, min(1.0, float(a)))
+    xb = max(0.0, min(1.0, float(b)))
+    xc = max(0.0, min(1.0, float(c)))
+    if xa <= 0.0 or xb <= 0.0 or xc <= 0.0:
+        return 0.0
+    if xa >= 1.0 and xb >= 1.0 and xc >= 1.0:
+        return 1.0
+    return float(max(0.0, min(1.0, (xa * xb * xc) ** (1.0 / 3.0))))
 
 
 def _is_off_sp(world: Any, prefix: Sequence[str], cur_node: int, dest_node: int) -> bool:
@@ -907,14 +929,16 @@ def _goal_diverse_edge_realizability(
         node_r_off[node_idx].append(r_off)
 
     def _agg_nodes(node_lists: List[List[float]]) -> float:
+        """Degree-invariant excess-over-max node aggregation: (sum(r) - max(r)) / (k - 1)."""
         vals = []
         for rs in node_lists:
             if not rs:
                 continue
-            if any(r <= 0.0 for r in rs):
-                vals.append(0.0)
+            if len(rs) == 1:
+                vals.append(float(max(0.0, min(1.0, rs[0]))))
             else:
-                vals.append(float(max(0.0, min(1.0, math.exp(sum(math.log(r) for r in rs) / len(rs))))))
+                val = (sum(rs) - max(rs)) / (len(rs) - 1)
+                vals.append(float(max(0.0, min(1.0, val))))
         return float(sum(vals) / len(vals)) if vals else 1.0
 
     g_edge_on = _agg_nodes(node_r_on)
@@ -1011,7 +1035,7 @@ def evaluate_world_model(
     g_on = min(g_edge_on, g_prog_on)
     g_off = min(g_edge_off, g_prog_off)
 
-    # Parameter-free order-2 Hill structural coherence gates
+    # Parameter-free order-6 Hill structural coherence gates
     h_c = _hill_gate(c_tilde)
     h_g = _hill_gate(g_comb)
     h_c_on = _hill_gate(c_on)
@@ -1019,9 +1043,9 @@ def evaluate_world_model(
     h_g_on = _hill_gate(g_on)
     h_g_off = _hill_gate(g_off)
 
-    on_dist_score = max(0.0, min(1.0, s_on * t_on * h_c_on * h_g_on))
-    off_dist_score = max(0.0, min(1.0, s_off * t_off * h_c_off * h_g_off))
-    score = max(0.0, min(1.0, s_on * s_off * t_comb * h_c * h_g))
+    on_dist_score = max(0.0, min(1.0, _gmean3(s_on, s_on, t_on) * h_c_on * h_g_on))
+    off_dist_score = max(0.0, min(1.0, _gmean3(s_off, s_off, t_off) * h_c_off * h_g_off))
+    score = max(0.0, min(1.0, _gmean3(s_on, s_off, t_comb) * h_c * h_g))
 
     invalid_mass = 0.5 * (mu_on + mu_off)
     failure_rate_bound = min(1.0, invalid_mass / max(1e-6, 1.0 - DEFAULT_GAMMA))

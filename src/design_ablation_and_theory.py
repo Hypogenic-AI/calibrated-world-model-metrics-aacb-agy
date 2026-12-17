@@ -62,9 +62,10 @@ def _mean_spearman(xs: List[float], ds_list: List[Dict[str, float]]) -> Tuple[fl
     return float(np.mean(list(per.values()))), per
 
 
-def run_design_synthetic_ablation() -> Dict[str, Any]:
-    print("\n=== PART 1A: Design Synthetic 8x8 Grid DFA Ablation (Design Split ONLY) ===", flush=True)
-    world = DFAWorld.make_synthetic_grid_world(rows=8, cols=8, seed=42)
+def _eval_design_synthetic_world(world: DFAWorld, label: str) -> Dict[str, Any]:
+    print(f"\n--- Design Synthetic World: {label} ({len(world.nodes)} nodes, {len(world.transitions)} edges) ---", flush=True)
+    degs = [len(world.valid_turns.get(q, ())) for q in world.nodes]
+    print(f"    Mean out-degree={np.mean(degs):.2f}, max={max(degs)}, choice nodes(>=2)={sum(d >= 2 for d in degs)}", flush=True)
     models: List[Tuple[str, str, Any]] = [
         ("oracle_true_dfa", "coherent_oracle", TrueDFAOracleModel(world)),
         ("oracle_sp_clean", "coherent_goal", ShortestPathOracleModel(world, valid_mix=0.0, noise_eps=0.0)),
@@ -92,60 +93,94 @@ def run_design_synthetic_ablation() -> Dict[str, Any]:
         ds = evaluate_routes_and_detours(world, m, num_trials=150, max_steps=60, seed=0)
         recs.append({"id": name, "group": grp, "simple": sb, "v1": v1, "ladder": lad, "downstream": ds})
         print(
-            f"  {name:24s} | SB={sb['score']:.3f} V1={v1['score']:.3f} | "
-            f"GPb={lad['GatedProd_blend']:.3f} GPSb={lad['GatedProdSqrt_blend']:.3f} GCb={lad['GatedCore_blend']:.3f} "
-            f"GPg={lad['GatedProd_geom']:.3f} L5lin={lad['L5_lin_blend']:.3f} | "
-            f"S=({lad['s_on_blend']:.2f},{lad['s_off_blend']:.2f}) T={lad['t_comb']:.2f} "
-            f"hC={lad['h_c']:.2f} hG={lad['h_g']:.2f} | DS={ds['downstream_composite']:.3f}",
+            f"  {name:24s} | SB={sb['score']:.3f} | v22={lad['GatedProd_v22_legacy']:.3f} "
+            f"GCh4={lad['GatedCore_h4_blend']:.3f} GCh6={lad['GatedCore_h6_blend']:.3f} "
+            f"GHh4={lad['GatedHalf_h4_blend']:.3f} GHh6={lad['GatedHalf_h6_blend']:.3f} | "
+            f"Ge={lad['g_edge']:.2f}(leg={lad['g_edge_legacy']:.2f}) C={lad['c_comb']:.2f} | DS={ds['downstream_composite']:.3f}",
             flush=True,
         )
 
-    # Summarize design calibration (goal models + coherent-only) and design failure AUROC
     cand_names = [
         ("SB_on_val", lambda r: r["simple"]["on_route_validity"]),
         ("SB_off_val", lambda r: r["simple"]["off_route_validity"]),
         ("SB_comb_val", lambda r: r["simple"]["combined_validity"]),
         ("SB_val_arr", lambda r: r["simple"]["off_route_validity_with_arrival"]),
         ("V1_frozen", lambda r: r["v1"]["score"]),
-        ("L3_core_blend", lambda r: r["ladder"]["L3_core_blend"]),
-        ("L4_gated_blend", lambda r: r["ladder"]["L4_gated_blend"]),
-        ("L5_lin_blend", lambda r: r["ladder"]["L5_lin_blend"]),
-        ("L5_lin_geom", lambda r: r["ladder"]["L5_lin_geom"]),
+        ("GatedProd_v22_legacy", lambda r: r["ladder"]["GatedProd_v22_legacy"]),
         ("GatedProd_blend", lambda r: r["ladder"]["GatedProd_blend"]),
-        ("GatedProdSqrt_blend", lambda r: r["ladder"]["GatedProdSqrt_blend"]),
         ("GatedCore_blend", lambda r: r["ladder"]["GatedCore_blend"]),
-        ("GatedProd_geom", lambda r: r["ladder"]["GatedProd_geom"]),
-        ("GatedProdSqrt_geom", lambda r: r["ladder"]["GatedProdSqrt_geom"]),
-        ("GatedCore_geom", lambda r: r["ladder"]["GatedCore_geom"]),
+        ("GatedCore_h4_blend", lambda r: r["ladder"]["GatedCore_h4_blend"]),
+        ("GatedCore_h6_blend", lambda r: r["ladder"]["GatedCore_h6_blend"]),
+        ("GatedHalf_h4_blend", lambda r: r["ladder"]["GatedHalf_h4_blend"]),
+        ("GatedHalf_h6_blend", lambda r: r["ladder"]["GatedHalf_h6_blend"]),
+        ("GatedProd_h4_blend", lambda r: r["ladder"]["GatedProd_h4_blend"]),
+        ("GatedProd_h6_blend", lambda r: r["ladder"]["GatedProd_h6_blend"]),
+        ("GatedCore_h4_geom", lambda r: r["ladder"]["GatedCore_h4_geom"]),
+        ("GatedCore_h6_geom", lambda r: r["ladder"]["GatedCore_h6_geom"]),
+        ("GatedHalf_h4_geom", lambda r: r["ladder"]["GatedHalf_h4_geom"]),
+        ("GatedHalf_h6_geom", lambda r: r["ladder"]["GatedHalf_h6_geom"]),
+        ("GatedProd_h4_geom", lambda r: r["ladder"]["GatedProd_h4_geom"]),
+        ("GatedProd_h6_geom", lambda r: r["ladder"]["GatedProd_h6_geom"]),
     ]
 
     goal_recs = [r for r in recs if r["group"] != "coherent_oracle"]
     coh_goal_recs = [r for r in recs if r["group"] == "coherent_goal"]
-    strong_coh = [r for r in recs if r["id"] in ("oracle_true_dfa", "oracle_sp_clean", "oracle_sp_mix20")]
+    strong_oracles = [r for r in recs if r["id"] in ("oracle_true_dfa", "oracle_sp_clean", "oracle_sp_mix20")]
+    strong_incl_noisy = [
+        r for r in recs
+        if r["id"] in ("oracle_true_dfa", "oracle_sp_clean", "oracle_sp_mix20", "err_ladder_05", "err_ladder_15")
+    ]
     fails = [r for r in recs if r["group"] == "design_fail"]
+    conflation_fails = [
+        r for r in recs
+        if r["id"] in ("conflation_union_8", "conflation_dest_blind", "conflation_origin_only", "untrained_uniform")
+    ]
 
     summary = {}
     for cname, fn in cand_names:
         rho, _per = _mean_spearman([fn(r) for r in goal_recs], [r["downstream"] for r in goal_recs])
         rho_coh, _per_c = _mean_spearman([fn(r) for r in coh_goal_recs], [r["downstream"] for r in coh_goal_recs])
-        y_true = [1] * len(strong_coh) + [0] * len(fails)
-        y_score = [fn(r) for r in strong_coh] + [fn(r) for r in fails]
-        auroc = float(roc_auc_score(y_true, y_score))
-        gap = float(min(fn(r) for r in strong_coh) - max(fn(r) for r in fails))
+        auroc_ora = float(roc_auc_score([1] * len(strong_oracles) + [0] * len(fails), [fn(r) for r in strong_oracles] + [fn(r) for r in fails]))
+        gap_ora = float(min(fn(r) for r in strong_oracles) - max(fn(r) for r in fails))
+        auroc_noisy = float(roc_auc_score([1] * len(strong_incl_noisy) + [0] * len(fails), [fn(r) for r in strong_incl_noisy] + [fn(r) for r in fails]))
+        gap_noisy = float(min(fn(r) for r in strong_incl_noisy) - max(fn(r) for r in fails))
+        min_strong_noisy = float(min(fn(r) for r in strong_incl_noisy))
+        max_conflation = float(max(fn(r) for r in conflation_fails))
+        conflation_margin = float(min_strong_noisy - max_conflation)
         summary[cname] = {
             "mean_spearman_goal": rho,
             "mean_spearman_coh_goal": rho_coh,
-            "design_auroc": auroc,
-            "design_worst_gap": gap,
+            "design_auroc": auroc_ora,
+            "design_worst_gap": gap_ora,
+            "design_auroc_incl_noisy": auroc_noisy,
+            "design_worst_gap_incl_noisy": gap_noisy,
+            "min_strong_coh_incl_noisy": min_strong_noisy,
+            "design_conflation_margin": conflation_margin,
         }
-    print("\n--- Design Synthetic Summary ---", flush=True)
+    print(f"\n--- Design Synthetic Summary ({label}) ---", flush=True)
     for cname, st in summary.items():
         print(
-            f"  {cname:20s}: rho_all={st['mean_spearman_goal']:+.3f} | rho_coh={st['mean_spearman_coh_goal']:+.3f} "
-            f"| AUROC={st['design_auroc']:.3f} | gap={st['design_worst_gap']:+.3f}",
+            f"  {cname:22s}: rho_coh={st['mean_spearman_coh_goal']:+.3f} | "
+            f"AUROC(ora/noisy)={st['design_auroc']:.3f}/{st['design_auroc_incl_noisy']:.3f} | "
+            f"gap(ora/noisy)={st['design_worst_gap']:+.3f}/{st['design_worst_gap_incl_noisy']:+.3f} | "
+            f"minStr={st['min_strong_coh_incl_noisy']:.3f} confMgn={st['design_conflation_margin']:+.3f}",
             flush=True,
         )
     return {"records": recs, "summary": summary}
+
+
+def run_design_synthetic_ablation() -> Dict[str, Any]:
+    print("\n=== PART 1A: Design Synthetic Grid DFAs Ablation (Design Split ONLY) ===", flush=True)
+    world_8x8 = DFAWorld.make_synthetic_grid_world(rows=8, cols=8, seed=42)
+    res_8x8 = _eval_design_synthetic_world(world_8x8, "design_grid_8x8")
+    # Higher-degree Design-Set grid sanity check (zero held-out leakage; tests degree-invariance of G_edge)
+    world_dense = DFAWorld.make_synthetic_grid_world(rows=6, cols=6, oneway_prob=0.10, diag_prob=0.80, seed=77)
+    res_dense = _eval_design_synthetic_world(world_dense, "design_dense_grid_6x6")
+    return {
+        "records": res_8x8["records"],
+        "summary": res_8x8["summary"],
+        "dense_design_grid": res_dense,
+    }
 
 
 def run_design_manhattan_ablation(device: torch.device) -> Dict[str, Any]:
@@ -205,11 +240,11 @@ def run_design_manhattan_ablation(device: torch.device) -> Dict[str, Any]:
             "downstream": ds,
         })
         print(
-            f"  {mid:24s} | SB={sb['score']:.3f} V1={v1['score']:.3f} | "
-            f"GPb={lad['GatedProd_blend']:.3f} GPSb={lad['GatedProdSqrt_blend']:.3f} GCb={lad['GatedCore_blend']:.3f} "
-            f"GPg={lad['GatedProd_geom']:.3f} L5lin={lad['L5_lin_blend']:.3f} | "
+            f"  {mid:24s} | SB={sb['score']:.3f} v22={lad['GatedProd_v22_legacy']:.3f} | "
+            f"GCh4={lad['GatedCore_h4_blend']:.3f} GCh6={lad['GatedCore_h6_blend']:.3f} "
+            f"GHh4={lad['GatedHalf_h4_blend']:.3f} GHh6={lad['GatedHalf_h6_blend']:.3f} | "
             f"S=({lad['s_on_blend']:.2f},{lad['s_off_blend']:.2f}) T={lad['t_comb']:.2f} "
-            f"C={lad['c_comb']:.2f}(h={lad['h_c']:.2f}) G={lad['g_comb']:.2f}(h={lad['h_g']:.2f}) "
+            f"C={lad['c_comb']:.2f} G={lad['g_comb']:.2f}(leg={lad['g_comb_legacy']:.2f}) "
             f"| Q={int(lad['queries_L5'])} | DS={ds['downstream_composite']:.3f}",
             flush=True,
         )
@@ -225,35 +260,47 @@ def run_design_manhattan_ablation(device: torch.device) -> Dict[str, Any]:
         ("SB_val_arr", lambda r: r["simple"]["off_route_validity_with_arrival"]),
         ("LinearProbe", lambda r: r["linear_probe_acc"] or 0.0),
         ("V1_frozen", lambda r: r["v1"]["score"]),
-        ("L3_core_blend", lambda r: r["ladder"]["L3_core_blend"]),
-        ("L4_gated_blend", lambda r: r["ladder"]["L4_gated_blend"]),
-        ("L5_lin_blend", lambda r: r["ladder"]["L5_lin_blend"]),
-        ("L5_lin_geom", lambda r: r["ladder"]["L5_lin_geom"]),
+        ("L3_core_gmean_blend", lambda r: r["ladder"]["L3_core_gmean_blend"]),
+        ("L4_core_h4_blend", lambda r: r["ladder"]["L4_core_h4_blend"]),
+        ("L4_core_h6_blend", lambda r: r["ladder"]["L4_core_h6_blend"]),
+        ("GatedProd_v22_legacy", lambda r: r["ladder"]["GatedProd_v22_legacy"]),
         ("GatedProd_blend", lambda r: r["ladder"]["GatedProd_blend"]),
-        ("GatedProdSqrt_blend", lambda r: r["ladder"]["GatedProdSqrt_blend"]),
         ("GatedCore_blend", lambda r: r["ladder"]["GatedCore_blend"]),
-        ("GatedProd_geom", lambda r: r["ladder"]["GatedProd_geom"]),
-        ("GatedProdSqrt_geom", lambda r: r["ladder"]["GatedProdSqrt_geom"]),
-        ("GatedCore_geom", lambda r: r["ladder"]["GatedCore_geom"]),
+        ("GatedCore_h4_blend", lambda r: r["ladder"]["GatedCore_h4_blend"]),
+        ("GatedCore_h6_blend", lambda r: r["ladder"]["GatedCore_h6_blend"]),
+        ("GatedHalf_h4_blend", lambda r: r["ladder"]["GatedHalf_h4_blend"]),
+        ("GatedHalf_h6_blend", lambda r: r["ladder"]["GatedHalf_h6_blend"]),
+        ("GatedProd_h4_blend", lambda r: r["ladder"]["GatedProd_h4_blend"]),
+        ("GatedProd_h6_blend", lambda r: r["ladder"]["GatedProd_h6_blend"]),
+        ("GatedCore_h4_geom", lambda r: r["ladder"]["GatedCore_h4_geom"]),
+        ("GatedCore_h6_geom", lambda r: r["ladder"]["GatedCore_h6_geom"]),
+        ("GatedHalf_h4_geom", lambda r: r["ladder"]["GatedHalf_h4_geom"]),
+        ("GatedHalf_h6_geom", lambda r: r["ladder"]["GatedHalf_h6_geom"]),
+        ("GatedProd_h4_geom", lambda r: r["ladder"]["GatedProd_h4_geom"]),
+        ("GatedProd_h6_geom", lambda r: r["ladder"]["GatedProd_h6_geom"]),
     ]
 
     coh_recs = [r for r in recs if not r["family"].startswith("ctrl_")]
+    active_coh_recs = [r for r in coh_recs if r["downstream"]["downstream_composite"] > 0.01]
     mean_q = float(np.mean([r["ladder"]["queries_L5"] for r in recs])) if recs else 0.0
-    summary = {"mean_queries_L5": mean_q}
-    print(f"\n--- Design Manhattan Neural Summary (all n={len(recs)}, coh n={len(coh_recs)}, mean_Q={mean_q:.1f}) ---", flush=True)
+    summary = {"mean_queries_L5": mean_q, "n_all": len(recs), "n_coh": len(coh_recs), "n_active_coh": len(active_coh_recs)}
+    print(f"\n--- Design Manhattan Neural Summary (all n={len(recs)}, coh n={len(coh_recs)}, active_coh n={len(active_coh_recs)}, mean_Q={mean_q:.1f}) ---", flush=True)
     for cname, fn in cand_names:
         rho, per = _mean_spearman([fn(r) for r in recs], [r["downstream"] for r in recs])
         rho_c, per_c = _mean_spearman([fn(r) for r in coh_recs], [r["downstream"] for r in coh_recs])
+        rho_a, per_a = _mean_spearman([fn(r) for r in active_coh_recs], [r["downstream"] for r in active_coh_recs])
         summary[cname] = {
             "mean_spearman": rho,
             "per_downstream": per,
             "mean_spearman_coh": rho_c,
             "per_downstream_coh": per_c,
+            "mean_spearman_active_coh": rho_a,
+            "per_downstream_active_coh": per_a,
         }
         print(
-            f"  {cname:20s}: all_rho={rho:+.3f} | coh_rho={rho_c:+.3f} "
-            f"(VR={per_c['valid_route_rate']:+.3f}, Opt={per_c['shortest_path_optimality']:+.3f}, "
-            f"RD={per_c['random_detour_robustness']:+.3f}, AD={per_c['adversarial_detour_robustness']:+.3f})",
+            f"  {cname:22s}: all_rho={rho:+.3f} | coh_rho={rho_c:+.3f} | act_rho={rho_a:+.3f} "
+            f"(VR={per_a['valid_route_rate']:+.3f}, Opt={per_a['shortest_path_optimality']:+.3f}, "
+            f"RD={per_a['random_detour_robustness']:+.3f}, AD={per_a['adversarial_detour_robustness']:+.3f})",
             flush=True,
         )
     return {"records": recs, "summary": summary}
@@ -500,6 +547,42 @@ def run_theory_numerical_checks() -> Dict[str, Any]:
     print(
         f"  [Theorem 4] Bisimulation contraction bounds hold (H=1..12): {all(r['bound_holds'] for r in contraction_rows)} "
         f"| H=5 max_err={contraction_rows[4]['max_abs_err']:.5f} <= {contraction_rows[4]['theoretical_bound_gamma_H']:.5f}",
+        flush=True,
+    )
+
+    # --- Proposition 4.3 (General Order-k Hill Gate) & Pillar 4a Excess-Over-Max Lemma ---
+    hill_table = {}
+    for k_ord in (2, 4, 6):
+        rows_k = []
+        for u in (0.10, 0.17, 0.25, 0.32, 0.35, 0.50, 0.65, 0.70, 0.75, 0.85, 0.90, 0.95):
+            uk = u ** k_ord
+            omuk = (1.0 - u) ** k_ord
+            hk = uk / (uk + omuk)
+            eps_hk = (k_ord * ((1.0 - u) ** (k_ord - 1))) / (uk + omuk) if u < 1.0 else 0.0
+            rows_k.append({"u": u, "h_k": hk, "log_elasticity": eps_hk})
+        hill_table[f"k={k_ord}"] = rows_k
+
+    # Degree-invariance of Pillar 4a excess-over-max vs legacy geometric mean at per-edge error p=0.15
+    p_err = 0.15
+    deg_rows = []
+    for k_deg in range(2, 8):
+        # Exact expectation for i.i.d. r_j ~ Bernoulli(1 - p_err):
+        # E[g_excess] = 1 - (k*p - p^k) / (k - 1), E[g_gmean] = (1 - p)^k
+        e_excess = 1.0 - (k_deg * p_err - (p_err ** k_deg)) / (k_deg - 1)
+        e_gmean = (1.0 - p_err) ** k_deg
+        single_miss_excess = (k_deg - 2) / (k_deg - 1)
+        deg_rows.append({
+            "degree_k": k_deg,
+            "E_excess_p15": e_excess,
+            "E_gmean_p15": e_gmean,
+            "single_edge_miss_excess": single_miss_excess,
+            "single_edge_miss_gmean": 0.0,
+            "single_action_conflation_excess": 0.0,
+        })
+    out["prop43_hill_and_excess_lemma"] = {"hill_gates": hill_table, "degree_scaling_p15": deg_rows}
+    print(
+        f"  [Prop 4.3] h_6(0.65)={hill_table['k=6'][6]['h_k']:.4f}, h_6(0.32)={hill_table['k=6'][3]['h_k']:.4f} "
+        f"| deg=6 E[excess]={deg_rows[4]['E_excess_p15']:.3f} vs E[gmean]={deg_rows[4]['E_gmean_p15']:.3f}",
         flush=True,
     )
     return out

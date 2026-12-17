@@ -8,18 +8,18 @@
       "gap": 0.015554499999999954
     },
     "heldout_failure_detection_auroc": {
-      "value": 0.9615385000000001,
+      "value": 0.9653849999999999,
       "direction": "max",
       "target": 0.95,
       "satisfied": true,
-      "gap": 0.011538500000000118
+      "gap": 0.015384999999999982
     },
     "validity_blind_failure_margin": {
-      "value": 0.3281495,
+      "value": 0.7029354999999999,
       "direction": "max",
       "target": 0.15,
       "satisfied": true,
-      "gap": 0.1781495
+      "gap": 0.5529354999999999
     },
     "hyperparameter_instability": {
       "value": 0.0,
@@ -34,22 +34,22 @@
   "eval_meta": {
     "eval_version": 1,
     "generated_by": "rule_maker",
-    "elapsed_seconds": 7.332,
+    "elapsed_seconds": 5.46,
     "contract_violations": [],
     "per_world_summary": [
       {
         "world": "manhattan_subworld",
         "runner_coherent_rho": 0.696328,
         "baseline_coherent_rho": 0.694258,
-        "runner_failure_auroc": 0.984615,
+        "runner_failure_auroc": 0.992308,
         "baseline_failure_auroc": 0.638462,
-        "runner_blind_margin": 0.218159,
+        "runner_blind_margin": 0.631782,
         "baseline_blind_margin": -0.218745,
         "runner_hparam_std": 0.0,
         "runner_true_dfa": 1.0,
         "baseline_true_dfa": 1.0,
-        "min_strong_coherent_runner": 0.224624,
-        "max_blind_failure_runner": 0.006465,
+        "min_strong_coherent_runner": 0.631783,
+        "max_blind_failure_runner": 2e-06,
         "min_blind_failure_baseline": 1.0,
         "n_coherent_goal": 18,
         "n_strong_coherent": 7,
@@ -62,13 +62,13 @@
         "baseline_coherent_rho": 0.856995,
         "runner_failure_auroc": 0.938462,
         "baseline_failure_auroc": 0.638462,
-        "runner_blind_margin": 0.43814,
+        "runner_blind_margin": 0.774089,
         "baseline_blind_margin": -0.115326,
         "runner_hparam_std": 0.0,
         "runner_true_dfa": 1.0,
         "baseline_true_dfa": 1.0,
-        "min_strong_coherent_runner": 0.454925,
-        "max_blind_failure_runner": 0.016785,
+        "min_strong_coherent_runner": 0.7741,
+        "max_blind_failure_runner": 1.1e-05,
         "min_blind_failure_baseline": 1.0,
         "n_coherent_goal": 18,
         "n_strong_coherent": 8,

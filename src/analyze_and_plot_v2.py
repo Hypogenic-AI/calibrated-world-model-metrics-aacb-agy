@@ -353,7 +353,7 @@ def render_figures(
     ax2.set_xlim(-0.04, 1.06)
     ax2.set_ylim(-0.04, 1.06)
     style_axes(ax2, grid_axis="both")
-    ax2.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#CCCCCC", framealpha=0.94, fontsize=11.5)
+    ax2.legend(loc="lower right", frameon=True, facecolor="white", edgecolor="#CCCCCC", framealpha=0.94, fontsize=11.0)
     fig.tight_layout()
     save_dual(fig, "figures/fig2_v2_heldout_calibration")
 

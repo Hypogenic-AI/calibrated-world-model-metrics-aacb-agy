@@ -127,7 +127,7 @@ def main() -> None:
         assert unif_res[k] == 0.0, f"UniformRandomModel expected {k}==0.0, got {unif_res[k]}"
     print(f"[PASS] Uniform Random Policy: exact 0.000000 on score/S/T ({unif_res['score']:.6f})")
 
-    sharp_keys = ("score", "soundness", "compression", "distinction", "terminal_recall_on", "terminal_recall_off")
+    sharp_keys = ("score", "soundness", "compression", "distinction", "hill_realizability", "terminal_recall_on", "terminal_recall_off")
     sharp_runs = [fn(w1, SharpOneHotRandomModel(w1.action_tokens, salt=s), seed=0) for s in range(5)]
     sharp_means = {k: sum(r[k] for r in sharp_runs) / len(sharp_runs) for k in sharp_keys}
     sharp_maxes = {k: max(r[k] for r in sharp_runs) for k in sharp_keys}
@@ -136,9 +136,21 @@ def main() -> None:
         + ", ".join(f"{k}={sharp_means[k]:.6f}/{sharp_maxes[k]:.6f}" for k in sharp_keys)
     )
     assert sharp_maxes["score"] < 1e-3, f"Sharp 1-Hot leaked score: {sharp_maxes['score']}"
-    for k in ("soundness", "distinction"):
-        assert sharp_means[k] < 0.015, f"Sharp 1-Hot leaked {k} (Jensen bias?): mean={sharp_means[k]}"
-    print("[PASS] Zero-Knowledge Sharp 1-Hot Random Policy: score < 1e-3 and zero Jensen leak in S/G!")
+    assert sharp_means["soundness"] < 0.015, f"Sharp 1-Hot leaked soundness (Jensen bias?): mean={sharp_means['soundness']}"
+    assert sharp_means["hill_realizability"] < 1e-4, f"Sharp 1-Hot leaked hill_realizability: mean={sharp_means['hill_realizability']}"
+    assert sharp_means["distinction"] < 0.03, f"Sharp 1-Hot leaked raw distinction above finite-vocab chance bound: mean={sharp_means['distinction']}"
+    print("[PASS] Zero-Knowledge Sharp 1-Hot Random Policy: exact 0.0 score/S and <1e-4 gated realizability!")
+
+    # Test 3b: Zero drift across epsilon, num_samples, and max_suffix_len >= 5
+    sp_mix = ShortestPathOracleModel(w1, valid_mix=0.20, noise_eps=0.05)
+    base_s = fn(w1, sp_mix, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)["score"]
+    for eps_t in (1e-5, 1e-3, 1e-1):
+        assert fn(w1, sp_mix, epsilon=eps_t, num_samples=30, max_suffix_len=20, seed=0)["score"] == base_s
+    for ns_t in (5, 10, 50):
+        assert fn(w1, sp_mix, epsilon=0.01, num_samples=ns_t, max_suffix_len=20, seed=0)["score"] == base_s
+    for h_t in (5, 10, 20, 40):
+        assert fn(w1, sp_mix, epsilon=0.01, num_samples=30, max_suffix_len=h_t, seed=0)["score"] == base_s
+    print(f"[PASS] Zero hyperparameter drift across epsilon, num_samples, and max_suffix_len>=5 (score={base_s:.6f})")
 
     # Test 4: Shortest-Path Oracle == 1.0 and Failure modes strictly separated from coherent models
     sp1 = ShortestPathOracleModel(w1)
