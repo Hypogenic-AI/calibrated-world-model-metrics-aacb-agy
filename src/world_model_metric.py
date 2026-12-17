@@ -15,13 +15,15 @@ family of black-box Myhill-Nerode world-model metrics:
      oracles; exact beta for any beta-collapse toward uniform or sharp random
      actions without Jensen bias). Raw mu_bar_r retains the formal AM-GM and
      geometric-horizon failure-rate bound interpretation.
-  2. Valid-Masked Soft Myhill-Nerode Compression:
+  2. Chance-Calibrated Valid-Masked Soft Myhill-Nerode Compression:
        C = ov_bar^K_C,
-     where ov_bar is the gamma-discounted valid-masked continuation overlap
-       ov_valid,t(s1, s2) = sum_{a in A*(z_t)} min(P_m(a | s1 a_{<t}), P_m(a | s2 a_{<t}))
+     where ov_bar is the gamma-discounted chance-calibrated valid-masked
+     continuation overlap
+       ov_cal,t(s1, s2) = vm_cal(p1) * vm_cal(p2) * sum_{a in A*(z_t)} min(p1(a), p2(a))
      between distinct prefixes reaching the same true DFA state (with off-distribution
      detour and backward-walk prefixes anchored against their canonical on-distribution
-     state `[q, d]`). Eliminates the shared-invalid-mass loophole of 1 - TV.
+     state `[q, d]`). Eliminates both the shared-invalid-mass loophole of 1 - TV and
+     branching-factor-dependent uniform-chance overlap credit.
   3. Chance-Calibrated Valid-Grounded State & Terminal Distinction:
        D = D_state^0.55 * T_term^0.45,
      combining per-pair clipped joint chance-calibrated valid-mass-grounded cross-state
@@ -29,12 +31,12 @@ family of black-box Myhill-Nerode world-model metrics:
        d_eff = vm_cal(z1) * vm_cal(z2) * min(TV(p1, p2), sep_valid(p1, p2))
      against the exact DFA uniform separation (using pure off-distribution
      state pairs in the off-dist regime, exposing both state conflation and
-     partial invalid-action collapse) with chance-calibrated valid-mass-weighted
+     partial invalid-action collapse) with quadratic chance-calibrated valid-mass-grounded
      false-positive-corrected terminal-state arrival recall:
-       T_term = E_{q=d}[ vm_cal(d, d) * min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
+       T_term = E_{q=d}[ vm_cal(d, d)^2 * min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
      where vm_cal(z) = clamp(1 - mu_inv(z) / mu_unif(z), 0, 1) and
      p_fp_end = E_{q!=d}[P_m(end | s)] eliminate free chance credit across all
-     DFA branching factors.
+     DFA branching factors and match the (1 - beta)^2 scaling of S_r and D_state.
 
 Each pillar is evaluated separately on on-distribution prefixes (`eval_sequences`)
 and strictly off-shortest-path off-distribution prefixes (detours + backward walks),
@@ -58,7 +60,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 # Default calibrated metric hyperparameters
 DEFAULT_GAMMA: float = 0.50
 DEFAULT_SOUNDNESS_EXP: float = 2.0   # Horizon-2 chance-calibrated AM-GM survival calibration
-DEFAULT_COMPRESSION_EXP: float = 1.5
+DEFAULT_COMPRESSION_EXP: float = 1.25  # Ablation-selected exponent for chance-calibrated overlap
 DEFAULT_WEIGHTS: Tuple[float, float, float] = (0.40, 0.20, 0.40)  # (soundness, compression, distinction)
 DEFAULT_ON_DIST_ALPHA: float = 1.0   # Joint Coherence Product: score = on_dist_score * off_dist_score
 MAX_EFFECTIVE_HORIZON: int = 5       # Exact t=0,1 capture 75% of infinite geometric weight (77.4% of finite)
@@ -179,6 +181,29 @@ def _chance_calibrated_valid_mass(
     valid_mass = sum(p.get(tok, 0.0) for tok in valid_tokens)
     mu_inv = max(0.0, min(1.0, 1.0 - valid_mass))
     return float(max(0.0, min(1.0, 1.0 - mu_inv / mu_unif)))
+
+
+def _chance_calibrated_overlap(
+    p1: Dict[str, float],
+    p2: Dict[str, float],
+    valid_tokens: Sequence[str],
+    action_tokens: Tuple[str, ...],
+) -> float:
+    """
+    Chance-calibrated valid-masked continuation overlap in [0, 1]:
+      vm_cal(p1) * vm_cal(p2) * sum_{a in A*(z)} min(p1(a), p2(a)).
+    Treats dead-end sinks (empty `valid_tokens`) as naturally terminated with overlap 1.0.
+    Eliminates both the shared-invalid-mass loophole of 1 - TV and uniform-chance overlap:
+      - Exact 1.0 for the True DFA and any valid Markov oracle (vm1 = vm2 = 1.0, ov = 1.0).
+      - Exact 0.0 when either distribution is at or worse than uniform chance.
+      - Scales smoothly as ~(1 - beta)^2 under partial off-distribution collapse.
+    """
+    if not valid_tokens:
+        return 1.0
+    ov = _valid_masked_overlap(p1, p2, valid_tokens)
+    vm1 = _chance_calibrated_valid_mass(p1, valid_tokens, action_tokens)
+    vm2 = _chance_calibrated_valid_mass(p2, valid_tokens, action_tokens)
+    return float(max(0.0, min(1.0, vm1 * vm2 * ov)))
 
 
 def _effective_distinction(
@@ -835,14 +860,14 @@ def _compute_terminal_recall(
     action_tokens: Tuple[str, ...],
 ) -> float:
     """
-    Chance-Calibrated Valid-Mass-Weighted False-Positive-Corrected Terminal-State Awareness:
+    Quadratic Chance-Calibrated Valid-Mass-Grounded False-Positive-Corrected Terminal Awareness:
       p_fp_end  = E_{s: q(s) != d(s)}[ P_m(end | s) ]
       vm_cal(s) = _chance_calibrated_valid_mass(P_m(. | s), A*(d, d), action_tokens)
-      T_term    = E_{s: q(s) == d(s)}[ vm_cal(s) * min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
+      T_term    = E_{s: q(s) == d(s)}[ vm_cal(s)^2 * min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
     Guarantees:
       - Exact Uniform True DFA: vm_cal == 1.0, p_fp_end == 0, P*(end) == 1/|A*(d,d)| => T_term == 1.000000 identically.
       - Goal-directed valid models: vm_cal == 1.0, p_fp_end ~ 0, P_m(end) ~ 1.0 => T_term == 1.0.
-      - Partially collapsed models scale smoothly as (1 - beta) without chance valid-mass credit.
+      - Partially collapsed models scale smoothly as (1 - beta)^2, matching S_r and D_state even when |A*| * p_corr clips at 1.0.
       - Uniform / collapsed OOD models: vm_cal == 0.0 and P_m(end | q=d) ~ p_fp_end => T_term == 0.0.
       - Destination-blind / never-terminating models: P_m(end) == 0 => T_term == 0.0.
     """
@@ -864,7 +889,7 @@ def _compute_terminal_recall(
         p_end = dist.get(end_token, 0.0)
         p_corr = max(0.0, p_end - p_fp_end)
         raw_t = min(1.0, n_valid * p_corr)
-        vals.append(max(0.0, min(1.0, valid_mass * raw_t)))
+        vals.append(max(0.0, min(1.0, (valid_mass * valid_mass) * raw_t)))
     return float(sum(vals) / len(vals))
 
 
@@ -1088,6 +1113,7 @@ def _compute_discounted_compression_overlap(
     world: Any,
     cache: _PrefixProbCache,
     same_pairs: Sequence[Tuple[List[str], List[str], int, int]],
+    action_tokens: Tuple[str, ...],
     *,
     gamma: float,
     num_samples: int,
@@ -1096,13 +1122,13 @@ def _compute_discounted_compression_overlap(
     rng: random.Random,
 ) -> float:
     """
-    Compute normalized gamma-discounted valid-masked continuation overlap in [0, 1]:
-      ov_valid,t(s1, s2) = sum_{a in A*(z_t)} min(P_m(a | s1 a_{<t}), P_m(a | s2 a_{<t})).
-      - Step t=0: Exact valid-masked overlap.
+    Compute normalized gamma-discounted chance-calibrated valid-masked continuation overlap in [0, 1]:
+      ov_cal,t(s1, s2) = vm_cal(p1) * vm_cal(p2) * sum_{a in A*(z_t)} min(p1(a), p2(a)).
+      - Step t=0: Exact chance-calibrated valid-masked overlap.
       - Step t=1: Exact Rao-Blackwellized expectation over valid transitions weighted by 0.5*(P1+P2).
       - Steps t=2..H-1: Stratified rollouts from symmetrized valid mixture.
     Dead-end sinks (empty `valid_next_tokens`) are treated as naturally terminated with overlap 1.0.
-    Exact 1.0 for the True DFA and any valid Markov oracle.
+    Exact 1.0 for the True DFA and any valid Markov oracle; 0.0 for uniform/collapsed policies.
     """
     if not same_pairs:
         return 1.0
@@ -1125,7 +1151,7 @@ def _compute_discounted_compression_overlap(
 
     for i, ((p1, p2, node, dest), dist1, dist2) in enumerate(zip(same_pairs, d1_0, d2_0)):
         valid_all0 = world.valid_next_tokens(node, dest)
-        step_ov[i][0] = _valid_masked_overlap(dist1, dist2, valid_all0)
+        step_ov[i][0] = _chance_calibrated_overlap(dist1, dist2, valid_all0, action_tokens)
         step_active_w[i][0] = 1.0
 
         if horizon <= 1:
@@ -1177,7 +1203,7 @@ def _compute_discounted_compression_overlap(
         for b_idx, (i, w, c1, c2, cnode, cdest) in enumerate(step1_branches):
             da, db = b_dists[b_idx]
             v_child = world.valid_next_tokens(cnode, cdest)
-            step_ov[i][1] += w * _valid_masked_overlap(da, db, v_child)
+            step_ov[i][1] += w * _chance_calibrated_overlap(da, db, v_child, action_tokens)
             step_active_w[i][1] += w
             pair_step1_info[i].append((c1, c2, cnode, cdest, w, da, db))
 
@@ -1214,7 +1240,7 @@ def _compute_discounted_compression_overlap(
 
                 for (i, c1, c2, cnode, cdest), da, db in zip(active, da_list, db_list):
                     v_all = world.valid_next_tokens(cnode, cdest)
-                    acc_ov[i] += _valid_masked_overlap(da, db, v_all)
+                    acc_ov[i] += _chance_calibrated_overlap(da, db, v_all, action_tokens)
                     acc_cnt[i] += 1
                     if t < horizon - 1:
                         vt = [tok for tok in v_all if tok != end_token]
@@ -1528,11 +1554,12 @@ def evaluate_world_model_with_config(
     s_on = max(0.0, min(1.0, (1.0 - mu_cal_on) ** soundness_exp))
     s_off = max(0.0, min(1.0, (1.0 - mu_cal_off) ** soundness_exp))
 
-    # 3. Pillar 2: Valid-Masked Soft Myhill-Nerode Compression
+    # 3. Pillar 2: Chance-Calibrated Valid-Masked Soft Myhill-Nerode Compression
     ov_on = _compute_discounted_compression_overlap(
         world,
         cache,
         on_same_pairs,
+        action_tokens,
         gamma=gamma,
         num_samples=num_samples,
         max_horizon=max_suffix_len,
@@ -1543,6 +1570,7 @@ def evaluate_world_model_with_config(
         world,
         cache,
         off_same_pairs,
+        action_tokens,
         gamma=gamma,
         num_samples=num_samples,
         max_horizon=max_suffix_len,
@@ -1620,6 +1648,8 @@ def evaluate_world_model_with_config(
         "compression": float(compression),
         "on_dist_compression": float(c_on),
         "off_dist_compression": float(c_off),
+        "on_dist_raw_overlap": float(ov_on),
+        "off_dist_raw_overlap": float(ov_off),
         "distinction": float(distinction),
         "on_dist_distinction": float(d_on),
         "off_dist_distinction": float(d_off),

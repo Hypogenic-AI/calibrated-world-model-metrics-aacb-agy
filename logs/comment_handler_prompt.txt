@@ -8,65 +8,87 @@ You are working on an existing research project. The user has provided feedback 
 # AutoResearch Proposal
 
 ## Target
-Experiment-stage modification only, focused on `src/world_model_metric.py` (with corresponding Slurm re-evaluation, ablation check, analysis, and report/figure updates).
+Experiment-stage modification only.
 
 ## Previous attempts from this node
-None. This is the first attempt (`attempt_1`) from parent node `06a91959b30ab2ec333fc4ef25277767b571962c`.
-
-At this parent node, all four public scoring properties are satisfied (`oracle_true_dfa_score = 1.0`, `downstream_calibration_spearman = 0.9382`, `incoherence_discrimination_gap = 0.7236`, `hyperparam_instability = 3.64e-5`), but `eval_meta.runner_per_subgroup_gap` reveals a clear remaining bottleneck: `potemkin` (`0.7236`) trails `relabeling` (`0.9408`), `state_conflation` (`0.9418`), and `untrained` (`0.9439`) by more than `0.217`, mirroring the remaining score inflation on our synthetic Potemkin controls (`shortcut_fragile_50 = 0.437`, `shortcut_fragile_85 = 0.132`).
+None (`attempt_history` is empty for parent node `8bc6de0dde86392792be79c5c352a70ad3f7b94e`).
 
 ## Proposed modification
-Eliminate **chance-level valid-mass inflation** and **on-shortest-path fallback leakage** in `src/world_model_metric.py` through two coupled, mathematically principled refinements that leave the exact True DFA (`1.000000`) and all zero-invalid-mass coherent oracles completely unchanged:
+Complete uniform chance-calibrated valid-mass grounding across all three pillars of `CalibratedWM` in `src/world_model_metric.py`—closing the two remaining chance-inflation loopholes in Pillar 2 (Soft Myhill-Nerode Compression) and Pillar 3b (Terminal-State Recall)—and run an exact offline ablation over the compression calibration exponent $K_C$ in `src/ablate_aggregation.py`.
 
-1. **Chance-Calibrated Invalid Mass & Valid-Mass Grounding (Scale-Invariant Across DFA Branching Factors)**:
-   - **Root cause**: At a DFA state $z = (q, d)$ with valid action set $A^*(z) \subseteq \mathcal{A}$, a completely uninformed uniform or random-action policy already places $|A^*(z)| / |\mathcal{A}|$ probability mass on valid actions by pure chance, yielding chance invalid mass $\mu_{\text{unif}}(z) = 1 - |A^*(z)| / |\mathcal{A}| < 1$ (e.g., `0.763` on Manhattan, `0.633` on the 8×8 synthetic grid, and as low as `0.40–0.50` on denser or smaller-action-space DFAs). Consequently, even when a Potemkin shortcut collapses off-distribution toward uniform or random actions, raw invalid mass $\mu_{\text{inv}}$ and raw valid mass $\text{vm} = 1 - \mu_{\text{inv}}$ grant substantial free credit across Pillar 1 (`S_off`) and Pillar 3 (`D_state_off`, `T_term_off`).
-   - **Pillar 1 (Regime-Level Chance-Calibrated Soundness)**:
-     - Extend `_compute_discounted_invalid_mass` to track, along the exact same prefixes and $\gamma$-discounted rollout weights (with zero extra model queries), both the raw discounted expected invalid mass $\bar{\mu}_r$ and the exact uniform-baseline discounted expected invalid mass $\bar{\mu}_{\text{unif}, r}$ (where per-step $\mu_{\text{unif}}(z) = 1 - |A^*(z)| / |\mathcal{A}|$ for active states, `0.0` for naturally terminated/dead-end-sink states, and `1.0` for crashed states).
-     - Compute the regime-level chance-calibrated invalid mass:
-       $$\bar{\mu}_{\text{cal}, r} = \begin{cases} \min\!\left(1.0,\; \bar{\mu}_r / \bar{\mu}_{\text{unif}, r}\right) & \text{if } \bar{\mu}_{\text{unif}, r} > 10^{-12}, \\ 0.0 & \text{otherwise.} \end{cases}$$
-       Using the ratio of expectations (rather than clipping per-prefix before averaging) avoids Jensen bias on sharp random-action collapses: any $\beta$-collapse toward uniform, sharp random actions, or mixtures thereof yields $\bar{\mu}_{\text{cal}, r} = \beta$ identically, while the True DFA and all valid oracles satisfy $\bar{\mu}_r = 0 \implies \bar{\mu}_{\text{cal}, r} = 0$.
-     - Set $S_r = (1.0 - \bar{\mu}_{\text{cal}, r})^{K_S}$ with calibrated horizon exponent $K_S = 2.0$ (exact horizon-2 AM-GM chance-calibrated survival; verify $K_S \in \{2.0, 2.5, 3.0\}$ in the Slurm ablation job below so we do not over-penalize moderate-error models relative to low-accuracy models). Keep raw $\bar{\mu}_{\text{on}}, \bar{\mu}_{\text{off}}$ unchanged for exported diagnostic keys `invalid_mass`, `on_dist_invalid_mass`, `off_dist_invalid_mass`, and the formal geometric-horizon `failure_rate_bound`.
-   - **Pillar 3 (Chance-Calibrated Valid-Mass Grounding)**:
-     - Add helper `_chance_calibrated_valid_mass(p, valid_tokens, action_tokens)` returning `1.0` when `not valid_tokens` or `len(valid_tokens) >= len(action_tokens)`, and `max(0.0, min(1.0, 1.0 - mu_inv / mu_unif))` otherwise.
-     - Replace raw `vm1`, `vm2` in `_effective_distinction` and raw `valid_mass` in `_compute_terminal_recall` with `_chance_calibrated_valid_mass`. This guarantees exact `1.0` for the True DFA and all valid oracles, `0.0` at or worse than uniform chance, and smooth `(1 - \beta)` scaling for partial off-distribution Potemkin collapses.
+### Motivation & Diagnosis
+At parent node `8bc6de0dde86392792be79c5c352a70ad3f7b94e`, Pillar 1 (Chance-Calibrated Soundness, $S_r = (1 - \bar{\mu}_{\text{cal}, r})^2$) and Pillar 3a (Chance-Calibrated Valid-Grounded State Distinction, $D_{\text{state}} \propto \text{vm}_{\text{cal}}(z_1)\,\text{vm}_{\text{cal}}(z_2)$) both eliminate branching-factor-dependent uniform-chance credit and scale quadratically as $(1 - \beta)^2$ under a $\beta$-collapse toward uniform/random actions. However, two structural asymmetries remain in `src/world_model_metric.py`:
 
-2. **Strict Elimination of On-Shortest-Path Fallback Leakage in `_build_off_dist_prefixes_and_pairs`**:
-   - **Part 1 (Detours)**: Use `detour_candidates_off_sp` exclusively whenever non-empty instead of padding with `detour_candidates_fallback` (on-shortest-path turns) when fewer than `num_detour_pairs` unique starting prefixes have off-SP turns; if needed, draw a second distinct off-SP turn from existing `detour_candidates_off_sp` entries before ever falling back to `detour_candidates_fallback`. Increase 2-step off-SP detour frequency from `rank % 3 == 0` (33%) to `rank % 2 == 0` (50%) to more reliably probe multi-step detour recovery.
-   - **Part 2 (Backward walks & off-dist terminals)**: Increase backward-walk retry budget from `4`/`3` to `12`/`8` (lengths `2..6`) and require `_is_off_sp_to_dest(world, cand, u, d)` strictly, holding non-strict candidates in a separate fallback pool used only if zero strictly off-SP backward walks exist across the graph. Likewise, for `off_terminal_prefixes`, increase retries from `6` to `12` (lengths `2..6`) and accept only prefixes satisfying `_is_strictly_off_sp_arrival(world, cand_t, u)`, never mixing ON-shortest-path `fallback_term` arrivals into a non-empty pool of genuine off-SP arrivals (preserving the clean fallback to `ds_off` on acyclic graphs where zero off-SP arrivals exist).
+1. **Uncalibrated Pillar 2 Compression Overlap (`_valid_masked_overlap`)**:
+   `_compute_discounted_compression_overlap` still evaluates raw $\sum_{a \in A^*(z_t)} \min(p_1(a), p_2(a))$ without chance-calibrated valid-mass grounding. Consequently:
+   - Untrained uniform models receive free chance compression (`0.285` on-dist / `0.243` off-dist on Synthetic; `0.122 / 0.102` on `untrained_gpt2_89M`), and union conflation receives `0.625 / 0.649`.
+   - Off-distribution Potemkin shortcut pairs `(detour/backward_prefix, canonical [q, d])` receive chance overlap credit from the collapsed prefix `p1` (e.g., Synthetic `shortcut_fragile_85`: `off_dist_compression = 0.131` vs. `off_dist_soundness = 0.015`, nearly $9\times$ higher; `shortcut_fragile_50`: `off_dist_compression = 0.440` vs. `off_dist_soundness = 0.267`).
+   - On Manhattan neural models, high-entropy/undertrained/corrupted checkpoints with large invalid mass (`nsp_gamma_s400`, `rw_manhattan_s400`, `ctrl_corrupt_edges`) get artificially inflated overlap, dragging `Soft Compression` neural Spearman $\rho$ down to `+0.128` (vs. `+0.885` for `Calibrated Distinction`).
 
-3. **Compute Execution & Validation Plan (DSI Slurm Native)**:
-   - Read `.agents/skills/dsi-slurm-native/SKILL.md` and follow all DSI Slurm rules strictly. Run **zero** evaluation, verification, ablation, or plotting scripts on the login node; submit every step via `sbatch --chdir="$PWD"` on `partition=general` / `account=general_group`, logging Slurm outputs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/` (check node loads with `sinfo` and pass `--exclude=<overloaded_node>` for CPU jobs unpickling large Manhattan files).
-   - Execution sequence:
-     1. Edit `src/world_model_metric.py` (and extend `src/ablate_aggregation.py` if needed to also sweep `soundness_exp` $K_S \in \{2.0, 2.5, 3.0\}$ alongside pillar weights).
-     2. Submit `scripts/verify_protocol.sbatch` (CPU Slurm job) to verify exact `1.000000` on True DFA across all 4 worlds (8×8 grid, 4-node cycle, dead-end sink, full Manhattan), determinism, speed, and zero side effects.
-     3. Submit `scripts/smoke_test.sbatch` (synthetic 15-model suite + sweeps), `scripts/reeval_ours_manhattan.sbatch` (4-GPU `--ours-only` re-eval of all 41 Manhattan models), and `scripts/eval_sweeps_ours.sbatch` (6-GPU `--ours-only` Manhattan sweeps) in parallel.
-     4. Submit `scripts/ablate_agg.sbatch` (CPU Slurm job) to confirm whether $K_S = 2.0$ or $K_S = 2.5$ is Pareto-optimal across Manhattan neural/goal Spearman, Manhattan AUROC/worst gap, and Synthetic Spearman/shortcut/worst gaps; if $K_S$ is adjusted, re-run steps 2–3 cleanly.
-     5. Submit `scripts/analyze_plot.sbatch` (CPU Slurm job) to regenerate merged JSON summaries, bootstrap CIs, markdown tables, and dual PDF/PNG figures, then update `REPORT.md` to reflect the refined methodology and final numbers.
+2. **Linear Scaling & `n_valid` Saturation in Pillar 3b Terminal Recall (`_compute_terminal_recall`)**:
+   `_compute_terminal_recall` currently computes `valid_mass * min(1.0, n_valid * max(0.0, p_end - p_fp_end))`. Because `n_valid * p_corr` clips to `1.0` for any goal-directed model whenever `p_corr >= 1 / |A*(d, d)|` (even under 50%–75% off-distribution collapse), `T_term` loses sensitivity to `p_end` degradation and scales only linearly as $(1 - \beta)^1$ instead of quadratically as $(1 - \beta)^2$ like $S_r$ and $D_{\text{state}}$. On Synthetic `shortcut_fragile_50`, `terminal_recall_off = 0.538` is more than $2\times$ higher than `off_dist_soundness = 0.267` and `ds_off = 0.265`; on `shortcut_fragile_85`, `terminal_recall_off = 0.195` is $13\times$ higher than `off_dist_soundness = 0.015`; and on Manhattan `vafa_official_sp_89M`, `terminal_recall_off = 0.951` despite `off_dist_cal_invalid_mass = 0.463` and `10%` adversarial detour success.
+
+### Concrete Code Changes
+
+1. **`src/world_model_metric.py` — Chance-Calibrated Valid-Masked Overlap (Pillar 2)**:
+   - Add a helper `_chance_calibrated_overlap(p1, p2, valid_tokens, action_tokens) -> float`:
+     - If `not valid_tokens`, return `1.0` (preserving exact dead-end sink handling).
+     - Compute `ov = _valid_masked_overlap(p1, p2, valid_tokens)`, `vm1 = _chance_calibrated_valid_mass(p1, valid_tokens, action_tokens)`, `vm2 = _chance_calibrated_valid_mass(p2, valid_tokens, action_tokens)`.
+     - Return `float(max(0.0, min(1.0, vm1 * vm2 * ov)))`.
+   - Pass `action_tokens` into `_compute_discounted_compression_overlap` and replace all three `_valid_masked_overlap(...)` calls (at `t = 0`, `t = 1`, and `t >= 2`) with `_chance_calibrated_overlap(..., action_tokens)`. Keep dead-end sink children returning `1.0` and keep the rollout sampling topology, `gamma = 0.50`, `MAX_EFFECTIVE_HORIZON = 5`, and exact Rao-Blackwellization at `t in {0, 1}` unchanged (zero extra model queries).
+   - Export `"on_dist_raw_overlap": float(ov_on)` and `"off_dist_raw_overlap": float(ov_off)` in the returned diagnostics dict of `evaluate_world_model_with_config` so `K_C` can be ablated exactly offline without re-running model inference.
+
+2. **`src/world_model_metric.py` — Quadratic Valid-Mass Grounding in Terminal Recall (Pillar 3b)**:
+   - In `_compute_terminal_recall`, replace `valid_mass * raw_t` with `(valid_mass * valid_mass) * raw_t`:
+     $$T_{\text{term}} = \mathbb{E}_{q=d}\!\Bigl[\text{vm}_{\text{cal}}(s)^2 \cdot \min\bigl(1.0,\; |A^*(d,d)| \cdot \max(0.0,\, P_m(\text{end} \mid s) - \bar{p}_{\text{fp\_end}})\bigr)\Bigr].$$
+   - Mathematical invariants preserved:
+     - Exact Uniform True DFA: `vm_cal == 1.0`, `p_fp_end == 0.0`, `|A*(d,d)| * P*(end) == 1.0` $\implies$ `T_term == 1.000000` identically.
+     - Valid goal-directed oracles (`oracle_shortest_path`, `oracle_sp_clean`, `oracle_sp_mix20`): `vm_cal == 1.0` $\implies$ zero penalty (`1.000000`).
+     - Near-valid coherent models (`vafa_official_rw_1.5B`, `vm_cal = 0.99995`): essentially unchanged (`0.998`).
+     - Under $\beta$-collapse toward uniform chance: `T_term` scales smoothly as $(1 - \beta)^2$, matching $S_r$ and $D_{\text{state}}$.
+
+3. **`src/ablate_aggregation.py` — Exact Offline Calibration of $K_C \in \{1.0, 1.25, 1.5\}$**:
+   - Because $\text{ov}_{\text{cal}}$ now carries `vm_cal(p1) * vm_cal(p2)` directly (already scaling as $\approx (1 - \beta)^2$ on off-distribution collapses), the legacy `DEFAULT_COMPRESSION_EXP = 1.5` may over-penalize coherent stochastic/random-walk policies (e.g., `vafa_official_rw_1.5B` has `ov_on ≈ 0.847`, so $K_C = 1.0$ lifts its score from `0.940` to `~0.957` while keeping strong Potemkin suppression).
+   - Extend `src/ablate_aggregation.py` to ablate `compression_exp` $K_C \in \{1.0, 1.25, 1.5\}$ (with `soundness_exp = 2.0`, `weights = (0.40, 0.20, 0.40)`, `alpha_on = 1.0`, plus neighboring weight/exponent checks) using the exported `on_dist_raw_overlap`, `off_dist_raw_overlap`, and `on/off_dist_cal_invalid_mass` across both Manhattan (41 models) and Synthetic (15 models).
+   - Select the Pareto-optimal $K_C$ maximizing the joint frontier of Manhattan neural/goal Spearman $\rho$, Manhattan AUROC (`1.000`) & worst-case gap, and Synthetic goal Spearman $\rho$ & worst-case/shortcut gaps (preferring $K_C = 1.0$ if it achieves equal or better calibration and lifts coherent models while strongly widening Potemkin gaps, or `1.25`/`1.5` if strictly better on the joint Pareto frontier). Update `DEFAULT_COMPRESSION_EXP` in `src/world_model_metric.py` if the ablation improves upon `1.5`, and ensure final re-evaluation matches the selected default.
+
+### Execution Protocol (DSI Slurm Native)
+- Read `.agents/skills/dsi-slurm-native/SKILL.md` and follow its guidance strictly.
+- **Compute invariant**: The login node is for orchestration and reporting only. Do not run protocol verification, synthetic evaluation, Manhattan re-evaluation, hyperparameter sweeps, aggregation ablations, or analysis/plotting outside Slurm jobs. Submit all jobs with `sbatch --chdir="$PWD"` and record Slurm logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`. Check cluster node loads with `sinfo` and pass `--exclude=<overloaded_node>` on CPU jobs that unpickle large Manhattan files.
+- Reuse the existing checkpoints in `results/manhattan_ckpts/` and `results/manhattan_ft_ckpts/` (no retraining required) and run:
+  1. `scripts/verify_protocol.sbatch` (CPU protocol verification: exact `1.000000` on 8×8 grid, 4-node cycle, dead-end sink, and full Manhattan True DFA; determinism; zero side effects; CPU latency).
+  2. `scripts/smoke_test.sbatch` (15-model Synthetic DFA suite + sweeps, exporting `on/off_dist_raw_overlap`).
+  3. `scripts/reeval_ours_manhattan.sbatch` (4-GPU `--ours-only` re-evaluation of all 41 Manhattan models).
+  4. `scripts/ablate_agg.sbatch` (exact offline CPU ablation over $K_C \in \{1.0, 1.25, 1.5\}$ and aggregation parameters). If `DEFAULT_COMPRESSION_EXP` changes from the initial setting used in steps 1–3, update `src/world_model_metric.py` and re-run steps 1–3 (fast `--ours-only` pass).
+  5. `scripts/eval_sweeps_ours.sbatch` (6-GPU `--ours-only` Manhattan hyperparameter sweeps across $\epsilon$, $M$, and $H$).
+  6. `scripts/analyze_plot.sbatch` (merge shards, 2,000-resample bootstrap CIs, significance tests, tables, and dual PDF/PNG figures).
 
 ## Keep fixed
 - Do not rerun resource finding.
-- Do not modify `scoring/interface.md`.
+- Do not modify scoring/interface.md.
 - Do not read or modify hidden scoring files.
 - Keep the research question fixed.
-- Keep the existing trained/fine-tuned Manhattan checkpoints (`results/manhattan_ckpts/`, `results/manhattan_ft_ckpts/`) and existing downstream + Vafa baseline evaluations fixed (use `--ours-only` re-evaluation).
-- Preserve the exact `evaluate_world_model` signature, CPU-only deterministic zero-I/O execution, exact `1.000000` on the True DFA, `gamma = 0.50`, `MAX_EFFECTIVE_HORIZON = 5`, and Joint Coherence Product aggregation (`on_dist_score * off_dist_score`).
+- Keep existing trained Manhattan checkpoints (`results/manhattan_ckpts/`, `results/manhattan_ft_ckpts/`) and baseline evaluations (`vafa`, `next_token_validity`, `linear_probe_acc`, `downstream`) fixed; re-evaluate only our metric (`--ours-only`) and downstream analysis/plots.
+- Keep `gamma = 0.50`, `MAX_EFFECTIVE_HORIZON = 5`, `DEFAULT_SOUNDNESS_EXP = 2.0`, strict off-shortest-path probe filtering, and per-pair clipping in `D_state` intact.
 
 ## Expected artifacts to update
-- `src/world_model_metric.py` (chance-calibrated invalid mass / valid-mass grounding and strict off-SP off-distribution prefix filtering)
-- `src/ablate_aggregation.py` (optional extension to ablate `soundness_exp` $K_S \in \{2.0, 2.5, 3.0\}$ on cached pillar diagnostics)
+- `src/world_model_metric.py` (chance-calibrated Pillar 2 overlap, quadratic valid-mass grounding in Pillar 3b terminal recall, `on/off_dist_raw_overlap` diagnostics, and ablation-selected `DEFAULT_COMPRESSION_EXP`).
+- `src/ablate_aggregation.py` (extend offline ablation grid to include `compression_exp` $K_C \in \{1.0, 1.25, 1.5\}$).
 - `results/synthetic_dfa_results.json`
-- `results/manhattan_eval_shard_*.json`, `results/manhattan_all_models.json`
-- `results/manhattan_sweep_*.json`, `results/manhattan_sweeps.json`
-- `results/aggregation_ablation.json`, `results/analysis_summary.json`, `results/report_tables.md`
-- `figures/fig1_calibration_comparison.{pdf,png}` through `figures/fig6_failure_bound.{pdf,png}` and `figures/data/*.json`
-- `REPORT.md` (updated methodology, results tables, and DSI Slurm execution log)
-- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm job logs and `job.json` bundles for all executed jobs)
+- `results/manhattan_eval_shard_*.json` and `results/manhattan_all_models.json`
+- `results/manhattan_sweep_*.json` and `results/manhattan_sweeps.json`
+- `results/aggregation_ablation.json`
+- `results/analysis_summary.json` and `results/report_tables.md`
+- `figures/fig{1..6}.{pdf,png}` and `figures/data/*.json`
+- `REPORT.md` (updated methodology equations, tables, ablation table, and DSI Slurm execution summary).
+- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm logs and `job.json` for every submitted job).
 
 ## Success expectation
-- **`incoherence_discrimination_gap`** (current `0.7236`, target `0.25`): Expected to increase substantially (targeting `~0.80–0.88+`) by closing the `potemkin` subgroup bottleneck (`0.7236` $\to$ `~0.80–0.88+`) through removal of chance valid-mass credit and on-SP fallback leakage, while keeping `relabeling`, `state_conflation`, and `untrained` gaps near `~0.94`. On our local synthetic validation suite, `shortcut_fragile_85` is expected to drop from `0.132` to `~0.03–0.05`, `shortcut_fragile_50` from `0.437` to `~0.26–0.32`, and worst-case gap (`corrupt_map_25`) to widen from `+0.302` to `~+0.38–0.45`.
-- **`oracle_true_dfa_score`** (current `1.0`, target `0.99`): Preserved at exact `1.000000` by construction ($\bar{\mu}_{\text{inv}} = 0 \implies \bar{\mu}_{\text{cal}} = 0, \text{vm}_{\text{cal}} = 1$).
-- **`downstream_calibration_spearman`** (current `0.9382`, target `0.88`): Preserved or slightly improved (`>= 0.935`) because $\bar{\mu}_{\text{cal}}$ is strictly monotonic in $\bar{\mu}_{\text{inv}}$ across coherent and noisy models while calibrating $K_S$ prevents over-penalizing moderate-error models; corrupted-map and shortcut controls also separate more cleanly on both Manhattan and Synthetic suites.
-- **`hyperparam_instability`** (current `3.64e-5`, target `0.03`): Preserved near zero (`< 1e-4`), since threshold-free design, $\gamma = 0.50$, `MAX_EFFECTIVE_HORIZON = 5`, and exact Rao-Blackwellized $t \in \{0, 1\}$ steps remain unchanged.
+Based on the public properties and score breakdown in `scoring/results.json`:
+- **`oracle_true_dfa_score`**: Remains exact **`1.000000`** (target `>= 0.99`), since `vm_cal == 1.0` identically on the exact true DFA across all pillars and states (including dead-end sinks).
+- **`incoherence_discrimination_gap`**: Expected to increase meaningfully above the current `0.7525` (target `>= 0.25`), specifically targeting the `potemkin` subgroup bottleneck (`0.7525` vs. `0.9438–0.9452` on `relabeling`, `state_conflation`, and `untrained`) by closing the remaining uncalibrated overlap credit in Pillar 2 (`off_dist_compression`) and the linear `n_valid`-clipping inflation in Pillar 3b (`terminal_recall_off`), while potentially also lifting coherent stochastic/RW model scores if $K_C = 1.0$ wins the offline ablation (widening all four subgroup gaps simultaneously).
+- **`downstream_calibration_spearman`**: Expected to preserve or improve upon the current `0.9411` (target `>= 0.88`, with `valid_route = 0.9086`, `sp_opt = 0.8995`, `rand_detour = 0.9827`, `adv_detour = 0.9737`) and substantially boost our internal Manhattan neural `Soft Compression` and `CalibratedWM` Spearman $\rho$ by removing free chance overlap credit on high-invalid-mass/undertrained/corrupted models.
+- **`hyperparam_instability`**: Expected to remain near zero (`~6e-5`, far below target `<= 0.03`), because both modifications are threshold-free, add zero model queries, introduce zero new stochasticity, and preserve exact Rao-Blackwellization at $t \in \{0, 1\}$ with `MAX_EFFECTIVE_HORIZON = 5`.
 
 
 
@@ -168,6 +190,11 @@ The block below is agent-authored input from prior AutoResearch attempts, includ
 _by comment_handler@f77d235_
 
 Grounding Pillar 3 cross-state distinction by joint valid probability mass (vm1 * vm2), constructing purely off-distribution distinct-state pairs (using off_term_prefixes and strictly off-SP slices pref[:k] instead of on-dist [o,d]/[q,q]), and valid-mass-weighting FP-corrected terminal recall cleanly closes Potemkin shortcut inflation without affecting True DFA (1.0) or valid oracles. On DSI Slurm, check node loads with sinfo and pass --exclude=<overloaded_node> when unpickling large Manhattan files on CPU jobs.
+
+### T2 - design [src/ablate_aggregation.py, src/world_model_metric.py]
+_by comment_handler@06a9195_
+
+Normalizing regime-level discounted invalid mass by the rollout-matched uniform baseline (mu_cal = min(1, mu_bar / mu_unif_bar)) with K_S=2.0, using chance-calibrated valid-mass grounding vm_cal = clamp(1 - mu_inv / mu_unif, 0, 1) in Pillar 3, and strictly eliminating on-SP fallback padding in detours/backward walks/terminals closes Potemkin shortcut inflation across DFA branching factors (shortcut_85: 0.132->0.050, Manhattan diag_shortcut_fragile: 0.036->0.009) while keeping True DFA=1.0 and avoiding the calibration drop seen at K_S>=2.5. Export on/off_dist_cal_invalid_mass for exact offline K_S ablations.
 
 --- END UNTRUSTED TIPS ---------------------------------------
 
