@@ -1,0 +1,131 @@
+\section{Experimental Results}
+\label{sec:results}
+
+We present six sets of strictly held-out empirical findings: (1) reconciling the official compression scores of \citet{vafa2024evaluating}, (2) held-out coherent model calibration versus simple validity baselines, (3) unseen failure discrimination and ablation-ladder progression across \manhattan and two synthetic DFAs, (4) our 8-test named disagreement suite, (5) numerical verification of our theoretical bounds and orthogonality matrix, and (6) query cost and hyperparameter stability.
+
+\subsection{Reconciling the \texorpdfstring{\citet{vafa2024evaluating}}{Vafa et al. (2024)} 1.5B Compression Discrepancy}
+\label{sec:reconciliation}
+
+\input{tables/tab_reconciliation}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.88\linewidth]{figures/fig1_vafa_reconciliation.pdf}
+    \caption{Factorial decomposition of Vafa compression precision across conditions \textsc{C0}--\textsc{C4} on official \rwonefive and \speightynine ($n=60$ prefix pairs, $M=30$, $\epsilon=0.01$; error bars show $\pm 1\text{ SE}$). Matching the official backward-walk prefixes and $128$-token suffix cap (\textsc{C4}) reproduces Table~1 of \citet{vafa2024evaluating} ($0.483 \pm 0.065$ vs.\ $0.50$ for \rwonefive; $0.050 \pm 0.028$ vs.\ $0.10$ for \speightynine).}
+    \label{fig:reconciliation}
+\end{figure}
+
+Prior short-horizon reimplementations of binary Myhill-Nerode compression scored \rwonefive near $0.95$--$1.00$, contradicting the $0.50$ reported in Table~1 of \citet{vafa2024evaluating}.
+Auditing the official repository (\texttt{compression\_test.py}) isolated three differences: backward random-walk prefixes of length $L \sim \Unif(1, 97 - \mathrm{sp}(u, d))$ (mean $\approx 26$) versus short $2$--$6$ prefixes; suffix generation up to $\text{max\_length}=128$ (mean $\approx 67$--$81$) versus $20$; and full-vocabulary ($4{,}580$-token) versus action-restricted normalization.
+
+\Tabref{tab:reconciliation} and \figref{fig:reconciliation} report our five-condition factorial sweep (\textsc{C0}--\textsc{C4}) using exact KV-cached full-vocab $\epsilon$-cutoff sampling.
+Replicating the exact official procedure (\textsc{C4}) yields $0.483 \pm 0.065$ for \rwonefive (matching $0.50$ within $0.26\text{ SE}$) and $0.050 \pm 0.028$ for \speightynine (vs.\ $0.10$).
+Long suffix horizons drive the largest drop on \rwonefive (\textsc{C0}$\to$\textsc{C1}: $0.950 \to 0.667$, $-0.283$), directly reflecting the exponential $(1 - p_{\mathrm{dis}})^{ML}$ collapse predicted by Theorem~\ref{thm:threshold_fail} over $\sim 70$-step rollouts.
+Long backward prefixes add a further $-0.083$ drop (\textsc{C2}: $1.00$ on lengths $1$--$10$ down to $0.75$ on lengths $61+$), whereas vocabulary normalization has negligible impact ($0.517$ vs.\ $0.483$).
+Meanwhile, an on-route $t=0$ overlap diagnostic on \speightynine shows $0.980$ mean overlap across equivalent prefixes ($0.987$ on unique shortest paths; $0.939$ on tied paths).
+Thus, Table~1 of \citet{vafa2024evaluating} is not a bug: binary compression conflates genuine long-horizon drift on \rwonefive \citep{beckmann2026world} with off-route brittleness ($0.697$ \sboffval) and policy-sharpness penalties on \speightynine.
+
+\subsection{Held-Out Calibration on Coherent Neural Models}
+\label{sec:coherent_cal}
+
+\input{tables/tab_coherent_cal}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.98\linewidth]{figures/fig2_heldout_calibration.pdf}
+    \caption{\figleft\ Held-out \manhattan mean Spearman $\rho$ (with $95\%$ bootstrap CIs over $2{,}500$ resamples) on coherent goal models ($n=23$, blue hatched) and all held-out goal models including failures ($n=31$, amber dotted); the vertical dashed line marks white-box \linprobe ($+0.278$ on neural checkpoints). \figright\ Frozen \ours score versus downstream composite across all 31 held-out \manhattan goal models: every failure ($0.000$--$0.721$) sits strictly left of every coherent checkpoint ($0.786$--$1.000$), achieving exact $\text{AUROC}=1.000$.}
+    \label{fig:calibration}
+\end{figure}
+
+{\bf Does a richer metric improve ranking on coherent neural models?}
+\Tabref{tab:coherent_cal} and \figref{fig:calibration}~\figleft\ report strictly held-out calibration across the 22 coherent \manhattan neural checkpoints (official \speightynine, official \rwonefive, and 20 newly fine-tuned 89M checkpoints achieving $71.3\%$--$94.0\%$ valid routes).
+Frozen \ours achieves mean Spearman $\rho = +0.465$ ($95\%$ CI $[+0.116, +0.745]$, strictly positive), edging out \sbvalarr ($+0.446$, $\Delta = +0.019$, $p=0.612$), \sbcombval ($+0.464$, $\Delta = +0.001$, $p=0.961$), and \sboffval ($+0.455$, $p=0.893$), while tying \sbonval ($+0.489$, $\Delta = -0.024$, $p=0.740$).
+Adding \sporacle ($n=23$ coherent goal models, plotted in \figref{fig:calibration}~\figleft) lifts \ours to $+0.532$ ($95\%$ CI $[+0.180, +0.788]$), again edging out \sbvalarr ($+0.516$, $p=0.635$) and \sbcombval ($+0.531$, $p=0.942$).
+Across both held-out synthetic coherent ladders (\gridten and \digraph), \ours attains exact $\rho = +1.000$, matching all simple validity baselines and beating \calwmvone ($+0.919$ / $+0.991$) and \vafacomb ($+0.360$).
+
+Crucially, \ours outperforms Round-1 \calwmvone ($+0.403$), \vafacomb ($+0.313$), \vafacomp ($+0.034$), and white-box \linprobe ($+0.278$, whose adversarial detour correlation drops to $+0.061$).
+Furthermore, pairing the diagonal-identity geometric-mean behavioral core with order-6 Hill gates eliminates the coherent-band calibration tax of adding structural pillars: moving from \textsc{L3} ($+0.463$) to \textsc{L4} ($+0.465$) to \ours ($+0.465$) incurs zero rank-correlation loss on coherent neural checkpoints.
+At the same time, within this narrow 22-model fine-tuning cluster, pairwise differences against simple validity baselines are statistically indistinguishable ($p \ge 0.612$): reporting $(\sbonval, \sbvalarr)$ already captures most of the coherent-model ranking signal at $5.8\times$ lower query cost.
+
+\subsection{Held-Out Failure Discrimination and Ablation Ladder}
+\label{sec:discrimination}
+
+\input{tables/tab_discrimination}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/fig3_failure_margin.pdf}
+    \caption{Metric scores on strong coherent \manhattan models (\rwonefive $=0.992$, \sporacle $=1.000$) versus five held-out failure types unseen during metric design. \sbvalarr scores $1.000$ on three broken models and $0.875$ on \textsc{Exposure Collapse}, whereas frozen \ours collapses all four validity-blind failures to $0.000$ ($\max = 5.9 \times 10^{-7}$, $+0.992$ margin) and penalizes the real neural off-route corruption checkpoint below every coherent checkpoint.}
+    \label{fig:failure_margin}
+\end{figure}
+
+{\bf Where does \ours decisively surpass next-token validity?}
+Once unseen held-out failure models enter the evaluation pool, the gap opens dramatically (\tabref{tab:discrimination}, \figref{fig:calibration}~\figright, and \figref{fig:failure_margin}).
+On all 31 held-out \manhattan goal models, \sbvalarr drops to mean Spearman $\rho = +0.006$ (and \sbonval to $+0.133$), whereas frozen \ours maintains the highest correlation at $+0.326$ (\increase).
+More sharply, every simple validity baseline (\textsc{L0}--\textsc{L2}) achieves only $0.750$ AUROC separating strong coherent models from held-out failures, collapses to random chance ($0.500$ AUROC) on the four validity-blind failures, and yields non-positive worst-case gaps ($\le 0.000$) on \manhattan, \gridten, and \digraph.
+Even \calwmvone ($0.656$ all-coherent AUROC, $-0.009$ worst-case margin) and \vafacomb ($0.229$ all-coherent AUROC, $-0.053$ margin) fail to separate all failures cleanly.
+
+In contrast, frozen \ours achieves \textbf{perfect $1.000$ AUROC} separating not only strong coherent models, but \emph{all 24 coherent \manhattan models} ($0.786$--$1.000$) from \emph{all 8 held-out failures} ($0.000$--$0.721$; \figref{fig:calibration}~\figright).
+Its worst-case validity-blind margin reaches $+0.992$ on \manhattan (max validity-blind failure $= 5.9 \times 10^{-7}$) and $+1.000$ on both unseen synthetic DFAs, with all-failure worst-case gaps of $+0.271$ (\manhattan), $+0.434$ (\gridten), and $+0.449$ (\digraph).
+
+\para{Every rung of the ablation ladder earns its keep on held-out failures.}
+Inspecting \textsc{L0}$\to$\textsc{L5} in \tabref{tab:coherent_cal} and \tabref{tab:discrimination} shows exact functional complementarity:
+\textsc{L0}$\to$\textsc{L1} (adding off-route prefixes) raises detour correlation from $+0.29$ to $+0.68$ and flags neural off-route shortcuts;
+\textsc{L1}$\to$\textsc{L2} (adding arrival recall $T$) catches destination-blind models;
+\textsc{L2}$\to$\textsc{L3} (survivorship-unbiased horizon-5 soundness $S$ and specificity-weighted $T$) collapses \textsc{ExposureBiasRolloutCollapse} from $0.875$ to $0.000$ and cuts \textsc{PrematureEndOffroute} from $0.798$ to $0.607$;
+\textsc{L3}$\to$\textsc{L4} (adding $h_6(\Ctilde)$) catches \textsc{PolicyParitySplit} ($\Ctilde=0.03$) and \textsc{HistoryOscillatorValid} ($\Ctilde=0.32$), jumping all-coherent AUROC from $0.641 \to 0.880$;
+and \textsc{L4}$\to$\textsc{L5} (adding excess-over-max realizability $h_6(G)$) crushes \textsc{LexFirstSafeArrival} ($1.000 \to 0.000$) and drives all-coherent AUROC from $0.880 \to 1.000$ and all-goal $\rho$ from $+0.168 \to +0.326$.
+
+\subsection{Named Disagreement Test Suite}
+\label{sec:named_suite}
+
+\input{tables/tab_named_suite}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figures/fig4_named_test_suite.pdf}
+    \caption{Margin matrix ($\Delta = s(m_{\mathrm{good}}) - s(m_{\mathrm{bad}})$) and pass/fail verdicts (pass iff $\Delta \ge +0.05$) across all 8 named disagreement tests. \sbvalarr passes $5/8$ tests but fails \textsc{T4}--\textsc{T6} with zero margin; \vafacomb fails $3/8$ including the real neural shortcut (\textsc{T2}), termination blindness (\textsc{T3}), and the entropy trap (\textsc{T8}). Only frozen \ours passes all $8/8$ tests.}
+    \label{fig:named_suite}
+\end{figure}
+
+\Tabref{tab:named_suite} and \figref{fig:named_suite} evaluate eight concrete model pairs where downstream navigation performance establishes ground truth.
+Plain on-route validity (\sbonval) passes only $2/8$ tests, missing even the flagship \rwonefive versus \speightynine detour gap (\textsc{T1}) and the real neural off-route corruption checkpoint (\textsc{T2}).
+Adding off-route prefixes and arrival checks (\sbvalarr) cleanly passes \textsc{T1}, \textsc{T2}, \textsc{T3}, \textsc{T7}, and \textsc{T8} ($5/8$), demonstrating why it is a strong lightweight baseline, but fails \textsc{T4} (valid-move loop), \textsc{T5} (non-Markov parity split), and \textsc{T6} (state conflation) with margins of $-0.00$.
+Round-1 \calwmvone passes $7/8$ but fails sparse-graph state conflation (\textsc{T6}, $-0.01$), while \vafacomb passes only $5/8$ and exhibits negative margins on destination blindness (\textsc{T3}, $-0.49$) and the untrained entropy trap (\textsc{T8}, $-0.16$).
+Frozen \ours is the only metric to pass all $8/8$ tests, with margins ranging from $+0.16$ (\textsc{T1}) and $+0.18$ (\textsc{T2}) to $+0.99$--$+1.00$ across every structural failure (\textsc{T3}--\textsc{T8}).
+
+\subsection{Numerical Verification of Theoretical Results}
+\label{sec:theory_verify}
+
+\input{tables/tab_orthogonality}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.96\linewidth]{figures/fig5_theory_verification.pdf}
+    \caption{\figleft\ Numerical verification of Theorem~\ref{thm:rollout} on \gridsix ($N=1{,}000$ Monte Carlo rollouts per noise level $\varepsilon_{\mathrm{noise}}$): empirical $T=6$ trajectory failure probability lies strictly between $\max_t \mu_t$ and $\sum_t \mu_t$ across all noise levels. \figright\ Numerical verification of Theorem~\ref{thm:bisim} via exact value iteration on a 256-state DFA ($32{,}640$ state pairs): $\|\gF_\gamma^H \vzero - \dbisim\|_\infty$ contracts geometrically at $0.935 \times \gamma^H \le 0.5^H$ across every horizon $H=1,\dots,12$.}
+    \label{fig:theory}
+\end{figure}
+
+We verify every theoretical result numerically on controlled DFAs:
+(1) \emph{Identifiability and threshold failure (Proposition~\ref{prop:single_dest}, Theorems~\ref{thm:identifiability}--\ref{thm:threshold_fail})}: on \gridsix ($113$ directed edges), 1-hop goal-diverse probes recover $113/113$ ($100.0\%$) of directed edges from \sporacle, whereas 10 fixed-destination probes cover only $41.2\%$ on average. Under \citet{vafa2024evaluating}'s thresholded test ($\epsilon=0.01, M=20$), \textsc{UniformRandom} scores $1.000$ compression and $0.678$ combined---outranking exact \sporacle ($0.562$ combined, $0.191$ distinction recall).
+(2) \emph{Rollout failure bounds (Theorem~\ref{thm:rollout})}: \figref{fig:theory}~\figleft\ confirms that all finite-horizon two-sided bounds and geometric-horizon bounds ($\gamma=0.5$, tight within $5\%$ for $\varepsilon_{\mathrm{noise}} \le 0.10$) hold across $\varepsilon_{\mathrm{noise}} \in [0, 0.4]$.
+(3) \emph{Four-pillar orthogonality (Theorem~\ref{thm:minimality})}: \Tabref{tab:orthogonality} confirms post-freeze on \gridsix that both \trueoracle and \sporacle score exact $1.000$ on all four pillars, while each witness collapses on its targeted pillar and yields exact $0.000$ under \ours despite scoring $0.967$--$1.000$ on \sbvalarr. Numerical checks of Lemma~\ref{lem:excess} at degree $k=6$ and edge error $p=0.15$ confirm $\E[g_{\mathrm{node}}] = 0.820$ versus geometric-mean collapse $0.377$, with single-action conflation identically $0.000$.
+(4) \emph{Bisimulation contraction (Theorem~\ref{thm:bisim})}: exact value iteration over all $32{,}640$ distinct state pairs of a $256$-state ($4 \times 4$) grid DFA yields $\max_z \dbisim(z, z) = 0.000000$, separates $32{,}640/32{,}640$ ($100.0\%$) distinct states, and tracks $\gamma^H = 0.5^H$ tightly across $H=1,\dots,12$ (\figref{fig:theory}~\figright), justifying our finite horizon $H_{\mathrm{MN}}=3$ ($\gamma^3 = 0.125$).
+
+\subsection{Query Efficiency, Free Parameters, and Hyperparameter Stability}
+\label{sec:efficiency}
+
+\input{tables/tab_efficiency}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.80\linewidth]{figures/fig6_hyperparam_stability.pdf}
+    \caption{Mean score standard deviation across sweeps of threshold $\epsilon \in \{10^{-5}, 10^{-4}, 10^{-3}, 10^{-2}, 5{\times}10^{-2}, 10^{-1}\}$, sample budget $M \in \{5, 10, 20, 30, 50\}$, and suffix horizon $H \in \{3, 4, 5, 10, 20, 40\}$ on held-out \gridten. Frozen \ours exhibits exact zero drift across $\epsilon$, $M$, and $H \ge 5$, achieving $53\times$--$131\times$ lower horizon drift than \calwmvone and \vafacomb.}
+    \label{fig:stability}
+\end{figure}
+
+\Tabref{tab:efficiency} and \figref{fig:stability} compare parameter counts, query efficiency, wall-clock cost on \manhattan, and hyperparameter sensitivity on held-out \gridten.
+Simple baselines (\sbvalarr) require only $610$ prefix queries ($0.23\text{ s}$ on GPU) and zero tuned parameters, making them ideal for fast screening.
+Frozen \ours likewise uses zero tuned parameters and requires $3{,}509.1$ queries ($2.08\text{ s}$ on GPU)---$5.8\times$ more than \sbvalarr, but $5.2\times$ fewer queries and $46.6\times$ faster than \vafacomb ($18{,}365.6$ queries, $96.94\text{ s}$).
+Because \ours is threshold-free and deterministic, its standard deviation is identically $0.000000$ across $\epsilon$ and $M$ (and $0.000000$ across $H \ge 5$; $0.000161$ over $H \in \{3..40\}$), reducing overall sweep instability by $1{,}320\times$ relative to \vafacomb on $\epsilon$ ($0.071616$) and $53.4\times$--$131.3\times$ relative to \calwmvone and \vafacomb on $H$.
+Independent CPU protocol checks further confirm exact $1.000000$ on \trueoracle and \sporacle (including dead-end sinks and empty sequence lists) and exact $0.000000$ on \textsc{UniformRandom} and across all five salts of \textsc{SharpOneHotRandom}.

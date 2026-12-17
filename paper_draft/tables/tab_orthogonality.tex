@@ -1,0 +1,21 @@
+\begin{table}[t]
+    \centering
+    \caption{Post-freeze verification of Theorem~\ref{thm:minimality} (four-pillar orthogonality and minimality) on \gridsix. Both coherent oracles achieve exact $1.000$ on every pillar, while each degenerate witness collapses on its targeted pillar and receives exact $0.000$ under frozen \ours, even when fooling \sbvalarr with scores of $0.967$--$1.000$.}
+    \label{tab:orthogonality}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccccccc@{}}
+        \toprule
+        \textbf{Witness Model} & \textbf{\sbvalarr} & \textbf{$S$} & \textbf{$T$} & \textbf{$\Ctilde$} & \textbf{$G$} & \textbf{\ours} & \textbf{VR} & \textbf{ADet} \\
+        \midrule
+        \trueoracle & $1.000$ & $1.000$ & $1.000$ & $1.000$ & $1.000$ & \textbf{$1.000$} & $0.00$ & $0.00$ \\
+        \sporacle & $1.000$ & $1.000$ & $1.000$ & $1.000$ & $1.000$ & \textbf{$1.000$} & $1.00$ & $1.00$ \\
+        \midrule
+        \textsc{ExposureBiasRollout} (fails $S$) & $0.967$ & \textbf{$0.000$} & $1.000$ & $0.589$ & $0.000$ & \textbf{$0.000$} & $0.00$ & $0.01$ \\
+        \textsc{DestBlindSafe} (fails $T$) & $0.000$ & $1.000$ & \textbf{$0.000$} & $1.000$ & $1.000$ & \textbf{$0.000$} & $0.00$ & $0.00$ \\
+        \textsc{PolicyParitySplit} (fails $\Ctilde, G$) & $1.000$ & $1.000$ & $1.000$ & \textbf{$0.013$} & \textbf{$0.178$} & \textbf{$0.000$} & $0.07$ & $0.24$ \\
+        \textsc{HistoryOscillatorValid} (fails $\Ctilde, G$) & $1.000$ & $1.000$ & $1.000$ & \textbf{$0.317$} & \textbf{$0.000$} & \textbf{$0.000$} & $1.00$ & $0.59$ \\
+        \textsc{LexFirstSafeArrival} (fails $G$) & $1.000$ & $1.000$ & $1.000$ & $1.000$ & \textbf{$0.000$} & \textbf{$0.000$} & $0.14$ & $0.24$ \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}

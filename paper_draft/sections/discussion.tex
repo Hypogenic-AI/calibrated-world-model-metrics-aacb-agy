@@ -1,0 +1,29 @@
+\section{Discussion}
+\label{sec:discussion}
+
+Our strictly held-out experiments and theoretical analysis clarify a long-standing tension in world-model evaluation: why simple validity diagnostics appear surprisingly strong on ordinary models, yet remain provably insufficient as world-model certificates.
+
+\para{A clean two-regime recommendation for practitioners.}
+Our findings advise against a one-size-fits-all evaluation protocol.
+When screening standard trained policies for relative navigation quality---where models already share similar Markovian architectures and training objectives---reporting the pair $(\sbonval, \sbvalarr)$ is fast ($610$ queries, $0.23\text{ s}$), parameter-free, and statistically indistinguishable from full four-pillar evaluation on coherent neural rankings ($\bar{\rho} = +0.446$--$+0.489$ vs.\ $+0.465$, $p \ge 0.612$), while beating white-box linear state probing ($+0.278$).
+Whenever certifying that a model actually encodes a coherent world model rather than a surface shortcut, however, practitioners must upgrade to frozen \ours ($3{,}509$ queries, $2.08\text{ s}$, $0$ tuned parameters).
+Plain next-token validity---even augmented with off-route prefixes and arrival checks---cannot rule out multi-step exposure-bias collapse, non-Markov valid-move loops, history-parity splits, or conservative state conflation, failing at $0.500$ AUROC on validity-blind failures and $5/8$ on our named disagreement suite.
+
+\para{Why excess-over-max realizability and order-6 Hill gating work.}
+Two architectural refinements discovered strictly on the design set resolve the core trade-off between coherent ranking fidelity and structural failure rejection.
+First, replacing pairwise non-terminal distinction with Theorem~\ref{thm:identifiability}'s goal-diverse edge realizability ($G_{\mathrm{edge}}$) aggregated via excess-over-max (Lemma~\ref{lem:excess}) eliminates both the sparse-graph blind spot of Round-1 \calwmvone on \textsc{LexFirstSafeArrival} (dropping its score from $0.965$ to $0.000$) and the exponential $(1-p)^k$ collapse that geometric-mean node aggregation suffers on high-degree graphs (\densesix).
+Second, pairing the diagonal-identity geometric-mean behavioral core $(S_{\mathrm{on}} S_{\mathrm{off}} T_{\mathrm{comb}})^{1/3}$ with order-6 symmetric Hill gates $h_6(\Ctilde)\,h_6(G)$ (Proposition~\ref{prop:hill}) makes the structural pillars nearly transparent inside the coherent regime ($u \ge 0.65$, reducing log-elasticity by $8.4\times$--$333\times$) while suppressing structural failures sextically below $0.5$.
+This explains why \ours incurs zero coherent-band calibration tax from \textsc{L3} to \textsc{L5} ($+0.463 \to +0.465$) while pushing all-coherent failure AUROC from $0.641$ to $1.000$.
+
+\para{Limitations and threats to validity.}
+We highlight three honest limitations of our study.
+First, although our 20 newly fine-tuned 89M checkpoints achieved strong valid-route rates ($71\%$--$94\%$, fixing the weak from-scratch models of earlier evaluations), their detour robustness remained clustered in a tight band ($10\%$--$16\%$ versus $99\%$ for \rwonefive), limiting statistical power for resolving small Spearman differences within the coherent cluster ($p \ge 0.612$).
+Second, our four validity-blind failure witnesses (\textsc{HistoryOscillatorValid}, \textsc{PolicyParitySplit}, \textsc{LexFirstSafeArrival}, \textsc{ExposureBiasRolloutCollapse}) are algorithmic constructions designed to test theoretical completeness.
+Among naturally fine-tuned neural checkpoints in our pool---including our neural off-route corruption control (\textsc{T2})---off-route validity alone already flagged every failure cleanly.
+Whether naturally trained frontier language models exhibit subtle non-Markov history oscillation or conservative state conflation while keeping high off-route validity remains an important open empirical question.
+Third, all theoretical results and experiments assume deterministic DFA navigation worlds with discrete action vocabularies.
+Extending our four-pillar bisimulation framework to stochastic MDPs, partially observable environments, or continuous action spaces requires lifting total-variation step divergences via Kantorovich--Wasserstein couplings \citep{castro2020scalable} and belief-state compression \citep{teoh2026next}.
+
+\para{Broader impact.}
+Calibrated, black-box world-model evaluation helps researchers and safety auditors distinguish genuine environmental understanding from brittle memorization before deploying sequence models in planning-critical settings.
+Because \ours requires only next-token probability queries and zero model weights or fine-tuning, it lowers barriers to standardized auditing; conversely, over-reliance on any finite-horizon behavioral score without domain-specific safety testing could yield false confidence outside the evaluated prefix distribution (Theorem~\ref{thm:coverage}).

@@ -1,0 +1,11 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We investigated what a black-box world-model metric genuinely adds beyond next-token validity once validity is evaluated fairly on off-route prefixes and paired with an arrival check.
+By auditing the official codebase of \citet{vafa2024evaluating}, we first reconciled the published \rwonefive and \speightynine compression scores ($0.483 \pm 0.065$ vs.\ $0.50$; $0.050 \pm 0.028$ vs.\ $0.10$), showing that binary thresholded tests conflate long-horizon autoregressive drift with policy sharpness.
+We then proved four formal results---goal-diverse DFA identifiability, quantitative rollout and prefix-coverage bounds, a four-class taxonomy of validity-blind failures with a minimal closing basis, and exact $\gamma^H$-contraction equivalence to Castro's bisimulation metric---and froze a zero-free-parameter, order-6 Hill-gated four-pillar metric (\ours) strictly on a disjoint design split.
+
+Evaluated without tuning on 32 held-out \manhattan models, two unseen synthetic DFAs, six unseen failure types, and an 8-test disagreement suite, our results establish a clear two-regime answer.
+For lightweight screening of standard coherent models, $(\sbonval, \sbvalarr)$ is fast ($610$ queries) and statistically tied with \ours ($\bar{\rho} = +0.446$--$+0.489$ vs.\ $+0.465$, $p \ge 0.612$).
+For certifying world-model coherence against rollout collapse, non-Markov history loops, and conservative state conflation, simple validity baselines are provably incomplete ($0.500$ validity-blind AUROC, $5/8$ disagreement tests), whereas frozen \ours achieves $1.000$ AUROC across all 24 coherent versus 8 failure models, $+0.992$ \manhattan and $+1.000$ synthetic validity-blind margins, $8/8$ disagreement tests, and near-zero hyperparameter drift at $5.2\times$ fewer queries than binary Myhill-Nerode testing.
+Future work should test whether validity-blind structural failures arise naturally in larger reasoning models and extend the four-pillar bisimulation basis to stochastic and partially observable worlds.

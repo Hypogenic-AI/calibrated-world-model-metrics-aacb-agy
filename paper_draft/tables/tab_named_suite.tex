@@ -1,0 +1,23 @@
+\begin{table}[t]
+    \centering
+    \caption{Named Disagreement Test Suite (8 concrete model pairs with ground-truth downstream composite DS ordering; pass threshold $\Delta = s(m_{\mathrm{good}}) - s(m_{\mathrm{bad}}) \ge +0.05$). Bold marks passing margins for our frozen metric. Only \ours passes all $8/8$ tests, with margins $+0.16$ to $+1.00$ ($+0.99$ to $+1.00$ on every structural failure).}
+    \label{tab:named_suite}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llcccccc@{}}
+        \toprule
+        \textbf{Test (Good vs.\ Bad; DS)} & \textbf{Failure Mode} & \textbf{\ours} & \textbf{\sbvalarr} & \textbf{\sbcombval} & \textbf{\sbonval} & \textbf{\calwmvone} & \textbf{\vafacomb} \\
+        \midrule
+        \textbf{T1} \rwonefive ($0.96$) vs.\ \speightynine ($0.49$) & Off-route detour gap & \textbf{$+0.16$} (P) & $+0.13$ (P) & $+0.17$ (P) & $+0.00$ (F) & $+0.80$ (P) & $+0.74$ (P) \\
+        \textbf{T2} \textsc{DetRec-p05} ($0.51$) vs.\ \textsc{Corrupt-Off} ($0.50$) & Real neural shortcut & \textbf{$+0.18$} (P) & $+0.10$ (P) & $+0.12$ (P) & $+0.00$ (F) & $+0.26$ (P) & $+0.02$ (F) \\
+        \textbf{T3} \sporacle ($1.00$) vs.\ \textsc{Dest-Blind} ($0.00$) & Termination blindness & \textbf{$+1.00$} (P) & $+1.00$ (P) & $+0.00$ (F) & $+0.00$ (F) & $+0.99$ (P) & $-0.49$ (F) \\
+        \textbf{T4} \rwonefive ($0.96$) vs.\ \textsc{Oscillator} ($0.58$) & Valid-move loop & \textbf{$+0.99$} (P) & $-0.00$ (F) & $-0.00$ (F) & $-0.00$ (F) & $+0.19$ (P) & $+0.34$ (P) \\
+        \textbf{T5} \rwonefive ($0.96$) vs.\ \textsc{Parity-Split} ($0.01$) & Non-Markov split & \textbf{$+0.99$} (P) & $-0.00$ (F) & $-0.00$ (F) & $-0.00$ (F) & $+0.12$ (P) & $+0.33$ (P) \\
+        \textbf{T6} \rwonefive ($0.96$) vs.\ \textsc{Lex-First} ($0.02$) & State conflation & \textbf{$+0.99$} (P) & $-0.00$ (F) & $-0.00$ (F) & $-0.00$ (F) & $-0.01$ (F) & $+0.27$ (P) \\
+        \textbf{T7} \rwonefive ($0.96$) vs.\ \textsc{Exp-Bias} ($0.00$) & Horizon-2 collapse & \textbf{$+0.99$} (P) & $+0.12$ (P) & $+0.18$ (P) & $+0.07$ (P) & $+0.73$ (P) & $+0.44$ (P) \\
+        \textbf{T8} \sporacle ($1.00$) vs.\ \textsc{Untrained} ($0.00$) & Vafa entropy trap & \textbf{$+1.00$} (P) & $+1.00$ (P) & $+0.56$ (P) & $+0.54$ (P) & $+0.99$ (P) & $-0.16$ (F) \\
+        \midrule
+        \multicolumn{2}{@{}l}{\textbf{Total Passed (out of 8)}} & \textbf{8/8} & $5/8$ & $4/8$ & $2/8$ & $7/8$ & $5/8$ \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}

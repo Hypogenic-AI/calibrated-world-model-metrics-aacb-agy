@@ -1,0 +1,23 @@
+\section{Related Work}
+\label{sec:related}
+
+We position our study across three lines of research on evaluating implicit world models in generative sequence models.
+
+\para{Behavioral and Myhill-Nerode world-model evaluation.}
+Early diagnostics evaluated board-game transformers via top-1 next-token legality \citep{toshniwal2022chess,li2023emergent}.
+\citet{vafa2024evaluating} showed that next-token validity can mask large Myhill-Nerode state-equivalence failures and proposed black-box compression precision, distinction precision, and distinction recall based on $\epsilon$-thresholded continuation languages.
+\citet{balogh2026verification} critiqued thresholded language recovery as requiring an ad hoc probability cutoff and verified chess transformers via adversarial sequence search, highlighting the gap between soundness and completeness \citep{gold1967language,kleinberg2024language}.
+Relatedly, \citet{mancoridis2025potemkin} formalized ``Potemkin understanding,'' where high benchmark accuracy hides inconsistent underlying concepts.
+Unlike \citet{vafa2024evaluating}, we eliminate probability thresholds and Monte Carlo collapse via deterministic, valid-conditioned graded overlaps and goal-diverse realizability; unlike adversarial search \citep{balogh2026verification}, our metric produces a calibrated scalar score and explicitly benchmarks what it adds over fair off-route next-token validity with arrival checks.
+
+\para{Probing, mechanistic dissection, and inductive-bias tests.}
+A large body of work probes internal activations to test whether sequence models encode latent board or map state \citep{li2023emergent,nanda2023emergent,emami2026close}.
+Most directly, \citet{beckmann2026world} dissected the \manhattan checkpoints of \citet{vafa2024evaluating} and found that \rwonefive decodes the exact shared intersection on $146/146$ compression pairs---even on $94$ pairs that failed Vafa's test---while its compression score dropped from $0.983$ to $0.167$ as destination distance grew, revealing suffix-length OOD drift.
+To bypass static sequence tests, \citet{vafa2025inductive} proposed inductive-bias probes that fine-tune models on synthetic downstream tasks.
+Whereas activation probes require white-box access and often decouple from behavioral detour recovery (our held-out \linprobe achieves only $\rho = +0.278$), and inductive-bias probes require repeated fine-tuning per checkpoint, our approach stays strictly black-box and single-pass while reconciling the mechanistic findings of \citet{beckmann2026world} with Vafa's original table.
+
+\para{State tracking, belief states, causality, and bisimulation metrics.}
+\citet{liu2023transformers} proved that shallow transformers can learn parallel shortcut circuits for finite automata that break out of distribution, while \citet{richens2024robust} proved that low regret under interventions requires an approximate causal world model---directly grounding our use of random and adversarial detour robustness as downstream ground truth.
+\citet{teoh2026next} connected Myhill-Nerode equivalence to probabilistic belief states and showed that next-latent prediction improves compact world-model learning on \manhattan.
+Mathematically, our graded continuation divergence builds directly on scalable probabilistic bisimulation metrics for deterministic MDPs \citep{castro2020scalable}, replacing binary support matching with a $\gamma$-contractive Bellman operator over total variation distances.
+Building on these foundations, we prove exact contraction bounds, characterize all four validity-blind failure axes, and establish a strictly held-out empirical comparison against strong simple validity baselines.

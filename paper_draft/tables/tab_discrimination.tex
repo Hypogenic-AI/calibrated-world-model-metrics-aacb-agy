@@ -1,0 +1,27 @@
+\begin{table}[t]
+    \centering
+    \caption{Held-out all-goal calibration ($n=31$) and unseen failure discrimination on \manhattan and two unseen synthetic DFAs (\gridten and \digraph). We report ROC-AUC separating all 24 coherent (All) or strong coherent (Str) models from all 8 held-out failures and from the 4 validity-blind failures (VB), plus worst-case score gaps ($\min s_{\mathrm{str}} - \max s_{\mathrm{fail}}$). Best in \textbf{bold}. Every simple validity baseline caps at $0.750$ AUROC ($0.500$ on VB failures), whereas frozen \ours reaches $1.000$ AUROC everywhere with large positive margins.}
+    \label{tab:discrimination}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        & \multicolumn{4}{c}{\textbf{Held-Out \manhattan}} & \textbf{\gridten} & \textbf{\digraph} \\
+        \cmidrule(lr){2-5} \cmidrule(lr){6-6} \cmidrule(lr){7-7}
+        \textbf{Metric} & \textbf{All-Goal $\rho$ ($n{=}31$)} & \textbf{AUROC (All / Str)} & \textbf{AUROC (VB)} & \textbf{Gap (All / VB)} & \textbf{AUROC / All / VB} & \textbf{AUROC / All / VB} \\
+        \midrule
+        \textbf{\ours (Frozen, L5)} & \textbf{$+0.326$} & \textbf{$1.000$ / $1.000$} & \textbf{$1.000$} & \textbf{$+0.271$ / $+0.992$} & \textbf{$1.000$ / $+0.434$ / $+1.000$} & \textbf{$1.000$ / $+0.449$ / $+1.000$} \\
+        \midrule
+        \sbonval (\textsc{L0}) & $+0.133$ & $0.458$ / $0.750$ & $0.500$ & $-0.000$ / $-0.000$ & $0.500$ / $0.000$ / $0.000$ & $0.500$ / $0.000$ / $0.000$ \\
+        \sboffval & $+0.088$ & $0.635$ / $0.750$ & $0.500$ & $-0.000$ / $-0.000$ & $0.750$ / $0.000$ / $0.000$ & $0.750$ / $0.000$ / $0.000$ \\
+        \sbcombval (\textsc{L1}) & $+0.087$ & $0.641$ / $0.750$ & $0.500$ & $-0.000$ / $-0.000$ & $0.750$ / $0.000$ / $0.000$ & $0.750$ / $0.000$ / $0.000$ \\
+        \sbvalarr (\textsc{L2}) & $+0.006$ & $0.516$ / $0.750$ & $0.500$ & $-0.003$ / $-0.003$ & $0.750$ / $0.000$ / $0.000$ & $0.750$ / $0.000$ / $0.000$ \\
+        \midrule
+        \textsc{L3} (\textsc{Sound+Arr}) & $+0.118$ & $0.641$ / $0.750$ & $0.500$ & $-0.008$ / $-0.008$ & --- & --- \\
+        \textsc{L4} (\textsc{L3}+$h_6(\Ctilde)$) & $+0.168$ & $0.880$ / $0.917$ & $0.833$ & $-0.008$ / $-0.008$ & --- & --- \\
+        \midrule
+        \calwmvone (Frozen) & $+0.070$ & $0.656$ / $0.917$ & $0.833$ & $-0.009$ / $-0.009$ & $1.000$ / $+0.096$ / $+0.096$ & $1.000$ / $+0.043$ / $+0.043$ \\
+        \vafacomb & $+0.236$ & $0.229$ / $0.833$ & $0.833$ & $-0.053$ / $-0.053$ & $0.722$ / $-0.114$ / $-0.088$ & $0.722$ / $-0.105$ / $-0.083$ \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}

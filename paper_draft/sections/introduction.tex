@@ -1,0 +1,37 @@
+\section{Introduction}
+\label{sec:intro}
+
+Autoregressive sequence models trained on navigation graphs or board games routinely achieve nearly $100\%$ next-token legality and $96\%$--$99\%$ valid rollouts, yet collapse under simple detours or state perturbations \citep{vafa2024evaluating,li2023emergent}.
+Telling whether a model has learned an internal world model or a fragile surface shortcut is fundamental for deploying generative models in planning, decision making, and reasoning under distributional shift \citep{richens2024robust,mancoridis2025potemkin}.
+
+To test world-model recovery without white-box access to weights, \citet{vafa2024evaluating} formalized navigation domains as deterministic finite automata (DFAs) and introduced Myhill-Nerode sequence \emph{compression} and \emph{distinction} tests.
+On the \manhattan taxi navigation graph, GPT-2 models trained on shortest paths (\speightynine) and random walks (\rwonefive) achieved near-perfect next-token validity and valid-route rates, yet scored only $0.10$ and $0.50$ on compression precision.
+Subsequent studies, however, exposed severe calibration pathologies in binary $\epsilon$-thresholded Myhill-Nerode tests \citep{beckmann2026world,balogh2026verification}: varying $\epsilon$ swings random-walk compression from $0.16$ to $0.99$, long suffix rollouts compound tiny tail slips into binary pair failures, and sharp optimal policies are penalized relative to uniform random guessing because they omit suboptimal legal moves.
+
+{\bf What does a world-model metric add beyond fair next-token validity?}
+Existing evaluations leave a decisive methodological gap.
+On one hand, standard next-token validity is typically measured only on in-distribution routes, where shortcut models already saturate near $1.00$.
+On the other hand, prior graded world-model metrics either tuned weights in-sample or never tested the obvious strong lightweight baseline: measuring next-token validity on \emph{off-route detour prefixes} and pairing it with an \emph{arrival/termination check} (\sbvalarr).
+Before adopting any multi-pillar behavioral metric, we must answer two concrete questions on strictly held-out models and failure modes:
+(1) Does a richer black-box world-model metric improve downstream ranking over off-route validity with arrival on coherent models?
+(2) What concrete world-model failures remain provably and empirically invisible to next-token validity---even with detour prefixes and arrival checks---and what is the minimal black-box basis required to catch them?
+
+We resolve both questions through a unified theoretical and empirical investigation.
+First, before critiquing binary Myhill-Nerode metrics, we audit the official codebase of \citet{vafa2024evaluating} via a five-condition factorial sweep (\figref{fig:reconciliation}) and reconcile the discrepancy between short-horizon reimplementations ($0.950$) and the published table ($0.50$): replicating the exact backward-walk prefix distribution and $128$-token suffix cap reproduces $0.483 \pm 0.065$ for \rwonefive and $0.050 \pm 0.028$ for \speightynine, confirming that binary compression jointly conflates long-horizon autoregressive drift with policy sharpness.
+Second, we develop four formal results in \secref{sec:method} covering goal-diverse DFA identifiability, quantitative rollout and prefix-coverage bounds, an exact four-class taxonomy of validity-blind failures with a minimal closing basis, and exact contraction equivalence to probabilistic bisimulation metrics \citep{castro2020scalable}.
+Third, we enforce a strict family-level \emph{design versus held-out split} across models, synthetic DFA topologies, and failure classes.
+Using only the design set, we evaluate a complexity ladder from on-route validity (\textsc{L0}) upward and freeze \ours, a zero-free-parameter, deterministic, survivorship-unbiased metric combining a geometric-mean behavioral core $(S_{\mathrm{on}} S_{\mathrm{off}} T_{\mathrm{comb}})^{1/3}$ with order-6 Hill structural gates $h_6(\Ctilde)\,h_6(G)$ and degree-invariant excess-over-max edge realizability.
+
+Our strictly held-out evaluation---spanning 32 held-out \manhattan models (including 22 newly fine-tuned 89M checkpoints achieving $71\%$--$96\%$ valid routes), two unseen synthetic DFAs (\gridten and \digraph), and six unseen failure types---yields a sharp two-regime answer (\figref{fig:calibration} and \figref{fig:failure_margin}).
+In the \emph{coherent ranking regime}, frozen \ours achieves mean Spearman $\rho = +0.465$ across 22 held-out coherent neural models (95\% CI $[+0.116, +0.745]$; $+0.532$ at $n=23$ with \sporacle), matching or edging out \sbvalarr ($+0.446$, paired bootstrap $p=0.612$) and \sbcombval ($+0.464$, $p=0.961$), while outperforming Round-1 \calwmvone ($+0.403$), \vafacomb ($+0.313$), and white-box \linprobe ($+0.278$).
+For cheap screening of standard coherent checkpoints, reporting $(\sbonval, \sbvalarr)$ remains $5.8\times$ faster ($610$ versus $3{,}509$ queries).
+In the \emph{failure certification regime}, however, every simple validity baseline saturates at $0.750$ AUROC ($0.500$ on validity-blind failures, worst-case margin $\le 0.000$) and passes at most $5/8$ named disagreement tests.
+In contrast, frozen \ours achieves perfect $1.000$ AUROC separating all 24 coherent \manhattan models from all 8 held-out failures, $+0.992$ \manhattan and $+1.000$ synthetic validity-blind margins, $+0.326$ all-goal Spearman $\rho$ (versus $+0.006$ for \sbvalarr), $8/8$ named disagreement tests passed (\figref{fig:named_suite}), $5.2\times$ fewer queries than \citet{vafa2024evaluating} ($3{,}509$ versus $18{,}366$), and near-zero hyperparameter instability ($\text{std} = 5.4 \times 10^{-5}$).
+
+Our contributions are as follows:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item We reconcile the \rwonefive and \speightynine compression scores of \citet{vafa2024evaluating} via a five-condition factorial ablation, isolating long-horizon drift and policy-sharpness effects without misattributing published numbers to code bugs.
+    \item We prove four formal theorems establishing goal-diverse DFA identifiability, two-sided rollout and prefix-coverage bounds, a four-class taxonomy of validity-blind failures with a minimal four-pillar closing basis, and exact $\gamma^H$-contraction equivalence to Castro's bisimulation metric.
+    \item We introduce a strict family-level design versus held-out benchmark---including 22 newly fine-tuned 89M \manhattan models, two unseen synthetic DFAs, six unseen failure types, and an 8-test named disagreement suite---and freeze a zero-free-parameter, order-6 Hill-gated four-pillar metric (\ours) strictly on the design set.
+    \item We establish an honest practical regime split: lightweight $(\sbonval, \sbvalarr)$ suffices for cheap ranking of coherent policies, whereas \ours closes every provably validity-blind failure mode with $1.000$ AUROC and $8/8$ disagreement tests at zero tuned parameters.
+\end{itemize}

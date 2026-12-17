@@ -1,0 +1,22 @@
+\begin{table}[t]
+    \centering
+    \caption{Factorial reconciliation of \citet{vafa2024evaluating} compression precision on \rwonefive and \speightynine ($n=60$ prefix pairs, $M=30$ samples, $\epsilon=0.01$). Matching the official backward-walk prefix distribution ($1\dots 97-\mathrm{sp}$) and $128$-token suffix cap (\textsc{C4}) reproduces Table~1 of \citet{vafa2024evaluating} ($0.483 \pm 0.065$ vs.\ $0.50$, $z=-0.26$).}
+    \label{tab:reconciliation}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llllcccc@{}}
+        \toprule
+        & & & & \multicolumn{2}{c}{\rwonefive} & \multicolumn{2}{c}{\speightynine} \\
+        \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+        \textbf{Cond.} & \textbf{Prefix Mode} & \textbf{Suffix Cap} & \textbf{Vocab Norm} & \textbf{Comp. ($\pm$ SE)} & \textbf{P / S Len} & \textbf{Comp. ($\pm$ SE)} & \textbf{P / S Len} \\
+        \midrule
+        \textsc{C0} & Short ($2$--$6$) & $20$ & Action-renorm & $0.950 \pm 0.028$ & $3.9 / 19.9$ & $0.167 \pm 0.048$ & $3.8 / 18.8$ \\
+        \textsc{C1} & Short ($2$--$6$) & $128$ & Full vocab & $0.667 \pm 0.061$ & $4.1 / 80.6$ & $0.133 \pm 0.044$ & $4.1 / 45.7$ \\
+        \textsc{C2} & Official ($1\dots 97{-}\mathrm{sp}$) & $20$ & Full vocab & $0.867 \pm 0.044$ & $29.7 / 19.9$ & $0.250 \pm 0.056$ & $28.1 / 12.2$ \\
+        \textsc{C3} & Official ($1\dots 97{-}\mathrm{sp}$) & $128$ & Action-renorm & $0.517 \pm 0.065$ & $25.4 / 66.1$ & $0.083 \pm 0.036$ & $26.1 / 26.5$ \\
+        \textbf{\textsc{C4}} & \textbf{Official ($1\dots 97{-}\mathrm{sp}$)} & \textbf{$128$} & \textbf{Full vocab} & \textbf{$0.483 \pm 0.065$} & $26.2 / 67.0$ & \textbf{$0.050 \pm 0.028$} & $23.3 / 33.3$ \\
+        \midrule
+        \multicolumn{4}{@{}l}{\emph{\citet{vafa2024evaluating} Table 1 (published reference)}} & \emph{0.50} & --- & \emph{0.10} & --- \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}

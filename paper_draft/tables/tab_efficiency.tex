@@ -1,0 +1,17 @@
+\begin{table}[t]
+    \centering
+    \caption{Parameter count, query efficiency, GPU wall-clock time on \manhattan, and hyperparameter instability (mean score std across sweeps on held-out \gridten). Frozen \ours uses zero tuned parameters, requires $5.2\times$ fewer queries and $46.6\times$ less wall time than \vafacomb, and achieves exact zero drift across $\epsilon$, $M$, and $H \ge 5$.}
+    \label{tab:efficiency}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        \textbf{Metric} & \textbf{Tuned Params} & \textbf{Mean Queries} & \textbf{Wall Time (GPU)} & \textbf{Std ($\epsilon$)} & \textbf{Std ($M$)} & \textbf{Std ($H$)} \\
+        \midrule
+        \textbf{\ours (Frozen)} & \textbf{$0$} & $3{,}509.1$ & $2.08\text{ s}$ & \textbf{$0.000000$} & \textbf{$0.000000$} & \textbf{$0.000161$} \\
+        \sbvalarr (Simple) & \textbf{$0$} & \textbf{$610.0$} & \textbf{$0.23\text{ s}$} & \textbf{$0.000000$} & \textbf{$0.000000$} & \textbf{$0.000000$} \\
+        \calwmvone (Round 1) & ${\sim}12$ & $2{,}822.1$ & $1.06\text{ s}$ & \textbf{$0.000000$} & $0.000891$ & $0.008619$ \\
+        \vafacomb & $1$ ($\epsilon$) & $18{,}365.6$ & $96.94\text{ s}$ & $0.071616$ & $0.012229$ & $0.021187$ \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}

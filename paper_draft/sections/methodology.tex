@@ -1,0 +1,185 @@
+\section{Theory, Metric Construction, and Experimental Protocol}
+\label{sec:method}
+
+We first formalize goal-conditioned DFA navigation worlds and prove four theoretical results that determine what next-token validity can and cannot certify (complete proofs appear in Appendix~\ref{app:proofs}).
+Guided by these results and strictly by a separate design split, we then define our frozen zero-free-parameter metric \ours and detail our held-out evaluation protocol.
+
+\subsection{Formal Setup}
+\label{sec:setup_formal}
+
+Let $W = (Q, \Sigma, \delta, \termTok)$ be a goal-conditioned DFA navigation world over a directed graph $G = (Q, E)$ with finite vertex set $Q$, action alphabet $\Sigma = \Sigma_{\mathrm{move}} \cup \{\termTok\}$, and partial deterministic transition map $\delta: Q \times \Sigma_{\mathrm{move}} \rightharpoonup Q$.
+A world state is a pair $z = (q, d) \in Z := Q \times Q$ consisting of current node $q$ and destination $d$.
+Writing $\validturns(q) := \{a \in \Sigma_{\mathrm{move}} : \delta(q, a) \text{ is defined}\}$, the legal next-token set is $A^*(q, d) := \validturns(q) \cup \{\termTok\}$ if $q = d$, and $A^*(q, d) := \validturns(q)$ if $q \neq d$.
+A valid prefix $s = (o, d, a_1, \dots, a_k) \in \gL(W)$ follows legal moves from origin $o$ to $q_k$ without terminating, reaching state $z(s) = (q_k, d)$; two prefixes are \emph{world-equivalent} ($s_1 \sim_W s_2$) iff $z(s_1) = z(s_2)$.
+
+A black-box generative model $m$ maps each prefix $s \in \gL(W)$ to a next-token distribution $P_m(\cdot \mid s) \in \Delta(\Sigma)$.
+Its per-step invalid probability mass is $\mu_0(s) := 1 - \sum_{a \in A^*(z(s))} P_m(a \mid s) \in [0, 1]$.
+Whenever $\mu_0(s) < 1$, we define the \emph{valid-conditioned kernel}
+\begin{equation}
+    \Ptilde(a \mid s) := \frac{P_m(a \mid s)}{1 - \mu_0(s)}\,\1\big[a \in A^*(z(s))\big].
+    \label{eq:valid_kernel}
+\end{equation}
+Evaluating $m$ on finite prefix banks measures behavior relative to a prefix distribution $\nu \in \Delta(\gL(W))$, such as on-route shortest-path prefixes $\nu_{\mathrm{on}}$ versus off-route detour and backward-walk prefixes $\nu_{\mathrm{off}}$.
+
+\subsection{Theoretical Foundations}
+\label{sec:theory}
+
+\para{Identifiability and failure of thresholded language recovery.}
+Following \citet{vafa2024evaluating}, the $\epsilon$-accepted suffix language after prefix $s$ is $L_\epsilon^m(s) := \{w = (a_1, \dots, a_L) \in \Sigma^* : \forall j \le L,\; P_m(a_j \mid s a_{<j}) > \epsilon\}$.
+We first establish when a goal-directed policy identifies $W$, and why $\epsilon$-thresholding breaks down.
+
+\begin{proposition}[Single-destination unidentifiability]
+\label{prop:single_dest}
+Fix a destination $d \in Q$. If two DFA worlds $W_1, W_2$ share the same shortest-path tree into $d$ but differ on edges $(u, a, v)$ with $\mathrm{dist}(v, d) \ge \mathrm{dist}(u, d)$, then any optimal shortest-path policy $\pi^*(\cdot \mid \cdot, d)$ induces identical distributions on all prefixes targeting $d$ under $W_1$ and $W_2$.
+\end{proposition}
+
+\begin{theorem}[Full automaton recovery under goal diversity]
+\label{thm:identifiability}
+Suppose $G = (Q, E)$ is simple (no two distinct actions from $u$ lead to the same neighbor $v$). For any sound optimal shortest-path policy $m$,
+\begin{equation}
+    \validturns(u) = \bigcup_{d \in Q \setminus \{u\}} \supp\big(P_m(\cdot \mid [u, d])\big) \qquad \forall u \in Q,
+\end{equation}
+and the 1-hop probes $d = \delta(u, a)$ uniquely identify every directed edge $(u, a, v) \in E$ with probability $1$.
+Conversely, if $G$ has parallel edges $(u, a_1, v)$ and $(u, a_2, v)$, a deterministic tie-breaking optimal policy renders $a_2$ unidentifiable for all $d \in Q$.
+\end{theorem}
+
+\begin{theorem}[Pathologies of $\epsilon$-thresholded Myhill-Nerode recovery]
+\label{thm:threshold_fail}
+Thresholded language recovery conflates legality with policy preference, causing three provable failures:
+(1) \emph{Untrained inversion}: the uniform random model $m_{\mathrm{unif}}$ achieves $L_\epsilon^{m_{\mathrm{unif}}}(s) = \Sigma^*$ for every $\epsilon < 1/|\Sigma|$, yielding compression precision $1.0$ identically;
+(2) \emph{Policy distinction ceiling}: an exact shortest-path oracle $m_{\mathrm{SP}}$ with optimal action set $A^*_{\mathrm{opt}}(z)$ satisfies 1-step distinction recall $\le |A^*_{\mathrm{opt}}(z_1) \cap \MNB_1^W(z_1, z_2)| / |\MNB_1^W(z_1, z_2)|$, which equals $0$ whenever $A^*_{\mathrm{opt}}(z_1) \subseteq A^*(z_1) \cap A^*(z_2)$;
+(3) \emph{Exponential collapse in $M$ and $L$}: if same-state prefixes disagree across threshold $\epsilon$ with per-step probability $p_{\mathrm{dis}} > 0$ over $M$ suffixes of length $L$, binary compression passes with probability at most $(1 - p_{\mathrm{dis}})^{M L} \to 0$.
+\end{theorem}
+
+\para{Quantitative rollout and prefix-coverage bounds.}
+Whereas \citet{vafa2024evaluating} proved a zero-error equivalence between exact next-token support and DFA recovery, real neural models have nonzero error.
+Let $P_{\mathrm{fail}, T}(s)$ be the probability that an autoregressive rollout from $s$ emits an invalid token within $T$ steps (treating valid $\termTok$ as absorbing with $\mu_0 = 0$), and let $\mu_t(s) := \E_{a_{<t} \sim \Ptilde(\cdot \mid s)}[\mu_0(s a_{<t})]$.
+
+\begin{theorem}[Exact survival identity and rollout failure bounds]
+\label{thm:rollout}
+For every prefix $s \in \gL(W)$ and horizon $T \ge 1$:
+\begin{align}
+    1 - P_{\mathrm{fail}, T}(s) &= \E_{a_{<T} \sim \Ptilde(\cdot \mid s)}\!\left[\prod_{t=0}^{T-1}\big(1 - \mu_0(s a_{<t})\big)\right], \\
+    \max_{0 \le t < T}\mu_t(s) &\le P_{\mathrm{fail}, T}(s) \le \min\!\left(1, \sum_{t=0}^{T-1}\mu_t(s)\right).
+\end{align}
+Moreover, for a geometric horizon $T \sim \mathrm{Geom}(1 - \gamma)$ and $\bar{\mu}_\gamma(s) := (1-\gamma)\sum_{t=0}^\infty \gamma^t \mu_t(s)$, we have $P_{\mathrm{fail}, \gamma}(s) \le \min(1, \bar{\mu}_\gamma(s)/(1-\gamma))$.
+\end{theorem}
+
+\begin{theorem}[Prefix coverage requirement and impossibility from invalid mass alone]
+\label{thm:coverage}
+If $\E_{s \sim \nu}[\mu_0(s)] \le \delta$, then for any target prefix distribution $\nu'$,
+\begin{equation}
+    \E_{s \sim \nu'}[\mu_0(s)] \le \min\!\Big(C(\nu' \| \nu)\,\delta,\;\; \delta + \TV(\nu', \nu)\Big), \qquad C(\nu' \| \nu) := \sup_{s : \nu'(s) > 0} \frac{\nu'(s)}{\nu(s)}.
+\end{equation}
+Conversely, a model can satisfy $\E_{\nu}[\mu_0] = 0$ while attaining $\E_{\nu'}[\mu_0] = \nu'(\supp(\nu') \setminus \supp(\nu))$.
+Even if $\mu_0(s) = 0$ on \emph{every} $s \in \gL(W)$, a model can simultaneously exhibit maximal graded compression error ($1.0$), zero non-terminal distinction, or zero arrival recall.
+\end{theorem}
+
+\para{Validity-blind failures and minimal four-pillar closing basis.}
+Theorem~\ref{thm:coverage} directly exposes four structurally distinct failure classes invisible to horizon-1 next-token validity $V_\nu(m) := 1 - \E_{s \sim \nu}[\mu_0(s)]$:
+(1a) \emph{off-route coverage blindness} (caught by off-route prefixes $\nu_{\mathrm{off}}$);
+(1b) \emph{multi-step rollout / exposure-bias collapse} at depth $t \ge 2$ (invisible to horizon-1 $V_{\mathrm{on}}, V_{\mathrm{off}}$);
+(2) \emph{termination blindness}, where a model never emits $\termTok$ at $q = d$ (caught by arrival recall $T$);
+(3) \emph{non-Markov history inconsistency}, such as legal backtracking loops or parity-split policies (invisible to $V_{\mathrm{on}}, V_{\mathrm{off}}, T$); and
+(4) \emph{conservative state conflation}, such as picking a fixed-priority legal street regardless of destination while terminating properly at $q = d$ (invisible to $V_{\mathrm{on}}, V_{\mathrm{off}}, T$, \emph{and} Markov compression).
+
+\begin{theorem}[Minimality and joint closure of the four-pillar basis]
+\label{thm:minimality}
+On a strongly connected DFA world $W$ containing detours, multi-degree states reachable by even and odd prefixes, and intersecting distinct valid sets, consider the four valid-conditioned black-box pillars $\gB = \{S, T, \Ctilde, G\}$: multi-step on/off soundness $S$, false-positive-corrected arrival recall $T$, valid-conditioned graded Myhill-Nerode compression $\Ctilde$, and valid-conditioned goal-diverse transition and progress realizability $G$. Then:
+(1) \emph{Exact oracle calibration}: $S = T = \Ctilde = G = 1$ on both \trueoracle and \sporacle, and any noisy Markovian policy satisfies $\Ctilde = G = 1$ (zero triple-counting of $\mu_0$);
+(2) \emph{Strict minimality}: omitting any single pillar $P \in \gB$ leaves a degenerate model scoring $1.000$ on $\gB \setminus \{P\}$ while collapsing on $P$ and failing navigation;
+(3) \emph{Joint closure}: achieving $S = T = \Ctilde = G = 1$ over reachable prefixes certifies exact multi-step soundness, exact arrival semantics, exact Markovian state compression, and exact Theorem~\ref{thm:identifiability} recovery of every outgoing edge from every choice node.
+\end{theorem}
+
+\begin{lemma}[Degree-invariant excess-over-max node realizability]
+\label{lem:excess}
+For a choice node $q$ with $k = |N(q)| \ge 2$ distinct non-self valid neighbors and per-neighbor edge realizability $r = (r_1, \dots, r_k) \in [0, 1]^k$, define
+\begin{equation}
+    g_{\mathrm{node}}(r) := \frac{\sum_{j=1}^k r_j - \max_{1 \le j \le k} r_j}{k - 1} \in [0, 1].
+    \label{eq:excess_max}
+\end{equation}
+Then $g_{\mathrm{node}}(r) = 1 \iff r_j = 1\;\forall j$, and $g_{\mathrm{node}}(r) = 0 \iff$ at most one $r_j > 0$ (crushing any single-action conflation policy to $0$).
+Moreover, under i.i.d.\ per-edge failure $r_j \sim \mathrm{Bernoulli}(1-p)$, whereas a geometric mean $(\prod_j r_j)^{1/k}$ collapses exponentially as $(1-p)^k$, excess-over-max degrades degree-invariantly: $\E[g_{\mathrm{node}}(r)] = 1 - \frac{kp - p^k}{k - 1} \ge 1 - 2p$ for all $k \ge 2$.
+\end{lemma}
+
+\begin{proposition}[Order-$k$ Hill structural gate and diagonal-identity behavioral core]
+\label{prop:hill}
+For even $k \ge 2$, define the zero-free-parameter symmetric Hill smoothstep $h_k(u) := \frac{u^k}{u^k + (1-u)^k}$ on $[0, 1]$ and
+\begin{equation}
+    \mathrm{score}(m) := \big(S_{\mathrm{on}} \cdot S_{\mathrm{off}} \cdot T_{\mathrm{comb}}\big)^{1/3} \cdot h_k(\Ctilde) \cdot h_k(G).
+    \label{eq:calwm_v2}
+\end{equation}
+Then $h_k$ fixes $\{0, \tfrac{1}{2}, 1\}$ identically, preserves Theorem~\ref{thm:minimality}'s joint closure, yields diagonal identity calibration $\mathrm{score}(m) = s$ whenever $\Ctilde = G = 1$ and $S_{\mathrm{on}} = S_{\mathrm{off}} = T_{\mathrm{comb}} = s$, suppresses failures near $0$ as $u^k + O(u^{k+1})$, and reduces coherent-band log-elasticity $\varepsilon_{h_k}(u) = \frac{k(1-u)^{k-1}}{u^k+(1-u)^k}$ exponentially in $k$ (at $k=6$: $8.4\times$ lower than $k=2$ at $u=0.70$, and $333\times$ lower at $u=0.85$).
+\end{proposition}
+
+\para{Equivalence to Castro's bisimulation metric.}
+For discount $\gamma \in (0, 1)$ and a symmetric coupling $\bar{q}(\cdot \mid s_1, s_2)$ over shared non-terminal valid actions, define the prefix-space Bellman operator on bounded pseudometrics $d: \gL(W)^2 \to [0, 1]$:
+\begin{equation}
+    (\gF_\gamma d)(s_1, s_2) := (1-\gamma)\,\TV\big(P_m(\cdot \mid s_1), P_m(\cdot \mid s_2)\big) + \gamma\,\E_{a \sim \bar{q}(\cdot \mid s_1, s_2)}\big[d(s_1 a, s_2 a)\big].
+    \label{eq:bisim_op}
+\end{equation}
+
+\begin{theorem}[Bisimulation contraction, Myhill-Nerode limit, and truncation bound]
+\label{thm:bisim}
+The operator $\gF_\gamma$ is a $\gamma$-contraction in $\|\cdot\|_\infty$ with unique pseudometric fixed point $\dbisim$ satisfying $\|\gF_\gamma^H \vzero - \dbisim\|_\infty \le \gamma^H$.
+When $m$ is support-uniform on its accepted language and $\bar{q}$ has full shared support, $\dbisim(s_1, s_2) = 0 \iff L^m(s_1) = L^m(s_2)$.
+For any sound model and $s_1 \sim_W s_2$, the normalized $H$-step $\gamma$-discounted graded compression error $e_C^{(H)}(s_1, s_2)$ satisfies $e_C^{(H)}(s_1, s_2) = (1 - \gamma^H)^{-1}(\gF_\gamma^H \vzero)(s_1, s_2)$ and $|e_C^{(H)}(s_1, s_2) - \dbisim(s_1, s_2)| \le \gamma^H$.
+\end{theorem}
+
+\subsection{Frozen Metric (\texorpdfstring{\ours}{CalWM-v2}) and Complexity Ladder}
+\label{sec:metric_def}
+
+We freeze \ours (\algref{alg:calwm_v2}) strictly from the design set with zero tuned weights, zero probability thresholds, and zero Monte Carlo sampling noise.
+All prefix banks ($144$ on-route, $144$ off-route, $64$ arrival prefixes per regime, $48$ pairs per compression bank, and up to $48$ choice nodes) are constructed deterministically from $(W, \mathrm{seed})$ with zero model queries, enforcing common random numbers across models.
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Survivorship-unbiased multi-step soundness ($S_{\mathrm{on}}, S_{\mathrm{off}}$).} For regime $r \in \{\mathrm{on}, \mathrm{off}\}$ and horizon $H_S = \min(H, 5)$ ($\gamma = 0.5$), we compute chance-calibrated survival $\rho_t = \mathrm{clamp}(1 - \mu_t / \mu_{\mathrm{unif}, t}, 0, 1)$ via exact Rao-Blackwellization at $t=0$ and deterministic valid-argmax continuation for $t = 1, \dots, H_S - 1$. Crucially, validly terminated trajectories remain in the denominator as absorbing survival states ($\mu = 0$, reference $\mu_{\mathrm{unif}, 0}$) while crashed trajectories contribute $\mu = 1$; this eliminates survivorship bias against fast optimal policies. We combine the $\gamma$-discounted average $\rho_{\mathrm{geom}, r}$ and worst step $\rho_{\mathrm{min}, r}$ via $S_r = \sqrt{\rho_{\mathrm{geom}, r}\,\rho_{\mathrm{min}, r}}$.
+    \item \textbf{Specificity-weighted arrival recall ($T_{\mathrm{comb}}$).} Let $p_{\mathrm{fp}, r} = \E_{s : q(s) \neq d(s)}[P_m(\termTok \mid s)]$ be the false-positive termination rate in regime $r$. We compute
+    $T_r = \E_{s : q(s) = d(s)}\big[\min\big(1, |A^*(d,d)|\max(0, P_m(\termTok \mid s) - p_{\mathrm{fp}, r})\big)\max(0, 1 - p_{\mathrm{fp}, r})\big]$ and $T_{\mathrm{comb}} = \sqrt{T_{\mathrm{on}} T_{\mathrm{off}}}$.
+    \item \textbf{Valid-conditioned graded compression ($\Ctilde$).} Over horizon $H_{\mathrm{MN}} = \min(H, 3)$ ($\gamma = 0.5$), we evaluate valid-conditioned overlap $1 - \TV(\Ptilde(\cdot \mid s_1), \Ptilde(\cdot \mid s_2))$ across three choice-state-focused banks: on-route pairs ($C_{\mathrm{on}}$), off-route detours anchored against $[q, d]$ ($C_{\mathrm{off\text{-}anchor}}$), and opposite-parity distinct-origin backward walks ($C_{\mathrm{diverse}}$), setting $\Ctilde = \min(C_{\mathrm{on}}, C_{\mathrm{off\text{-}anchor}}, C_{\mathrm{diverse}})$.
+    \item \textbf{Valid-conditioned goal-diverse realizability ($G$).} Operationalizing Theorem~\ref{thm:identifiability}, $G_{\mathrm{edge}}$ probes up to $48$ choice nodes $q$ ($k = |N(q)| \ge 2$) across every outgoing neighbor $v \in N(q)$ on both on-route and off-SP prefixes, scoring $r_r(q, v) = \min\!\big(1, \frac{|\validturns(q)|}{|A_{q \to v}|}\Ptilde(A_{q \to v} \mid s_r)\big)$ and aggregating across neighbors via excess-over-max \eqref{eq:excess_max}. Reusing cached on/off queries at zero extra cost, $G_{\mathrm{prog}}$ verifies chance-level optimal progress $\min\!\big(1, \frac{|\validturns(q)|}{|A^*_{\mathrm{opt}}(q,d)|}\Ptilde(A^*_{\mathrm{opt}} \mid s)\big)$. We set $G = \min(G_{\mathrm{edge}}, G_{\mathrm{prog}})$.
+\end{enumerate}
+
+The frozen score follows \eqref{eq:calwm_v2} at $k = 6$: $\mathrm{score}(m) = (S_{\mathrm{on}} S_{\mathrm{off}} T_{\mathrm{comb}})^{1/3}\,h_6(\Ctilde)\,h_6(G)$.
+
+\begin{algorithm}[t]
+\caption{Frozen Zero-Free-Parameter Evaluation of \ours}
+\label{alg:calwm_v2}
+\begin{algorithmic}[1]
+\INPUT DFA world $W$, black-box model $m$, horizon cap $H$ (default $20$), seed
+\OUTPUT Scalar world-model score $\in [0, 1]$ and pillar vector $(S_{\mathrm{on}}, S_{\mathrm{off}}, T_{\mathrm{comb}}, \Ctilde, G)$
+\State Build model-independent prefix banks $\gP_{\mathrm{on}}, \gP_{\mathrm{off}}, \gP_{\mathrm{arr}}, \gP_{\mathrm{same}}, \gP_{\mathrm{edge}}$ from $(W, \mathrm{seed})$ \rightcomment{0 model queries}
+\State Initialize batched prefix probability cache $\gC$ for $m$
+\For{regime $r \in \{\mathrm{on}, \mathrm{off}\}$}
+    \State Roll out $\gP_r$ deterministically for $H_S = \min(H, 5)$ steps, retaining terminated paths as absorbing ($\mu = 0$)
+    \State Compute survivorship-unbiased $\rho_{\mathrm{geom}, r}, \rho_{\mathrm{min}, r}$ and $S_r \gets \sqrt{\rho_{\mathrm{geom}, r}\,\rho_{\mathrm{min}, r}}$
+    \State Compute specificity-weighted arrival recall $T_r$ using $\gP_{\mathrm{arr}, r}$ and false-positive rate $p_{\mathrm{fp}, r}$
+\EndFor
+\State $T_{\mathrm{comb}} \gets \sqrt{T_{\mathrm{on}} T_{\mathrm{off}}}$
+\State Evaluate valid-conditioned $H_{\mathrm{MN}} = \min(H, 3)$ overlap on $\gP_{\mathrm{same}}$ to obtain $\Ctilde = \min(C_{\mathrm{on}}, C_{\mathrm{off\text{-}anchor}}, C_{\mathrm{diverse}})$
+\State Evaluate excess-over-max edge realizability $G_{\mathrm{edge}}$ on $\gP_{\mathrm{edge}}$ and cached progress $G_{\mathrm{prog}}$; $G \gets \min(G_{\mathrm{edge}}, G_{\mathrm{prog}})$
+\State \Return $(S_{\mathrm{on}} S_{\mathrm{off}} T_{\mathrm{comb}})^{1/3} \cdot h_6(\Ctilde) \cdot h_6(G)$, where $h_6(u) = u^6 / (u^6 + (1 - u)^6)$
+\end{algorithmic}
+\end{algorithm}
+
+\para{Complexity ablation ladder and baselines.}
+To isolate what each ingredient adds, we evaluate a six-rung ladder from simplest validity upward:
+\textsc{L0} (\sbonval): horizon-1 on-route validity $V_{\mathrm{on}}$;
+\textsc{L1} (\sbcombval): $\sqrt{V_{\mathrm{on}} V_{\mathrm{off}}}$ (also reporting \sboffval);
+\textsc{L2} (\sbvalarr): $(V_{\mathrm{on}} V_{\mathrm{off}} T_{\mathrm{comb}})^{1/3}$;
+\textsc{L3} (\textsc{Sound+Arr}): $(S_{\mathrm{on}} S_{\mathrm{off}} T_{\mathrm{comb}})^{1/3}$;
+\textsc{L4} (\textsc{L3+$h_6(\Ctilde)$}): adding Hill-gated compression;
+\textsc{L5} (\ours): adding Hill-gated realizability $h_6(G)$.
+We also compare against white-box \linprobe (logistic regression decoding current intersection from last-layer hidden states on held-out prefixes), frozen Round-1 \calwmvone (which tuned $\sim 12$ weights), and \vafacomb / \vafacomp \citep{vafa2024evaluating}.
+
+\subsection{Experimental Setup and Strict Design vs.\ Held-Out Split}
+\label{sec:setup}
+
+To eliminate in-sample leakage, we partition all models, synthetic DFA topologies, and failure classes strictly at the \emph{family level} prior to freezing \ours.
+All ablation decisions and the choice of excess-over-max Pillar 4a and order-6 Hill gating were made exclusively on the \textbf{Design Set}: $28$ Round-1 \manhattan neural checkpoints plus $15$ synthetic models on \grideight and $15$ models on high-degree \densesix (mean out-degree $5.33$; details in Appendix~\ref{app:design}).
+We then froze \ours and evaluated it once, with zero tuning, on the disjoint \textbf{Held-Out Set}:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Held-out \manhattan models ($n=32$):} Using the NYC taxi graph ($4{,}562$ intersections, $9{,}705$ directed streets; fixing an off-by-one node-count bug in \texttt{shortest\_paths.pkl}), we include official \speightynine and \rwonefive, two exact oracles (\sporacle, \trueoracle), \textbf{20 newly fine-tuned coherent 89M checkpoints} trained from \speightynine across detour-recovery mixtures ($p \in \{0.05, 0.15, 0.30, 0.50\}$, $12$ checkpoints), SP+RW recovery ($2$ checkpoints), and masked-detour DAgger ($6$ checkpoints, achieving $71\%$--$94\%$ valid routes), \textbf{2 real neural held-out shortcut failures} (\texttt{ft89m\_ctrl\_offroute\_corrupt}, retaining $96.0\%$ valid routes and $0.997$ \sbonval while corrupting off-route targets), and \textbf{6 unseen algorithmic held-out failures}---4 provably validity-blind (\texttt{HistoryOscillatorValid}, \texttt{PolicyParitySplit}, \texttt{LexFirstSafeArrival}, \texttt{ExposureBiasRolloutCollapse}) plus 2 off-route failures (\texttt{DeepDetourCliff}, \texttt{PrematureEndOffroute}).
+    \item \textbf{Held-out synthetic DFAs ($16$ models $\times$ $2$ unseen worlds):} \gridten ($100$ states with asymmetric blocked streets) and \digraph ($80$-node strongly connected random digraph, out-degree $2$--$5$), spanning coherent noise ladders, all $6$ unseen failure types, and reference controls.
+    \item \textbf{Downstream ground truth and statistics:} Every goal-directed model is scored on four behavioral tasks---valid-route rate (VR), shortest-path optimality (SP Opt), random detour robustness (RDet), and adversarial detour robustness (ADet)---plus their equal-weight composite (DS). We report Spearman $\rho$ and Kendall $\tau$ with $95\%$ bootstrap CIs and two-sided paired bootstrap $p$-values ($B = 2{,}500$ resamples), ROC-AUC and worst-case margins separating coherent models from held-out failures, an 8-test named disagreement suite (pass threshold $\Delta \ge +0.05$), query/wall-time costs, and hyperparameter sweeps over $\epsilon$, $M$, and $H$.
+\end{itemize}

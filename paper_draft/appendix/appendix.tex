@@ -1,0 +1,175 @@
+\section{Complete Theoretical Proofs}
+\label{app:proofs}
+
+\begin{proof}[Proof of Proposition~\ref{prop:single_dest}]
+At every state $(q, d)$ with $q \neq d$, an optimal shortest-path policy places probability $0$ on every move $a$ satisfying $\mathrm{dist}(\delta(q, a), d) \ge \mathrm{dist}(q, d)$.
+Because $W_1$ and $W_2$ agree on $\argmin_{a \in \validturns(q)} \mathrm{dist}(\delta(q, a), d)$ at every $q \in Q$, we have $\pi^*_{W_1}(\cdot \mid q, d) = \pi^*_{W_2}(\cdot \mid q, d)$ for all $q \in Q$.
+By induction on prefix length, all next-token distributions along prefixes targeting $d$ are identical, leaving non-optimal edges unidentifiable from a fixed destination $d$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:identifiability}]
+Fix $u \in Q$. Soundness gives $\supp(P_m(\cdot \mid [u, d])) \subseteq \validturns(u)$ for every $d \neq u$.
+Conversely, let $a \in \validturns(u)$ and set $v = \delta(u, a) \neq u$ (simple navigation graphs have no self-loops).
+For the probe prefix $s = [u, v]$, we have $\mathrm{dist}(\delta(u, a), v) = \mathrm{dist}(v, v) = 0$.
+Because $G$ is simple, every other valid turn $a' \in \validturns(u) \setminus \{a\}$ satisfies $\delta(u, a') \neq v$ and hence $\mathrm{dist}(\delta(u, a'), v) \ge 1 > 0$.
+Thus $\{a\} = \argmin_{b \in \validturns(u)} \mathrm{dist}(\delta(u, b), v)$, forcing $P_m(a \mid [u, v]) = 1 > 0$ and identifying every directed edge $(u, a, v) \in E$.
+If $G$ contains parallel edges $(u, a_1, v)$ and $(u, a_2, v)$, then $\mathrm{dist}(\delta(u, a_1), d) = \mathrm{dist}(\delta(u, a_2), d)$ for all $d \in Q$, so a deterministic policy always breaking ties toward $a_1$ sets $P_m(a_2 \mid [u, d]) = 0$ for all $d \in Q$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:threshold_fail}]
+(1) Since $1/|\Sigma| > \epsilon$, every finite suffix $w \in \Sigma^*$ belongs to $L_\epsilon^{m_{\mathrm{unif}}}(s)$, so every same-state pair passes binary compression with probability $1$.
+(2) Because $P_{m_{\mathrm{SP}}}(a \mid s_1) = 0 \le \epsilon$ for all $a \notin A^*_{\mathrm{opt}}(z_1)$, the boundary tokens accepted after $s_1$ form a subset of $A^*_{\mathrm{opt}}(z_1) \cap \MNB_1^W(z_1, z_2)$; dividing by $|\MNB_1^W(z_1, z_2)|$ yields the upper bound.
+(3) Each of $M$ independent suffixes of length $L$ avoids a threshold crossing with probability at most $(1 - p_{\mathrm{dis}})^L$, so all $M$ pass simultaneously with probability at most $(1 - p_{\mathrm{dis}})^{M L}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:rollout}]
+(1) Expanding the $T$-step survival probability and substituting $P_m(a_t \mid s a_{<t}) = (1 - \mu_0(s a_{<t}))\,\Ptilde(a_t \mid s a_{<t})$ at every step $t = 0, \dots, T - 1$ gives
+\begin{align*}
+    1 - P_{\mathrm{fail}, T}(s)
+    &= \sum_{a_{<T}} \left(\prod_{t=0}^{T-1}\Ptilde(a_t \mid s a_{<t})\right)\left(\prod_{t=0}^{T-1}(1 - \mu_0(s a_{<t}))\right) \\
+    &= \E_{a_{<T} \sim \Ptilde(\cdot \mid s)}\!\left[\prod_{t=0}^{T-1}\big(1 - \mu_0(s a_{<t})\big)\right].
+\end{align*}
+(2) For scalars $x_0, \dots, x_{T-1} \in [0, 1]$, induction gives $1 - \prod_{t<T}(1 - x_t) \le \sum_{t<T} x_t$, while $\prod_{t<T}(1 - x_t) \le 1 - x_k$ yields $x_k \le 1 - \prod_{t<T}(1 - x_t)$ for every $k < T$. Taking expectation over $\Ptilde$ and maximizing over $k$ yields the two-sided bound.
+(3) Applying Tonelli's theorem to $T \sim \mathrm{Geom}(1 - \gamma)$:
+\begin{equation*}
+    P_{\mathrm{fail}, \gamma}(s)
+    = \sum_{k=1}^{\infty}(1 - \gamma)\gamma^{k-1} P_{\mathrm{fail}, k}(s)
+    \le \sum_{k=1}^{\infty}(1 - \gamma)\gamma^{k-1}\sum_{t=0}^{k-1}\mu_t(s)
+    = \sum_{t=0}^{\infty}\gamma^t \mu_t(s)
+    = \frac{\bar{\mu}_\gamma(s)}{1 - \gamma}.
+\end{equation*}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:coverage}]
+If $C(\nu' \| \nu) < \infty$, then $\nu'(s) \le C(\nu' \| \nu)\,\nu(s)$ for all $s$, so $\sum_s \nu'(s)\mu_0(s) \le C(\nu' \| \nu)\delta$.
+Also, since $\mu_0(s) \in [0, 1]$, $\E_{\nu'}[\mu_0] - \E_{\nu}[\mu_0] = \sum_s (\nu'(s) - \nu(s))\mu_0(s) \le \sum_{s : \nu'(s) > \nu(s)}(\nu'(s) - \nu(s)) = \TV(\nu', \nu)$.
+For the converse, define $m$ to output $\Unif(A^*(z(s)))$ on $\supp(\nu)$ and a fixed invalid token outside $\supp(\nu)$; then $\E_{\nu}[\mu_0] = 0$ and $\E_{\nu'}[\mu_0] = \nu'(\supp(\nu') \setminus \supp(\nu))$.
+Even when $\mu_0(s) \equiv 0$ everywhere, \textsc{PolicyParitySplit} achieves compression error $1.0$ on opposite-parity pairs, \textsc{LexFirstSafeArrival} achieves $0$ distinction on intersecting valid sets, and \textsc{DestBlindSafe} achieves $T = 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:minimality} and Lemma~\ref{lem:excess}]
+For Lemma~\ref{lem:excess}, let $j^* \in \argmax_j r_j$, so $g_{\mathrm{node}}(r) = \frac{1}{k-1}\sum_{j \neq j^*} r_j$.
+Since $0 \le r_j \le r_{j^*} \le 1$, the average equals $1$ iff $r_j = 1$ for all $j \neq j^*$, forcing $r_{j^*} = 1$ as well; it equals $0$ iff $r_j = 0$ for all $j \neq j^*$.
+For $r_j \stackrel{\mathrm{i.i.d.}}{\sim} \mathrm{Bernoulli}(1 - p)$, $\E[\sum_j r_j] = k(1-p)$ and $\E[\max_j r_j] = 1 - p^k$, so $\E[g_{\mathrm{node}}(r)] = 1 - \frac{kp - p^k}{k-1} \ge 1 - 2p$ for all $k \ge 2$.
+
+For Theorem~\ref{thm:minimality}: (1) On \trueoracle, $\Ptilde(a \mid s) = 1/|\validturns(q)|$ yields $r_r(q, v) = 1$, $g_{\mathrm{node}, r}(q) = 1$, and $G_{\mathrm{prog}} = 1$; on \sporacle, $\Ptilde(A_{q \to v} \mid s_r) = 1$ and $\Ptilde(A^*_{\mathrm{opt}} \mid s) = 1$ clamp to $1$.
+(2) Strict minimality follows from explicit witnesses: \textsc{ExposureBiasRollout} fails $S$ while keeping high horizon-1 validity and $T = 1$; \textsc{DestBlindSafe} satisfies $S = \Ctilde = G = 1, T = 0$; a history-dependent valid switcher between \sporacle on-route and \trueoracle off-route satisfies $S = T = G = 1$ while dropping on $\Ctilde$; and \textsc{LexFirstSafeArrival} satisfies $S = T = \Ctilde = 1$ yet places positive mass on at most one outgoing neighbor per choice node, giving $G_{\mathrm{edge}} = 0$ by Lemma~\ref{lem:excess}.
+(3) Jointly, $S = 1 \implies \mu_0 \equiv 0 \implies \Ptilde = P_m$; $T = 1$ certifies exact arrival semantics; $\Ctilde = 1$ forces $P_m(\cdot \mid s_1) = P_m(\cdot \mid s_2)$ for $s_1 \sim_W s_2$; and $G = 1 \implies g_{\mathrm{node}, r}(q) = 1 \implies r_r(q, v) = 1 > 0$ for all $v \in N(q)$ by Lemma~\ref{lem:excess}, recovering every outgoing edge by Theorem~\ref{thm:identifiability}.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:hill}]
+Writing $h_k(u) = \big(1 + ((1 - u)/u)^k\big)^{-1}$ on $(0, 1)$ immediately gives strict monotonicity in $u$, exact fixed points $\{0, \tfrac{1}{2}, 1\}$, symmetry $h_k(1 - u) = 1 - h_k(u)$, and monotone sharpening in $k$ around $\tfrac{1}{2}$.
+Differentiating $\ln h_k(u) = k \ln u - \ln(u^k + (1 - u)^k)$ yields
+\begin{equation*}
+    \varepsilon_{h_k}(u) = u\frac{h_k'(u)}{h_k(u)} = \frac{k(1 - u)^{k-1}}{u^k + (1 - u)^k} = \frac{k}{1 - u}\big(1 - h_k(u)\big).
+\end{equation*}
+For $u \to 0^+$, $(1 - u)^k = 1 - ku + O(u^2)$ yields $h_k(u) = u^k + k u^{k+1} + O(u^{k+2})$.
+When $\Ctilde = G = 1$ and $S_{\mathrm{on}} = S_{\mathrm{off}} = T_{\mathrm{comb}} = s$, $(s^3)^{1/3} h_k(1)^2 = s$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bisim}]
+(1) For any bounded $d, d'$ and $(s_1, s_2)$,
+$|(\gF_\gamma d)(s_1, s_2) - (\gF_\gamma d')(s_1, s_2)| = \gamma\,|\E_{a \sim \bar{q}}[d(s_1 a, s_2 a) - d'(s_1 a, s_2 a)]| \le \gamma\|d - d'\|_\infty$.
+Since $\gF_\gamma$ preserves $[0, 1]$-boundedness, symmetry, zero diagonal, and the triangle inequality, Banach's fixed-point theorem gives a unique pseudometric $\dbisim$ with $\|\gF_\gamma^H \vzero - \dbisim\|_\infty \le \gamma^H \|\vzero - \dbisim\|_\infty \le \gamma^H$.
+(2) If $L^m(s_1) = L^m(s_2)$, then $P_m(\cdot \mid s_1 w) = P_m(\cdot \mid s_2 w)$ for all finite continuations $w$, giving $\dbisim(s_1, s_2) = 0$.
+Conversely, if $L^m(s_1) \neq L^m(s_2)$, let $w = (a_1, \dots, a_k)$ be a shortest suffix in $L^m(s_1) \triangle L^m(s_2)$. Then $w_{<k}$ is valid from both prefixes with strictly positive coupling probability $p(w_{<k}) > 0$ under full-support $\bar{q}$, and $\TV(P_m(\cdot \mid s_1 w_{<k}), P_m(\cdot \mid s_2 w_{<k})) > 0$, forcing $\dbisim(s_1, s_2) \ge (1 - \gamma)\gamma^{k-1} p(w_{<k})\TV(\cdot) > 0$.
+(3) When $\mu_0 \equiv 0$, $1 - \mathrm{ov}_{\mathrm{valid}} = \TV$, so $(\gF_\gamma^H \vzero)(s_1, s_2) = (1 - \gamma)\sum_{t=0}^{H-1}\gamma^t \delta_t = (1 - \gamma^H)e_C^{(H)}(s_1, s_2)$.
+With tail $R_H := \dbisim(s_1, s_2) - (\gF_\gamma^H \vzero)(s_1, s_2) \in [0, \gamma^H]$, we obtain $\dbisim(s_1, s_2) - e_C^{(H)}(s_1, s_2) = R_H - \gamma^H e_C^{(H)}(s_1, s_2) \in [-\gamma^H, +\gamma^H]$.
+\end{proof}
+
+\section{Strict Design-Set Ablation and Metric Freeze}
+\label{app:design}
+
+All design decisions were finalized exclusively on the Design Set ($28$ Round-1 \manhattan neural checkpoints, $15$ synthetic models on \grideight, and $15$ synthetic models on high-degree \densesix with mean out-degree $5.33$) prior to any held-out evaluation (\tabref{tab:design_ablation}).
+Switching Pillar 4a from geometric-mean neighbor aggregation to degree-invariant excess-over-max (Lemma~\ref{lem:excess}) eliminated degree-dependent collapse on \densesix while preserving exact $1.000$ on both oracles and exact $0.000$ on single-action conflation controls.
+Across Hill gate orders $k \in \{2, 4, 6\}$ under the canonical geometric-mean behavioral core $(S_{\mathrm{on}} S_{\mathrm{off}} T_{\mathrm{comb}})^{1/3}$, raising $k$ monotonically improved active-coherent Design \manhattan Spearman $\rho$ ($+0.778 \to +0.802 \to +0.827$, beating \sbvalarr at $+0.662$ and $S_{\mathrm{geom}}$-only at $+0.805$) while lifting the non-oracle strong-coherent conflation margin from $+0.636$ / $+0.546$ (legacy cubic product) to $+0.864$ / $+0.819$ on \grideight and \densesix.
+We therefore froze \texttt{GatedCore\_h6\_blend} (\ours) with zero tuned weights.
+
+\begin{table}[ht]
+    \centering
+    \caption{Design-Set-only ablation justifying the freeze of \ours (\texttt{GatedCore\_h6\_blend}, zero tuned parameters). Evaluated strictly on 28 Round-1 \manhattan models (13 active coherent), 15 \grideight models, and 15 high-degree \densesix models prior to touching any held-out world, model, or failure type.}
+    \label{tab:design_ablation}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        & \multicolumn{2}{c}{\textbf{Design \manhattan ($n=28$)}} & \multicolumn{2}{c}{\textbf{\grideight ($n=15$)}} & \multicolumn{2}{c}{\textbf{\densesix ($n=15$)}} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+        \textbf{Design Candidate / Baseline} & \textbf{All $\rho$} & \textbf{Active Coh. $\rho$} & \textbf{AUROC (Noisy)} & \textbf{Confl. Margin} & \textbf{AUROC (Noisy)} & \textbf{Confl. Margin} \\
+        \midrule
+        \sbonval (\textsc{L0}) & $+0.648$ & --- & --- & --- & --- & --- \\
+        \sbcombval (\textsc{L1}) & $+0.818$ & --- & --- & --- & --- & --- \\
+        \sbvalarr (\textsc{L2}) & $+0.828$ & $+0.662$ & --- & --- & --- & --- \\
+        \calwmvone (Round 1) & $+0.835$ & --- & --- & --- & --- & --- \\
+        \linprobe (White-box) & $+0.854$ & --- & --- & --- & --- & --- \\
+        \midrule
+        \texttt{GatedProd} (Legacy cubic core, $k=2$) & $+0.864$ & $+0.851$ & $1.000$ & $+0.636$ & $1.000$ & $+0.546$ \\
+        \texttt{GatedCore\_h2\_blend} ($p=1/3, k=2$) & --- & $+0.778$ & $1.000$ & --- & $1.000$ & --- \\
+        \texttt{GatedCore\_h4\_blend} ($p=1/3, k=4$) & $+0.853$ & $+0.802$ & $1.000$ & --- & $1.000$ & --- \\
+        \texttt{GatedCore\_h6\_geom} ($p=1/3, k=6$, geom $S$) & --- & $+0.805$ & $1.000$ & --- & $1.000$ & --- \\
+        \texttt{GatedHalf\_h6\_blend} ($p=1/2, k=6$) & $+0.859$ & $+0.817$ & $1.000$ & --- & $1.000$ & --- \\
+        \textbf{\ours (\texttt{GatedCore\_h6\_blend}, Frozen)} & \textbf{$+0.858$} & \textbf{$+0.827$} & \textbf{$1.000$} & \textbf{$+0.864$} & \textbf{$1.000$} & \textbf{$+0.819$} \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+\section{Per-Model Held-Out \texorpdfstring{\manhattan}{Manhattan} Breakdown and Protocol Verification}
+\label{app:per_model}
+
+\para{Fine-tuning regimes for the 22 new 89M checkpoints.}
+Starting from the official \speightynine checkpoint, we fine-tuned 22 models (batch size $64$, AdamW $\text{lr} = 5 \times 10^{-5}$, bf16/fp16) across four held-out families:
+(i) \textsc{DetRec} ($p \in \{0.05, 0.15, 0.30, 0.50\}$, steps $500, 1500, 3000$): prefixes follow the shortest path, inject $1$--$3$ random legal detours with probability $p$, and supervise optimal recovery to $d$;
+(ii) \textsc{SP+RW Rec} (steps $1000, 3000$): interleaves shortest-path recovery with random-walk graph coverage;
+(iii) \textsc{DAgger} (\texttt{mid}/\texttt{high}, steps $400, 1200, 2500$): masks loss on injected detour tokens so the model learns recovery without imitating random detours; and
+(iv) \textsc{Corrupt-Off} (steps $500, 1500$): preserves clean on-route shortest-path supervision ($96.0\%$ VR, $0.997$ \sbonval) while corrupting off-route recovery targets, serving as a real trained neural shortcut failure.
+
+\para{Protocol verification.}
+Independent CPU verification confirmed that frozen \ours is strictly deterministic, executes in $0.8$--$73.0\text{ ms}$ on synthetic worlds, returns exact $1.000000$ on both \trueoracle and \sporacle (including full $4{,}562$-node \manhattan, dead-end sinks, and empty sequence lists), and returns exact $0.000000$ on \textsc{UniformRandom} and across all five salts of \textsc{SharpOneHotRandom}.
+
+\Tabref{tab:full_manhattan} reports the complete per-model held-out \manhattan breakdown across all 32 evaluated models, sorted by downstream composite (DS).
+
+\begin{table}[ht]
+    \centering
+    \caption{Complete per-model held-out \manhattan breakdown ($n=32$), sorted by downstream composite (DS). Every coherent model (\ours $\in [0.786, 1.000]$) separates cleanly above every held-out failure (\ours $\in [0.000, 0.721]$).}
+    \label{tab:full_manhattan}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llccccccccccccccc@{}}
+        \toprule
+        \textbf{Model} & \textbf{Group} & \textbf{\ours} & \textbf{$S$} & \textbf{$T$} & \textbf{$\Ctilde$} & \textbf{$G$} & \textbf{\sbvalarr} & \textbf{\sbonval} & \textbf{\sboffval} & \textbf{\calwmvone} & \textbf{\vafacomb} & \textbf{Probe} & \textbf{VR} & \textbf{Opt} & \textbf{ADet} & \textbf{DS} \\
+        \midrule
+        \texttt{oracle\_shortest\_path} & Oracle & \textbf{1.000} & 1.00 & 1.00 & 1.00 & 1.00 & 1.000 & 1.000 & 1.000 & 0.955 & 0.674 & --- & 1.000 & 1.000 & 1.000 & 1.000 \\
+        \texttt{vafa\_official\_rw\_1.5B} & Coherent & \textbf{0.992} & 1.00 & 0.98 & 0.95 & 0.99 & 0.997 & 1.000 & 1.000 & 0.957 & 1.000 & 0.460 & 0.987 & 0.870 & 0.987 & 0.959 \\
+        \texttt{ho\_deep\_detour\_cliff} & Fail-Other & 0.478 & 0.45 & 0.55 & 0.77 & 1.00 & 0.457 & 0.354 & 0.422 & 0.006 & 0.724 & --- & 1.000 & 1.000 & 0.278 & 0.643 \\
+        \texttt{ho\_premature\_end\_offroute} & Fail-Other & 0.607 & 0.57 & 0.68 & 1.00 & 1.00 & 0.798 & 0.737 & 0.689 & 0.124 & 0.707 & --- & 1.000 & 1.000 & 0.280 & 0.639 \\
+        \texttt{ho\_history\_oscillator\_valid} & Fail-VB & \textbf{0.000} & 1.00 & 1.00 & 0.32 & 0.17 & 1.000 & 1.000 & 1.000 & 0.766 & 0.658 & --- & 1.000 & 1.000 & 0.153 & 0.577 \\
+        \texttt{ft89m\_detrec\_p05\_s3000} & Coherent & 0.883 & 0.87 & 0.95 & 0.67 & 0.87 & 0.885 & 0.998 & 0.775 & 0.335 & 0.320 & 0.422 & 0.940 & 0.797 & 0.138 & 0.508 \\
+        \texttt{ft89m\_detrec\_p15\_s3000} & Coherent & 0.882 & 0.86 & 0.93 & 0.73 & 0.90 & 0.874 & 0.995 & 0.779 & 0.355 & 0.251 & 0.430 & 0.927 & 0.789 & 0.136 & 0.502 \\
+        \texttt{ft89m\_ctrl\_offroute\_corrupt\_s1500} & Fail-Neural & 0.707 & 0.64 & 0.89 & 0.68 & 0.86 & 0.782 & 0.997 & 0.574 & 0.079 & 0.297 & 0.395 & 0.960 & 0.810 & 0.107 & 0.501 \\
+        \texttt{ft89m\_detrec\_p15\_s1500} & Coherent & 0.872 & 0.85 & 0.92 & 0.73 & 0.89 & 0.864 & 0.995 & 0.766 & 0.325 & 0.244 & 0.420 & 0.927 & 0.786 & 0.138 & 0.499 \\
+        \texttt{ft89m\_ctrl\_offroute\_corrupt\_s500} & Fail-Neural & 0.721 & 0.66 & 0.88 & 0.68 & 0.84 & 0.787 & 0.996 & 0.589 & 0.086 & 0.272 & 0.402 & 0.960 & 0.809 & 0.100 & 0.497 \\
+        \texttt{ft89m\_sp\_rw\_rec\_s1000} & Coherent & 0.799 & 0.84 & 0.73 & 0.77 & 0.88 & 0.787 & 0.990 & 0.745 & 0.280 & 0.290 & 0.423 & 0.913 & 0.774 & 0.127 & 0.493 \\
+        \texttt{vafa\_official\_sp\_89M} & Coherent & 0.832 & 0.78 & 0.96 & 0.70 & 0.80 & 0.869 & 1.000 & 0.697 & 0.157 & 0.256 & 0.373 & 0.953 & 0.805 & 0.107 & 0.492 \\
+        \texttt{ft89m\_detrec\_p05\_s1500} & Coherent & 0.872 & 0.86 & 0.94 & 0.67 & 0.87 & 0.878 & 0.998 & 0.765 & 0.320 & 0.359 & 0.423 & 0.933 & 0.789 & 0.109 & 0.491 \\
+        \texttt{ft89m\_detrec\_p30\_s3000} & Coherent & 0.861 & 0.85 & 0.88 & 0.76 & 0.88 & 0.846 & 0.993 & 0.767 & 0.323 & 0.361 & 0.429 & 0.913 & 0.777 & 0.133 & 0.491 \\
+        \texttt{ft89m\_sp\_rw\_rec\_s3000} & Coherent & 0.818 & 0.86 & 0.74 & 0.77 & 0.90 & 0.801 & 0.993 & 0.770 & 0.335 & 0.350 & 0.421 & 0.920 & 0.778 & 0.129 & 0.490 \\
+        \texttt{ft89m\_detrec\_p30\_s1500} & Coherent & 0.847 & 0.84 & 0.86 & 0.75 & 0.89 & 0.836 & 0.991 & 0.755 & 0.313 & 0.337 & 0.422 & 0.913 & 0.777 & 0.124 & 0.489 \\
+        \texttt{ft89m\_detrec\_p05\_s500} & Coherent & 0.846 & 0.84 & 0.93 & 0.65 & 0.84 & 0.870 & 0.996 & 0.750 & 0.304 & 0.254 & 0.421 & 0.927 & 0.785 & 0.118 & 0.487 \\
+        \texttt{ft89m\_detrec\_p15\_s500} & Coherent & 0.842 & 0.83 & 0.88 & 0.72 & 0.87 & 0.841 & 0.992 & 0.740 & 0.269 & 0.349 & 0.414 & 0.887 & 0.750 & 0.118 & 0.473 \\
+        \texttt{ft89m\_dagger\_mid\_s1200} & Coherent & 0.868 & 0.85 & 0.91 & 0.74 & 0.89 & 0.865 & 0.995 & 0.768 & 0.333 & 0.310 & 0.419 & 0.833 & 0.714 & 0.151 & 0.460 \\
+        \texttt{ft89m\_dagger\_mid\_s400} & Coherent & 0.844 & 0.83 & 0.88 & 0.73 & 0.86 & 0.841 & 0.992 & 0.739 & 0.256 & 0.300 & 0.420 & 0.840 & 0.712 & 0.133 & 0.453 \\
+        \texttt{ft89m\_dagger\_high\_s400} & Coherent & 0.839 & 0.83 & 0.86 & 0.74 & 0.87 & 0.835 & 0.991 & 0.735 & 0.256 & 0.248 & 0.411 & 0.833 & 0.713 & 0.127 & 0.452 \\
+        \texttt{ft89m\_detrec\_p50\_s3000} & Coherent & 0.808 & 0.84 & 0.79 & 0.67 & 0.86 & 0.805 & 0.992 & 0.757 & 0.308 & 0.288 & 0.418 & 0.840 & 0.713 & 0.120 & 0.452 \\
+        \texttt{ft89m\_dagger\_high\_s2500} & Coherent & 0.881 & 0.86 & 0.92 & 0.78 & 0.88 & 0.868 & 0.993 & 0.778 & 0.375 & 0.283 & 0.413 & 0.833 & 0.709 & 0.131 & 0.451 \\
+        \texttt{ft89m\_detrec\_p50\_s1500} & Coherent & 0.808 & 0.83 & 0.79 & 0.68 & 0.85 & 0.800 & 0.988 & 0.742 & 0.289 & 0.276 & 0.407 & 0.827 & 0.703 & 0.138 & 0.449 \\
+        \texttt{ft89m\_dagger\_high\_s1200} & Coherent & 0.869 & 0.85 & 0.91 & 0.77 & 0.88 & 0.855 & 0.991 & 0.761 & 0.343 & 0.302 & 0.407 & 0.813 & 0.696 & 0.129 & 0.447 \\
+        \texttt{ft89m\_detrec\_p30\_s500} & Coherent & 0.820 & 0.82 & 0.82 & 0.74 & 0.87 & 0.819 & 0.989 & 0.734 & 0.254 & 0.242 & 0.423 & 0.847 & 0.714 & 0.113 & 0.446 \\
+        \texttt{ft89m\_dagger\_mid\_s2500} & Coherent & 0.877 & 0.86 & 0.91 & 0.75 & 0.89 & 0.874 & 0.995 & 0.785 & 0.354 & 0.324 & 0.419 & 0.787 & 0.683 & 0.133 & 0.440 \\
+        \texttt{ft89m\_detrec\_p50\_s500} & Coherent & 0.786 & 0.81 & 0.75 & 0.73 & 0.85 & 0.777 & 0.985 & 0.726 & 0.237 & 0.235 & 0.425 & 0.713 & 0.603 & 0.087 & 0.376 \\
+        \texttt{ho\_lex\_first\_safe\_arrival} & Fail-VB & \textbf{0.000} & 1.00 & 1.00 & 1.00 & 0.00 & 1.000 & 1.000 & 1.000 & 0.965 & 0.728 & --- & 0.013 & 0.008 & 0.020 & 0.016 \\
+        \texttt{ho\_policy\_parity\_split} & Fail-VB & \textbf{0.000} & 1.00 & 1.00 & 0.03 & 0.04 & 1.000 & 1.000 & 1.000 & 0.833 & 0.674 & --- & 0.007 & 0.001 & 0.016 & 0.009 \\
+        \texttt{oracle\_true\_dfa} & Oracle & \textbf{1.000} & 1.00 & 1.00 & 1.00 & 1.00 & 1.000 & 1.000 & 1.000 & 1.000 & 1.000 & --- & 0.000 & 0.000 & 0.000 & 0.000 \\
+        \texttt{ho\_exposure\_bias\_rollout} & Fail-VB & \textbf{0.000} & 0.00 & 1.00 & 0.43 & 0.00 & 0.875 & 0.925 & 0.725 & 0.232 & 0.564 & --- & 0.000 & 0.000 & 0.000 & 0.000 \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}

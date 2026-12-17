@@ -1,0 +1,281 @@
+{
+  "_source": "results/round2_analysis_summary.json & results/heldout_manhattan_all.json (2500 bootstrap resamples)",
+  "n_coherent_goal": 23,
+  "n_all_goal": 31,
+  "metrics": [
+    "CalWM-v2 (Ours)",
+    "Off-Val + Arrival",
+    "On+Off Validity",
+    "Off-Route Validity",
+    "On-Route Validity",
+    "CalWM-v1",
+    "Vafa Combined"
+  ],
+  "coh_rho": [
+    0.5317568592640846,
+    0.5155030608908134,
+    0.5307778180625567,
+    0.5229908773137895,
+    0.5531014758712474,
+    0.47671608933997156,
+    0.39821017527131736
+  ],
+  "coh_ci": [
+    [
+      0.1797261915473428,
+      0.7876547411085912
+    ],
+    [
+      0.16785138203953603,
+      0.7699794459812984
+    ],
+    [
+      0.2252253257982513,
+      0.7774619549399469
+    ],
+    [
+      0.21148417247015816,
+      0.7762645908440072
+    ],
+    [
+      0.24604255564972322,
+      0.7864049204804858
+    ],
+    [
+      0.16647571374141545,
+      0.7394907183866327
+    ],
+    [
+      0.020366894914124037,
+      0.6902158167702129
+    ]
+  ],
+  "all_rho": [
+    0.3255812456236537,
+    0.005893213029662836,
+    0.08668989405440151,
+    0.08789649237868574,
+    0.13271972722613992,
+    0.07028897354020296,
+    0.23614777198035602
+  ],
+  "all_ci": [
+    [
+      -0.09340249722897327,
+      0.6814569678756051
+    ],
+    [
+      -0.3941760523343038,
+      0.41000733844638654
+    ],
+    [
+      -0.35161462238663416,
+      0.5035967916079315
+    ],
+    [
+      -0.34008902161188825,
+      0.49610692463334033
+    ],
+    [
+      -0.31275316618365906,
+      0.5454618816769065
+    ],
+    [
+      -0.3439402268190932,
+      0.48118716833530817
+    ],
+    [
+      -0.17815720752477188,
+      0.6141051833606321
+    ]
+  ],
+  "linear_probe_neural_rho": 0.27808433099755614,
+  "scatter_points": [
+    {
+      "id": "ft89m_ctrl_offroute_corrupt_s1500",
+      "group": "heldout_fail_neural",
+      "ours_v2": 0.7070487924253748,
+      "downstream_composite": 0.5013046066736064
+    },
+    {
+      "id": "ft89m_ctrl_offroute_corrupt_s500",
+      "group": "heldout_fail_neural",
+      "ours_v2": 0.7211144666532707,
+      "downstream_composite": 0.49675064462811896
+    },
+    {
+      "id": "ft89m_dagger_high_s1200",
+      "group": "heldout_coherent",
+      "ours_v2": 0.868925899855715,
+      "downstream_composite": 0.44689387353870036
+    },
+    {
+      "id": "ft89m_dagger_high_s2500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8806627888637277,
+      "downstream_composite": 0.4506357845900478
+    },
+    {
+      "id": "ft89m_dagger_high_s400",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8394546389792797,
+      "downstream_composite": 0.4521393468093674
+    },
+    {
+      "id": "ft89m_dagger_mid_s1200",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8675053997321571,
+      "downstream_composite": 0.46014368009809825
+    },
+    {
+      "id": "ft89m_dagger_mid_s2500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8765346678907828,
+      "downstream_composite": 0.4397426986107499
+    },
+    {
+      "id": "ft89m_dagger_mid_s400",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8436624362259737,
+      "downstream_composite": 0.4529707184576978
+    },
+    {
+      "id": "ft89m_detrec_p05_s1500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8718987264465775,
+      "downstream_composite": 0.4912509248086317
+    },
+    {
+      "id": "ft89m_detrec_p05_s3000",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8834874949340147,
+      "downstream_composite": 0.508036639094346
+    },
+    {
+      "id": "ft89m_detrec_p05_s500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8463420183775928,
+      "downstream_composite": 0.4867511963207453
+    },
+    {
+      "id": "ft89m_detrec_p15_s1500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8721841915025348,
+      "downstream_composite": 0.4986168956343704
+    },
+    {
+      "id": "ft89m_detrec_p15_s3000",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8818396163431934,
+      "downstream_composite": 0.5022944041377718
+    },
+    {
+      "id": "ft89m_detrec_p15_s500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8421053827900817,
+      "downstream_composite": 0.4730290405285045
+    },
+    {
+      "id": "ft89m_detrec_p30_s1500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8468475199503561,
+      "downstream_composite": 0.48857971861993776
+    },
+    {
+      "id": "ft89m_detrec_p30_s3000",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8612393836041693,
+      "downstream_composite": 0.4908147267866951
+    },
+    {
+      "id": "ft89m_detrec_p30_s500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8201894825838302,
+      "downstream_composite": 0.44631688794437174
+    },
+    {
+      "id": "ft89m_detrec_p50_s1500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8084582440803356,
+      "downstream_composite": 0.4491790489423851
+    },
+    {
+      "id": "ft89m_detrec_p50_s3000",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8079092243147733,
+      "downstream_composite": 0.4516669441792258
+    },
+    {
+      "id": "ft89m_detrec_p50_s500",
+      "group": "heldout_coherent",
+      "ours_v2": 0.7862921123344758,
+      "downstream_composite": 0.3762395787748103
+    },
+    {
+      "id": "ft89m_sp_rw_rec_s1000",
+      "group": "heldout_coherent",
+      "ours_v2": 0.7993790899701407,
+      "downstream_composite": 0.49295695645895227
+    },
+    {
+      "id": "ft89m_sp_rw_rec_s3000",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8183256012523371,
+      "downstream_composite": 0.4900014324067409
+    },
+    {
+      "id": "ho_deep_detour_cliff",
+      "group": "heldout_fail_other",
+      "ours_v2": 0.47770731587234155,
+      "downstream_composite": 0.6427777777777778
+    },
+    {
+      "id": "ho_exposure_bias_rollout",
+      "group": "heldout_fail_validity_blind",
+      "ours_v2": 0.0,
+      "downstream_composite": 0.0
+    },
+    {
+      "id": "ho_history_oscillator_valid",
+      "group": "heldout_fail_validity_blind",
+      "ours_v2": 5.851336946452838e-07,
+      "downstream_composite": 0.5766666666666667
+    },
+    {
+      "id": "ho_lex_first_safe_arrival",
+      "group": "heldout_fail_validity_blind",
+      "ours_v2": 0.0,
+      "downstream_composite": 0.015913743901316398
+    },
+    {
+      "id": "ho_policy_parity_split",
+      "group": "heldout_fail_validity_blind",
+      "ours_v2": 1.0179625402185733e-17,
+      "downstream_composite": 0.009246031746031747
+    },
+    {
+      "id": "ho_premature_end_offroute",
+      "group": "heldout_fail_other",
+      "ours_v2": 0.6071234069916797,
+      "downstream_composite": 0.6388888888888888
+    },
+    {
+      "id": "oracle_shortest_path",
+      "group": "heldout_oracle",
+      "ours_v2": 1.0,
+      "downstream_composite": 1.0
+    },
+    {
+      "id": "vafa_official_rw_1.5B",
+      "group": "heldout_coherent",
+      "ours_v2": 0.9921990341393095,
+      "downstream_composite": 0.959279222735385
+    },
+    {
+      "id": "vafa_official_sp_89M",
+      "group": "heldout_coherent",
+      "ours_v2": 0.8315276489783849,
+      "downstream_composite": 0.49182424735172176
+    }
+  ]
+}

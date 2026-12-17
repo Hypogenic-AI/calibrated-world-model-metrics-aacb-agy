@@ -1,0 +1,153 @@
+{
+  "_source": "results/round2_analysis_summary.json (pass threshold Delta >= +0.05)",
+  "test_labels": [
+    "T1: RW 1.5B vs SP 89M (Off-Route Gap)",
+    "T2: DetRec vs Corrupt-Off (Neural Shortcut)",
+    "T3: SP Oracle vs Dest-Blind (Termination)",
+    "T4: RW 1.5B vs Oscillator (Valid Loop)",
+    "T5: RW 1.5B vs Parity-Split (Non-Markov)",
+    "T6: RW 1.5B vs Lex-First (Conflation)",
+    "T7: RW 1.5B vs Exp-Bias (Horizon-2)",
+    "T8: SP Oracle vs Untrained (Entropy Trap)"
+  ],
+  "metrics": [
+    "CalWM-v2\n(Ours)",
+    "Off-Val\n+Arr",
+    "On+Off\nVal",
+    "On-Val",
+    "CalWM\nv1",
+    "Vafa\nComb"
+  ],
+  "margins": [
+    [
+      0.1606713851609246,
+      0.12809187464303284,
+      0.16511857459961232,
+      0.0001617261361088751,
+      0.7998865806273385,
+      0.7442948818013517
+    ],
+    [
+      0.1764387025086399,
+      0.102789971102206,
+      0.12259370650517276,
+      0.0004384751288739608,
+      0.25534628441450213,
+      0.023509808742886718
+    ],
+    [
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.989624603410436,
+      -0.4900864219755334
+    ],
+    [
+      0.9921984490056149,
+      -0.0031149602849157576,
+      -5.852273578876854e-05,
+      -5.111421273151784e-05,
+      0.1906315649385164,
+      0.34152497483976907
+    ],
+    [
+      0.9921990341393095,
+      -0.0031149602849157576,
+      -5.852273578876854e-05,
+      -5.111421273151784e-05,
+      0.1240115285348502,
+      0.3255647609095885
+    ],
+    [
+      0.9921990341393095,
+      -0.0031149602849157576,
+      -5.852273578876854e-05,
+      -5.111421273151784e-05,
+      -0.007675580766901002,
+      0.27244920956888496
+    ],
+    [
+      0.9921990341393095,
+      0.12157902430193324,
+      0.18102450955625127,
+      0.07494888578726844,
+      0.7253606972473345,
+      0.43621212121212116
+    ],
+    [
+      1.0,
+      1.0,
+      0.5586110346304523,
+      0.5381944444444448,
+      0.989624603410436,
+      -0.1570617306175086
+    ]
+  ],
+  "passed": [
+    [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      false,
+      true,
+      false
+    ],
+    [
+      true,
+      true,
+      false,
+      false,
+      true,
+      false
+    ],
+    [
+      true,
+      false,
+      false,
+      false,
+      true,
+      true
+    ],
+    [
+      true,
+      false,
+      false,
+      false,
+      true,
+      true
+    ],
+    [
+      true,
+      false,
+      false,
+      false,
+      false,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    [
+      true,
+      true,
+      true,
+      true,
+      true,
+      false
+    ]
+  ]
+}
