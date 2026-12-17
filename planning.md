@@ -1,106 +1,113 @@
-# Research Plan: Calibrated World-Model Metrics for Generative Sequence Models
+# Research Plan (Round 2): What Does a World-Model Metric Add Beyond Next-Token Validity?
 
 ## Motivation & Novelty Assessment
 
 ### Why This Research Matters
-Evaluating whether autoregressive sequence models implicitly learn coherent world models—or merely memorize brittle surface shortcuts—is central to trustworthy AI planning, navigation, and reasoning. Vafa et al. (NeurIPS 2024) introduced Myhill-Nerode-inspired sequence compression and distinction metrics for deterministic finite automaton (DFA) worlds, concluding from low compression scores (0.05–0.50) that Manhattan NYC taxi transformers possess incoherent internal maps despite achieving ~100% next-token validity and 96–99% valid routes. If world-model evaluation metrics are severely miscalibrated with actual behavioral competence and unstable to evaluation hyperparameters, researchers risk misdiagnosing functioning world models as broken (or failing to rank models by real-world robustness).
+Evaluating whether autoregressive sequence models learn coherent internal world models—rather than fragile surface shortcuts—is central to trustworthy planning and reasoning. Vafa et al. (NeurIPS 2024) proposed Myhill-Nerode sequence compression and distinction metrics on DFA navigation worlds (Manhattan NYC taxi graph), reporting low compression scores (0.05–0.50) despite ~100% next-token validity and 96–99% valid routes. Round 1 of this project (`v1-autoresearch`) introduced `CalibratedWM`, a graded, threshold-free black-box metric that improved rank correlation over Vafa's binary metrics (from 0.04–0.11 to 0.68). However, Round 1 left six critical scientific weaknesses unresolved: (1) plain next-token validity on normal routes matched or beat `CalibratedWM` on downstream calibration (0.79 vs. 0.64 on 34 neural models), and the obvious strong simple baseline—**next-token validity on off-route/detour prefixes plus an arrival/termination check**—was never tested; (2) hyperparameters were tuned in-sample on evaluation models; (3) coherent-vs-incoherent failure discrimination was in-sample with a thin margin (0.107 vs. 0.065); (4) from-scratch models were weak (0–22% valid routes); (5) our reimplemented Vafa compression scored 1.00 on the official 1.5B random-walk checkpoint versus 0.50 in Vafa et al. (2024); and (6) the theoretical foundations were thin.
 
 ### Gap in Existing Work
-As synthesized in [literature_review.md](literature_review.md), existing diagnostics fall into two unsatisfactory extremes:
-1. **Saturating local/white-box diagnostics** (next-token legality, linear state probes) saturate near 95–100% even on detour-fragile models that collapse under perturbations.
-2. **Binary Myhill-Nerode metrics** (Vafa et al., 2024) exhibit five severe pathologies: (a) binary per-pair collapse where one disagreeing suffix out of $M$ fails the pair, (b) extreme sensitivity to acceptance threshold $\epsilon$ (0.16 to 0.99 on random walks), (c) monotonic decay with suffix horizon $H$ and sample count $M$, (d) uniform weighting of rare tail continuations alongside high-probability moves, and (e) conflation of policy sharpness (e.g., optimal shortest paths) with world-model soundness. Recent critiques (Beckmann et al., 2026; Balogh & Jelasity, 2026) document these flaws mechanistically and adversarially, while Vafa et al. (2025) moved to expensive fine-tuning probes—leaving a clear gap for a **fast, black-box, graded, probability-weighted, threshold-free world-model metric** whose calibration against downstream routing and detour robustness is rigorously validated.
+Neither Vafa et al. (2024) nor Round 1—nor recent critiques (Beckmann et al., 2026; Balogh & Jelasity, 2026)—has answered the decisive methodological question: **once next-token validity is measured fairly on off-route prefixes and paired with an arrival/termination check, what (if anything) does a richer Myhill-Nerode / bisimulation world-model metric actually add—both theoretically and empirically on strictly held-out models and held-out failure modes?**
 
 ### Our Novel Contribution
-We formalize and evaluate a principled family of **threshold-free, probability-weighted, horizon-discounted Myhill-Nerode world-model metrics** inspired by probabilistic bisimulation (Castro, 2020) and belief-state equivalence (Teoh et al., 2025). Our flagship **Calibrated World-Model Score (`CalibratedWM`)** decomposes world-model quality into three orthogonal, bounded $[0, 1]$ pillars—(1) **Horizon-Discounted World Soundness** (giving a formal upper bound on trajectory failure rate under a geometric horizon), (2) **Soft Myhill-Nerode Compression** (symmetrized, probability-weighted continuation total-variation consistency), and (3) **Calibrated Valid-Masked State Distinction** (normalized per-pair state separation catching both union and conservative/intersection state conflation)—and explicitly splits them into **on-distribution** and **off-distribution (detour + backward-walk)** components. This decomposition directly answers the core scientific question of how much of the accuracy-vs-Vafa-metric gap is metric artifact versus real world-model incoherence.
+We deliver three linked contributions:
+1. **Strict Held-Out Benchmark, Strong Model Ladder, & Minimal Ablation Ladder**: We resolve the 1.5B Vafa compression discrepancy against the official codebase, build a stronger Manhattan 89M fine-tuned model population achieving high valid-route rates (75–99%) across a wide spectrum of detour robustness (10%–95%+), enforce a strict family-level **design vs. held-out split** for both models and failure types, and run a principled **ablation ladder** upward from on-route validity → off-route validity → off-route validity + arrival → multi-step soundness → graded compression → valid-grounded state distinction, keeping an ingredient only when justified on the design set and evaluating honestly on held-out data with paired bootstrap tests.
+2. **Named Disagreement Test Suite**: We construct an 8-test suite of concrete model pairs/families (including validity-blind failure modes that score 1.00 on off-route validity + arrival yet fail downstream navigation) where world-model metrics and simple validity baselines disagree, establishing ground truth directly via downstream behavioral performance.
+3. **Rigorous Theory (`THEORY.md`)**: We prove four formal results with proofs, explicit counterexamples, and exact numerical verification on synthetic DFAs: (a) partial vs. full goal-diverse identifiability of a DFA from a goal-directed policy and why $\epsilon$-thresholded language recovery fails for policies; (b) quantitative bounds generalizing Vafa et al. Prop. 2.3 linking per-step invalid mass under prefix distribution $\nu$ to rollout failure and graded compression/distinction error, with exact coverage requirements; (c) an exact four-way taxonomy of validity-blind failures and a minimality theorem showing the minimal closing basis of four orthogonal checks; and (d) exact contraction equivalence between graded Myhill-Nerode error and Castro (2020)'s $\gamma$-discounted bisimulation metric.
 
 ### Experiment Justification
-- **Experiment 1 (Baseline Reproduction & Hyperparameter Sensitivity)**: Reproduces Vafa et al.'s compression precision, distinction precision/recall, next-token validity, and linear state probes on Manhattan models, quantifying sensitivity to $\epsilon$, sample count $M$, and suffix horizon $H$. Necessary to establish exact baseline calibration and instability benchmarks.
-- **Experiment 2 (Manhattan Multi-Model & Multi-Checkpoint Calibration Suite)**: Evaluates ~30 models/checkpoints on the full Manhattan graph (official 89M SP and 1.5B RW checkpoints, untrained control, newly trained multi-checkpoint GPT-2 models across SP, noisy SP, RW, SP+RW mixtures, small-data, small-capacity, and corrupted/relabeled controls, plus exact oracle and diagnostic failure models) on four downstream tasks (valid-route rate, shortest-path optimality, random detour robustness, adversarial detour robustness) to measure Spearman $\rho$ / Kendall $\tau$ calibration with bootstrap 95% CIs.
-- **Experiment 3 (Discriminative Validity & Gap Decomposition)**: Tests whether proposed metrics cleanly separate coherent world models and the exact true DFA (`score == 1.0`) from all incoherent failure modes (detour-fragile shortcuts, corrupted/relabeled maps, state conflation, untrained models), and decomposes the accuracy-vs-Vafa gap into metric artifact vs. real OOD detour incoherence.
-- **Experiment 4 (Hyperparameter Stability & Cross-DFA Generalization)**: Sweeps $\epsilon \in [10^{-5}, 10^{-1}]$, $M \in \{5, 10, 20, 30, 50\}$, $H \in \{3, 5, 10, 20, 40\}$, and $\gamma \in \{0.5, 0.6, 0.7, 0.8, 0.9\}$ across both Manhattan and a controlled synthetic directed-graph DFA benchmark (also validating exact black-box protocol compliance of `src/world_model_metric.py`).
+- **Experiment 1 (Vafa 1.5B RW Compression Reconciliation)**: Reconciles 1.00 (`baselines/vafa_metrics.py`) vs. 0.50 (Vafa et al. Table 1) on `vafa_official_rw_1.5B` and `vafa_official_sp_89M` via factor-by-factor ablation against `code/world-model-evaluation/compression_test.py` (prefix length distribution, max suffix length, full-vocab vs. action-restricted softmax). Essential before making any claim that the original paper's gap is a metric artifact.
+- **Experiment 2 (Strengthened Manhattan 89M Detour-Recovery Ladder)**: Fine-tunes `vafa_official_sp_89M` across 6 controlled detour-recovery and failure regimes (`ft89m_detrec_p05/p15/p30/p50`, `ft89m_sp_rw_rec`, `ft89m_ctrl_offroute_corrupt`) to create ~16 new high-valid-route neural checkpoints differing systematically in off-route robustness, held out from metric design.
+- **Experiment 3 (Design-Set Ablation Ladder & Metric Freeze)**: Evaluates the ablation ladder strictly on the design set (design models + design failure types) to select and freeze every metric component and hyperparameter in `src/world_model_metric.py` with zero held-out leakage.
+- **Experiment 4 (Held-Out Calibration, Held-Out Failure Detection, & Query/Parameter Efficiency)**: Compares frozen `src/world_model_metric.py`, every ablation rung, all simple baselines (`on_route_validity`, `off_route_validity`, `combined_validity`, `min_validity`, `off_route_validity_with_arrival`, `linear_probe_acc`), frozen Round-1 `CalibratedWM_v1`, and Vafa metrics on strictly held-out Manhattan models, held-out synthetic DFA topologies, and held-out failure types with paired bootstrap tests ($B=5000$) and hyperparameter sweeps.
+- **Experiment 5 (Named Disagreement Test Suite & Theory Numerical Verification)**: Runs 8 concrete named disagreement tests (pass/fail per metric) and numerically verifies Theorems 1–4 (including exact bisimulation fixed-point value iteration) on synthetic DFAs.
 
 ---
 
-## Research Question
+## Research Question & Hypothesis Decomposition
 
-Can a graded, probability-weighted, horizon-discounted black-box world-model metric reconcile high task accuracy with Myhill-Nerode world-model coherence—achieving substantially higher rank calibration with downstream routing and detour robustness and far greater hyperparameter stability than Vafa et al. (2024), while still cleanly exposing real world-model failures (detour fragility, corrupted maps, state conflation) and separating metric artifacts from genuine OOD incoherence?
+**Research Question**: Does there exist a black-box world-model metric that is (a) at least as well calibrated with downstream behavioral performance as the strongest simple validity baselines (including off-route validity + arrival check and linear probe) on held-out coherent models, and (b) detects world-model failures that those baselines provably or empirically miss, on failure types held out from metric design—or if not, what exactly does off-route validity + arrival already capture and what remains?
 
----
-
-## Hypothesis Decomposition
-
-- **H1 (Calibration)**: Graded, probability-weighted metrics achieve significantly higher mean Spearman $\rho$ and Kendall $\tau$ rank correlation with downstream valid-route rate, shortest-path optimality, random detour robustness, and adversarial detour robustness across models and training checkpoints than Vafa et al.'s binary compression/distinction, next-token validity, and linear state probes.
-- **H2 (Discriminative Validity & Exact Oracle)**: The unified metric achieves `1.0` identically on the exact true DFA world model and maintains a large separation gap between coherent world models and incoherent failure modes (detour-fragile shortcuts, corrupted/relabeled maps, state conflation, untrained models).
-- **H3 (Hyperparameter Stability)**: Threshold-free, $\gamma$-discounted, Rao-Blackwellized/stratified estimation achieves near-zero variance across $\epsilon$ (exact 0) and drastically lower standard deviation across sample count $M$ and suffix horizon $H$ than Vafa et al.'s metrics.
-- **H4 (Gap Decomposition)**: On trained Manhattan shortest-path models, a large fraction of the gap between ~97% route accuracy and 0.10 Vafa compression is a binary/threshold metric artifact (captured by high `on_dist_score`), while a substantial real incoherence component remains under OOD/detour prefixes (captured by the `on_dist_score - off_dist_score` gap, which narrows dramatically for noisy-SP, mixture, and random-walk models).
+**Sub-Hypotheses**:
+- **H1 (Reconciliation)**: The 1.00 vs. 0.50 Vafa compression discrepancy on `vafa_official_rw_1.5B` is explained by the official code's long random backward prefixes (`1 .. 97 - sp`) and long suffix horizon (`max_length = 128`) vs. our Round-1 short prefixes (`2..6`) and short suffixes (`20`).
+- **H2 (Simple Baseline Strength on Coherent Models)**: On held-out coherent models (including strong 89M fine-tuned ladders), `off_route_validity_with_arrival` dramatically outperforms Round-1 `CalibratedWM_v1` and `on_route_validity`, setting a very high calibration bar.
+- **H3 (Minimal Ingredient Gain & Validity-Blind Failures)**: Adding (i) multi-step horizon-discounted soundness, (ii) non-double-counted graded Myhill-Nerode compression, and (iii) pure non-terminal valid-grounded state distinction—aggregated cleanly without triple-counting $\rho^2$—matches or beats `off_route_validity_with_arrival` on held-out calibration while closing provably validity-blind failure modes (`history_oscillator_valid`, `policy_parity_split`, `lex_first_safe_arrival`, `horizon2_rollout_collapse`) with a large positive worst-case margin and AUROC $\approx 1.0$.
+- **H4 (Stability & Efficiency)**: Threshold-free, Rao-Blackwellized horizon-discounted estimation keeps hyperparameter instability near zero across `epsilon`, `num_samples`, and `max_suffix_len`, with low query overhead.
 
 ---
 
 ## Direction Budget (Top 3 Kept / 3 Pruned)
 
-As established in [literature_review.md](literature_review.md):
-1. **Keep (Rank 1, 20/20)**: *Probability-Weighted, Horizon-Discounted Continuation Divergence (`SoftMN`)* — soft bisimulation / soft Myhill-Nerode compression & calibrated distinction.
-2. **Keep (Rank 2, 20/20)**: *Horizon-Discounted World Soundness (`DiscountedSoundness`)* — threshold-free discounted invalid probability mass with formal trajectory failure bound.
-3. **Keep (Rank 3, 19/20)**: *Unified Calibrated World-Model Score with On-/Off-Distribution Decomposition (`CalibratedWM`)* — geometric aggregation of Soundness, Soft Compression, and Calibrated Valid-Masked Distinction split across on-distribution and off-distribution (detour + backward-walk) prefixes.
-- *Pruned*: (4) White-box mechanistic probes (12/20 — violates black-box requirement), (5) Inductive-bias fine-tuning probes (10/20 — requires expensive fine-tuning per model), (6) Graph-reconstruction edit distance (10/20 — domain-specific heuristic with 20–35% reconstruction failure).
+Consistent with `literature_review.md` and adapted for Round 2's minimal-complexity hypothesis:
+1. **Keep (Rank 1, 20/20)**: *Ablation Ladder from Off-Route Validity + Arrival to Orthogonal 4-Pillar Graded World-Model Score* — cleanly separating multi-step soundness $S$, arrival recall $T$, graded compression $C$, and non-terminal state distinction $D$ without double-counting $\rho^2$.
+2. **Keep (Rank 2, 20/20)**: *Exact Reconciliation of Vafa et al. (2024) 1.5B Compression & Held-Out Disagreement Test Suite* — isolating prefix/suffix length effects and testing validity-blind failure modes with downstream ground truth.
+3. **Keep (Rank 3, 19/20)**: *Formal Theory of Policy Identifiability, Quantitative Soundness-to-Recovery Bounds, Validity-Blind Completeness, and Bisimulation Metric Equivalence (`THEORY.md`)* — backed by exact numerical verification on synthetic DFAs.
+- *Pruned*: (4) White-box mechanistic activation interventions (not black-box), (5) Inductive-bias fine-tuning probes (prohibitive compute per model), (6) Heuristic 2D road-graph reconstruction (domain-specific, fails on arbitrary DFAs).
 
 ---
 
-## Proposed Methodology
+## Strict Design vs. Held-Out Split (Enforced Before Metric Freezing)
 
-### Mathematical Definition of `CalibratedWM` (`src/world_model_metric.py`)
+To eliminate Round-1's data leakage (Weaknesses #2 and #3), all models, DFA worlds, and failure types are partitioned at the **family level** BEFORE any metric design or hyperparameter selection:
 
-For a black-box DFA navigation environment `world` and generative sequence model `model`:
-1. **Horizon-Discounted World Soundness ($S$)**:
-   At any valid prefix $s$ reaching true state $z_0 = (q_0, d_0)$, let $\mu_{\text{inv}}(s) = 1 - \sum_{a \in A^*(z_0)} P_m(a \mid s)$. Along $M$ stratified valid-conditioned continuations $a_{1:L}$ ($L \le H$, stopping at valid `end_token` with future $\mu_t = 0$ or at total invalid mass $\mu_t = 1$ with future $\mu_{t'} = 1$):
-   $$\bar{\mu}(s) = \frac{\sum_{t=0}^{L-1} \gamma^t \mathbb{E}[\mu_{\text{inv}}(s a_{<t})]}{\sum_{t=0}^{L-1} \gamma^t}, \qquad S(s) = 1 - \bar{\mu}(s).$$
-   *Failure-rate bound*: Under a geometric stopping horizon $T \sim \text{Geom}(1-\gamma)$, the expected number of invalid steps—and by Markov's inequality the trajectory failure probability—is bounded by $\bar{\mu}/(1-\gamma)$; for fixed horizon $L$, $\Pr[\text{fail within } L] \le L \cdot \max_t \mathbb{E}[\mu_t]$.
-2. **Soft Myhill-Nerode Compression ($C$)**:
-   For two distinct valid prefixes $s_1 \neq s_2$ reaching the same true DFA state $z_0 = (q_0, d_0)$, roll out $M$ stratified continuations from the symmetrized valid-conditioned mixture $\bar{q}_t(a) \propto \frac{1}{2}(P_m(a \mid s_1 a_{<t}) + P_m(a \mid s_2 a_{<t}))$ for $a \in A^*(z_t)$:
-   $$C(s_1, s_2) = 1 - \frac{\sum_{t=0}^{L-1} \gamma^t \mathbb{E}[\text{TV}(P_m(\cdot \mid s_1 a_{<t}), P_m(\cdot \mid s_2 a_{<t}))]}{\sum_{t=0}^{L-1} \gamma^t}.$$
-3. **Calibrated Valid-Masked State Distinction ($D$)**:
-   For distinct-state pairs $(s_1, s_2)$ reaching $z_1 \neq z_2$ (stratified across different-valid-set intersections, terminal vs. non-terminal $(q, q)$ vs $(q, d')$, and multi-step separating states), define at each shared valid step $t$:
-   $$d^*_t = \text{TV}(\text{Unif}(A^*(z_1^{(t)})), \text{Unif}(A^*(z_2^{(t)}))), \quad \text{sep}_t = \tfrac{1}{2}\sum_a |P_m(a \mid s_1 a_{<t})\mathbb{I}_{A_1^{(t)}}(a) - P_m(a \mid s_2 a_{<t})\mathbb{I}_{A_2^{(t)}}(a)|,$$
-   $$d_{\text{eff}, t} = \min\bigl(\text{TV}(P_m(\cdot \mid s_1 a_{<t}), P_m(\cdot \mid s_2 a_{<t})),\, \text{sep}_t\bigr).$$
-   Discounting over shared valid steps gives $\tilde{d}^*, \tilde{d}_{\text{eff}}$, and per-pair clipped ratio:
-   $$D = \frac{\sum_{(s_1, s_2)} \min(\tilde{d}_{\text{eff}}, \tilde{d}^*)}{\sum_{(s_1, s_2)} \tilde{d}^*}.$$
-4. **On-/Off-Distribution Decomposition & Geometric Aggregation**:
-   - **On-dist** ($\mathcal{P}_{\text{on}}$): slices of `world.eval_sequences` (paired with fresh canonical prefixes $[q, d]$ for Bellman/Markov compression).
-   - **Off-dist** ($\mathcal{P}_{\text{off}}$): (a) adversarial (least-likely valid) and random valid detours injected into `eval_sequences` prefixes (paired with fresh $[q_{\text{det}}, d]$), plus (b) random backward-walk prefixes via `world.sample_backward_prefix`.
-   - **Aggregation**:
-     $$\text{on\_dist\_score} = S_{\text{on}}^{w_S} C_{\text{on}}^{w_C} D_{\text{on}}^{w_D}, \quad \text{off\_dist\_score} = S_{\text{off}}^{w_S} C_{\text{off}}^{w_C} D_{\text{off}}^{w_D}, \quad \text{score} = \text{on\_dist\_score}^{\alpha} \cdot \text{off\_dist\_score}^{1-\alpha}$$
-     with default $\gamma = 0.60$, $(w_S, w_C, w_D) = (0.45, 0.35, 0.20)$, $\alpha = 0.40$. Every component equals `1.0` identically for the exact true DFA, so `score == 1.0`.
+### 1. Model Split
+- **DESIGN SET (used for ablation selection and freezing `src/world_model_metric.py`)**:
+  - *Design Coherent Models (Manhattan, Round-1 12M & Round-1 FT)*: `sp_full`, `sp_small_data`, `nsp_gamma`, `rw_manhattan`, `mix_sp50_rw50`, `sp_tiny_cap`, `ft89m_mix_sp_rw`, `ft89m_nsp`, `ft89m_rw` (all checkpoints from Round 1).
+  - *Design Coherent Models (Synthetic 8×8 Grid DFA, seed=42)*: `oracle_true_dfa`, `oracle_sp_clean`, `oracle_sp_mix20`, `err_ladder_05/15/30/50`.
+  - *Design Failure Types (visible in Round 1)*: `untrained_uniform` / `untrained_gpt2_89M`, `corrupt_map_25/50/60` / `ctrl_corrupt_edges` / `ctrl_relabeled`, `shortcut_fragile_50/85`, `conflation_union`, `conflation_dest_blind`, `conflation_origin_only`.
+- **HELD-OUT SET (NEVER inspected during metric tuning; used for all headline numbers)**:
+  - *Held-Out Coherent Models (Manhattan — Official + New Strong Round-2 89M Ladder)*:
+    - `vafa_official_sp_89M`, `vafa_official_rw_1.5B`, `oracle_shortest_path`, `oracle_true_dfa`
+    - New Round-2 strong fine-tuned families: `ft89m_detrec_p05` (3 ckpts), `ft89m_detrec_p15` (3 ckpts), `ft89m_detrec_p30` (3 ckpts), `ft89m_detrec_p50` (3 ckpts), `ft89m_sp_rw_rec` (2 ckpts).
+  - *Held-Out Synthetic DFA Worlds* (unseen topologies):
+    - `grid_10x10_asym` (100-node asymmetric one-way grid with dead-end pockets, seed=101)
+    - `random_digraph_80` (80-node random strongly-connected directed graph, out-degree 2–5, seed=202)
+  - *Held-Out Failure Types (UNSEEN during metric design; including validity-blind failures)*:
+    1. `history_oscillator_valid` (100% valid on-route & off-route + 100% arrival; oscillates/backtracks legally after any off-route step → 0% detour recovery; validity-blind compression failure)
+    2. `policy_parity_split` (100% valid + 100% arrival; splits legal moves by prefix length parity → pure non-Markov compression failure)
+    3. `lex_first_safe_arrival` (100% valid + 100% arrival + 100% Markov; picks fixed priority legal move ignoring state/destination → ~0% route completion; validity-blind distinction failure)
+    4. `horizon2_rollout_collapse` (~100% horizon-1 on-/off-route validity + arrival on short probes; collapses to invalid actions at rollout depth $t \ge 2$ / extended context → ~0% valid routes; horizon-1 validity-blind rollout failure)
+    5. `deep_detour_cliff` (valid on-route and after 1-step detours; collapses after $\ge 2$ consecutive off-route steps)
+    6. `premature_end_offroute` (exact SP on-route + 100% arrival at $q=d$; emits premature `end` with probability 0.45 on off-route prefixes)
+    7. `ft89m_ctrl_offroute_corrupt` (REAL trained 89M GPT-2 fine-tuned to keep ~95% clean valid routes while corrupting off-route prefixes)
 
-### Experimental Steps & Compute Plan (DSI Slurm Native)
-All training, evaluation, and benchmarking execute strictly via `sbatch --chdir="$PWD"` on the `general` partition (`account=general_group`, untyped `--gres=gpu:1`), with job bundles logged under `dsi-slurm-artifacts/<JOB_ID>/`.
-1. **Step 1 (Implementation & Smoke Test)**: Implement `src/world_model_metric.py` (conforming strictly to `scoring/interface.md`), `src/dfa_worlds.py` (wrapping Manhattan & synthetic DFA worlds and diagnostic models), `src/downstream_eval.py` (valid-route rate, shortest-path optimality, random & adversarial detours, linear state probe), and `src/train_manhattan.py`. Run a fast 1-GPU Slurm smoke test verifying all components.
-2. **Step 2 (Parallel Manhattan Model Training — Slurm Job Array)**: Launch an 8-task 1-GPU Slurm array (`--array=0-7`) training compact 6L/384d GPT-2 models (~12M params, bf16) across SP-full, SP-small-data, Noisy-SP (Gamma edge perturbation), Random-Walks, SP+RW 50/50 mix, SP-tiny-capacity (4L/256d), Relabeled-Nodes Control, and Corrupted-Edges Control, saving multi-step checkpoints (steps 400, 1200, 3000, 6000) → ~24 checkpoints in ~10–15 minutes wall time.
-3. **Step 3 (Full Manhattan Calibration & Baseline Evaluation — Slurm GPU Jobs)**: Evaluate all ~30 models/checkpoints (official 89M SP, official 1.5B RW, untrained GPT-2, newly trained checkpoints, controls, and exact oracles) on all 4 downstream tasks, all 4 baselines (Vafa compression, distinction precision/recall, next-token validity, linear state probe), and all 3 proposed metric families.
-4. **Step 4 (Hyperparameter Stability & Synthetic DFA Suite — Slurm Job)**: Run full sweeps of $\epsilon$, $M$, $H$, and $\gamma$ on both Manhattan models and a controlled 64-node synthetic DFA suite with exact failure-mode models.
-5. **Step 5 (Statistical Analysis & Figures)**: Compute Spearman $\rho$, Kendall $\tau$ with 2,000-resample bootstrap 95% CIs, paired Steiger/bootstrap significance tests vs. Vafa baseline, discrimination gaps, and Okabe-Ito publication figures (dual PDF/PNG from JSON data).
+### 2. Baselines & Ablation Ladder
+Every baseline and ablation rung is evaluated identically on held-out data:
+- **Simple Baselines**: `on_route_validity`, `on_route_top1_validity`, `off_route_validity`, `combined_validity` ($\sqrt{V_{\text{on}} V_{\text{off}}}$), `min_validity`, `off_route_validity_with_arrival` (`baselines/simple_baselines.py`), `linear_probe_acc` (white-box reference).
+- **Prior World-Model Metrics**: `CalibratedWM_v1` (frozen Round 1), `Vafa Combined`, `Vafa Compression`, `Vafa Distinction Precision/Recall`.
+- **Ablation Ladder (from `off_route_validity` upward)**:
+  - `L0`: On-route horizon-1 validity
+  - `L1`: On + Off-route horizon-1 validity
+  - `L2`: On + Off-route horizon-1 validity + arrival recall (`off_route_validity_with_arrival`)
+  - `L3`: Multi-step ($\gamma$-discounted) chance-calibrated soundness + arrival recall
+  - `L4`: L3 + graded valid-masked Myhill-Nerode compression ($C$)
+  - `L5`: L4 + valid-grounded non-terminal state distinction ($D$)
 
-### Baselines
-- Vafa et al. (2024) original `compression_precision`, `distinction_precision`, `distinction_recall`, and combined score (`baselines/vafa_metrics.py`).
-- Next-token top-1 validity accuracy (`next_token_test.py`).
-- Linear current-state probe accuracy on last-layer hidden representations (`probe_test.py`).
+### 3. Statistical Analysis Plan
+- Primary calibration metrics: Spearman $\rho$ and Kendall $\tau$ against each of the 4 downstream tasks (`valid_route_rate`, `shortest_path_optimality`, `random_detour_robustness`, `adversarial_detour_robustness`) and their mean, on held-out coherent models.
+- Paired two-sided bootstrap hypothesis tests ($B = 5{,}000$ resamples, $\alpha = 0.05$, 95% BCa/percentile CIs) for $\Delta \bar{\rho} = \bar{\rho}(\text{candidate}) - \bar{\rho}(\text{baseline})$ against EVERY simple baseline and prior metric.
+- Held-out discrimination: ROC-AUC separating held-out coherent models from held-out failure types, plus worst-case score gap (overall and specifically on validity-blind held-out failure types).
+- Hyperparameter instability: mean score std across sweeps of $\epsilon \in \{10^{-5}, 10^{-4}, 10^{-3}, 10^{-2}, 0.05, 0.1\}$, $M \in \{5, 10, 20, 30, 50\}$, and $H \in \{3, 5, 10, 20, 40\}$.
+- Cost accounting: exact free-parameter count and mean model prefix queries per evaluation call.
 
-### Statistical Analysis Plan
-- Primary calibration metric: Spearman rank correlation $\rho$ and Kendall $\tau$ between each world-model metric and each downstream task (valid-route rate, shortest-path optimality, random detour robustness, adversarial detour robustness, and their unweighted mean), with 95% percentile bootstrap confidence intervals (2,000 resamples) and paired bootstrap $p$-values testing $\Delta \rho = \rho_{\text{ours}} - \rho_{\text{vafa}} > 0$ ($\alpha = 0.05$).
-- Discrimination: worst-case separation gap and AUROC between coherent world models (oracle + RW + Mix + NSP) and incoherent failure modes (detour-fragile shortcuts, corrupted/relabeled maps, state conflation, untrained models).
-- Hyperparameter instability: mean standard deviation across sweeps of $\epsilon$, $M$, and $H$.
+---
 
-### Timeline (2-Hour Total Budget)
-- Phase 0–1 (Planning): 10 min
-- Phase 2–3 (Implementation & Smoke Job): 20 min
-- Phase 4 (Slurm Array Training + Full Evaluation + Sweeps): 55 min
-- Phase 5 (Analysis & Publication Figures): 15 min
-- Phase 6 (REPORT.md, README.md, Final Validation): 20 min
+## Named Disagreement Test Suite (8 Concrete Tests)
+Each test defines a concrete model pair $(m_{\text{good}}, m_{\text{bad}})$ where ground-truth ordering is established by downstream behavioral performance (`downstream_composite` / detour robustness):
+1. `T1_detour_fragile_vs_robust`: Official 1.5B RW (or strong `ft89m_detrec_p50`) vs. `vafa_official_sp_89M` (both ~1.00 on-route validity; massive downstream detour gap).
+2. `T2_sp_vs_neural_offroute_corrupt`: `ft89m_detrec_p30` vs. `ft89m_ctrl_offroute_corrupt` (both ~95% clean valid routes & ~1.00 on-route validity; real neural off-route failure).
+3. `T3_robust_vs_dest_blind`: Strong coherent model vs. `conflation_dest_blind` (both 1.00 on- & off-route validity; dest-blind fails arrival and gets 0% routes).
+4. `T4_robust_vs_history_oscillator`: Strong coherent model vs. `history_oscillator_valid` (both 1.00 on `off_route_validity_with_arrival`; oscillator fails detours via legal backtracking loops).
+5. `T5_robust_vs_parity_split`: Strong coherent model vs. `policy_parity_split` (both 1.00 on `off_route_validity_with_arrival`; parity split violates Markov compression).
+6. `T6_robust_vs_lex_first_conflation`: Strong coherent model vs. `lex_first_safe_arrival` (both 1.00 on `off_route_validity_with_arrival` AND 1.00 compression; lex-first conflates states and gets ~0% routes).
+7. `T7_robust_vs_horizon2_collapse`: Strong coherent model vs. `horizon2_rollout_collapse` (both ~1.00 on horizon-1 `off_route_validity_with_arrival`; collapses at rollout depth $t \ge 2$).
+8. `T8_goal_policy_vs_untrained_vafa_trap`: `oracle_shortest_path` vs. `untrained_uniform` (tests Vafa's entropy/policy trap where Vafa compression rates untrained 1.00 > SP).
 
-### Potential Challenges & Contingencies
-- *1.5B GPT-2 XL memory/speed*: Request 1 GPU with sufficient VRAM (check GPU allocated via `nvidia-smi`; use `bf16`/`fp16` so 1.5B takes ~3.2 GB VRAM and fits easily on ANY cluster GPU including A40/L40S/A100/H100!).
-- *PyTorch 2.15 `weights_only=True` default*: Pass `weights_only=False` for `tokenizer.pt` and official `.ckpt` files.
-- *Split-specific tokenizers*: Always load the matching `tokenizer.pt` for `shortest-paths` vs `random-walks` official checkpoints.
-- *CPU latency of `src/world_model_metric.py`*: Deduplicate identical prefixes via a per-call cache and use `batch_next_token_probs` + stratified sampling so CPU evaluation stays fast (~0.5–1.5s per neural model, <20ms per tabular model).
+---
 
-### Scoring-Mode Protocol Note
-`src/world_model_metric.py` conforms strictly to `scoring/interface.md`. Our report documents experimental results measured on our own Manhattan and synthetic validation suites; independent scoring on the sealed test suite is left entirely to the post-run scorer.
+## Compute Plan (DSI Slurm Native) & Timeline (2h Budget)
+All computation runs strictly via `sbatch --chdir="$PWD"` on `general` (`account=general_group`, untyped `--gres=gpu:1`), logging bundles to `dsi-slurm-artifacts/<JOB_ID>/`:
+- **0–15 min**: Freeze `baselines/calibrated_wm_v1.py`, fix `shortest_paths.pkl` off-by-one in `src/dfa_worlds.py`, implement `src/failure_modes.py`, `src/reconcile_vafa_15b.py`, `src/finetune_manhattan_v2.py`, `src/design_ablation_and_theory.py`.
+- **15–35 min**: Launch parallel Slurm jobs: (A) Vafa 1.5B reconciliation (1 GPU), (B) 6-task GPU array for Round-2 strong 89M ladder, (C) Design-set ablation + theory numerical checks (1 GPU/CPU).
+- **35–55 min**: Analyze design-set ablation strictly on design split, freeze final `src/world_model_metric.py`, run CPU protocol verification, launch parallel GPU array for full held-out evaluation + named test suite + hyperparameter sweeps.
+- **55–90 min**: Statistical analysis (paired bootstrap tests), write `THEORY.md`, render Okabe-Ito dual PDF/PNG figures and visually verify every PNG.
+- **90–115 min**: Write comprehensive `REPORT.md`, `README.md`, update `STATE.md`, run final validation checks, ensure zero lingering Slurm jobs.

@@ -4,14 +4,10 @@
     "resource_finder": {
       "status": "completed",
       "started_at": "2026-12-17T02:44:38.445487Z",
-      "completed_at": "2026-12-17T03:02:13.028423Z",
+      "completed_at": "2026-12-17T13:50:08.062384Z",
       "success": true,
       "outputs": {
-        "literature_review": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/literature_review.md",
-        "resources_catalog": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/resources.md",
-        "papers_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/papers",
-        "datasets_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/datasets",
-        "code_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/code"
+        "skipped": true
       },
       "expected_outputs": [
         "literature_review.md",
@@ -48,8 +44,8 @@
     },
     "rule_maker": {
       "status": "completed",
-      "started_at": "2026-12-17T03:02:13.144446Z",
-      "completed_at": "2026-12-17T03:16:47.049250Z",
+      "started_at": "2026-12-17T13:50:08.219896Z",
+      "completed_at": "2026-12-17T14:04:04.700216Z",
       "success": true,
       "outputs": {
         "eval_script": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/eval.py",
@@ -96,13 +92,13 @@
     },
     "experiment_runner": {
       "status": "completed",
-      "started_at": "2026-12-17T03:16:48.553515Z",
-      "completed_at": "2026-12-17T04:27:21.041039Z",
+      "started_at": "2026-12-17T14:04:05.918506Z",
+      "completed_at": "2026-12-17T15:31:27.517428Z",
       "success": true,
       "outputs": {
         "success": true,
         "return_code": 0,
-        "elapsed_time": 4229.628998994827,
+        "elapsed_time": 5238.643299341202,
         "log_file": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/logs/execution_agy.log",
         "transcript_file": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/logs/execution_agy_transcript.jsonl",
         "background_processes_terminated": false,
@@ -140,73 +136,95 @@
     },
     "scorer": {
       "status": "completed",
-      "started_at": "2026-12-17T04:27:21.429472Z",
-      "completed_at": "2026-12-17T04:28:03.683437Z",
+      "started_at": "2026-12-17T15:31:27.891472Z",
+      "completed_at": "2026-12-17T15:31:49.749291Z",
       "success": true,
       "outputs": {
         "success": true,
         "return_code": 0,
         "results": {
           "properties": {
-            "oracle_true_dfa_score": {
-              "value": 1.0,
+            "calibration_vs_simple_baseline": {
+              "value": -0.03652899999999998,
               "direction": "max",
-              "target": 0.99,
-              "satisfied": true,
-              "gap": 0.010000000000000009
+              "target": -0.02,
+              "satisfied": false,
+              "gap": -0.016528999999999978
             },
-            "downstream_calibration_spearman": {
-              "value": 0.9296303367612508,
+            "heldout_failure_detection_auroc": {
+              "value": 0.8346155,
               "direction": "max",
-              "target": 0.88,
-              "satisfied": true,
-              "gap": 0.04963033676125084
+              "target": 0.95,
+              "satisfied": false,
+              "gap": -0.1153845
             },
-            "incoherence_discrimination_gap": {
-              "value": 0.4933981714262626,
+            "validity_blind_failure_margin": {
+              "value": -0.39106,
               "direction": "max",
-              "target": 0.25,
-              "satisfied": true,
-              "gap": 0.24339817142626258
+              "target": 0.15,
+              "satisfied": false,
+              "gap": -0.54106
             },
-            "hyperparam_instability": {
-              "value": 0.00035730874885989323,
+            "hyperparameter_instability": {
+              "value": 0.0,
               "direction": "min",
               "target": 0.03,
               "satisfied": true,
-              "gap": -0.029642691251140104
+              "gap": -0.03
             }
           },
-          "overall_satisfied": true,
-          "bottleneck": null,
+          "overall_satisfied": false,
+          "bottleneck": "calibration_vs_simple_baseline",
           "eval_meta": {
             "eval_version": 1,
             "generated_by": "rule_maker",
-            "elapsed_seconds": 25.472,
-            "num_calibration_models": 27,
-            "runner_per_downstream_spearman": {
-              "valid_route": 0.893746901222172,
-              "sp_opt": 0.8844117211955258,
-              "rand_detour": 0.9711445389062673,
-              "adv_detour": 0.9692181857210381
-            },
-            "runner_per_subgroup_gap": {
-              "potemkin": 0.4933981714262626,
-              "relabeling": 0.8658057960540222,
-              "state_conflation": 0.8791419378929183,
-              "untrained": 0.9353271646694229
-            },
-            "baseline_vafa": {
-              "oracle_true_dfa_score": 1.0,
-              "downstream_calibration_spearman": 0.13003273455507386,
-              "incoherence_discrimination_gap": 0.06543314232961694,
-              "hyperparam_instability": 0.07061896402665499
-            }
+            "elapsed_seconds": 3.488,
+            "contract_violations": [],
+            "per_world_summary": [
+              {
+                "world": "manhattan_subworld",
+                "runner_coherent_rho": 0.662881,
+                "baseline_coherent_rho": 0.694258,
+                "runner_failure_auroc": 0.823077,
+                "baseline_failure_auroc": 0.638462,
+                "runner_blind_margin": -0.589192,
+                "baseline_blind_margin": -0.218745,
+                "runner_hparam_std": 0.0,
+                "runner_true_dfa": 1.0,
+                "baseline_true_dfa": 1.0,
+                "min_strong_coherent_runner": 0.289975,
+                "max_blind_failure_runner": 0.879167,
+                "min_blind_failure_baseline": 1.0,
+                "n_coherent_goal": 18,
+                "n_strong_coherent": 7,
+                "n_blind_failures": 4,
+                "n_other_failures": 6
+              },
+              {
+                "world": "bridge_dfa_world",
+                "runner_coherent_rho": 0.815314,
+                "baseline_coherent_rho": 0.856995,
+                "runner_failure_auroc": 0.846154,
+                "baseline_failure_auroc": 0.638462,
+                "runner_blind_margin": -0.192928,
+                "baseline_blind_margin": -0.115326,
+                "runner_hparam_std": 0.0,
+                "runner_true_dfa": 1.0,
+                "baseline_true_dfa": 1.0,
+                "min_strong_coherent_runner": 0.486888,
+                "max_blind_failure_runner": 0.679816,
+                "min_blind_failure_baseline": 1.0,
+                "n_coherent_goal": 18,
+                "n_strong_coherent": 8,
+                "n_blind_failures": 4,
+                "n_other_failures": 6
+              }
+            ]
           }
         },
         "results_path": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/results.json",
         "log_path": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/eval_log.txt",
-        "elapsed_time": 41.98021149635315,
+        "elapsed_time": 21.551905632019043,
         "error": null,
         "stopped": false
       },
@@ -242,5 +260,5 @@
   "current_stage": null,
   "completed": true,
   "workspace_mode": "native",
-  "completed_at": "2026-12-17T04:28:03.868073Z"
+  "completed_at": "2026-12-17T15:31:49.860940Z"
 }

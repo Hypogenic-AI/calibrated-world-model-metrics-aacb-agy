@@ -1,0 +1,27 @@
+{
+  "frozen_at_utc": "2026-12-17T14:28:00Z",
+  "selection_basis": "Strictly Design-Set ONLY (28 Round-1 design Manhattan neural checkpoints + 15 Design 8x8 synthetic DFA models; zero held-out models or held-out failure types seen prior to freeze).",
+  "selected_ablation_rung": "L5_prod",
+  "formula": "score = sqrt(S_on * S_off) * sqrt(T_on * T_off) * sqrt(C_on * C_off) * sqrt(D_on * D_off)",
+  "tuned_free_parameters": 0,
+  "fixed_structural_constants": {
+    "gamma": 0.50,
+    "sound_horizon_cap": 4,
+    "mn_horizon_cap": 3,
+    "pillar_weights": "unweighted product (1, 1, 1, 1)",
+    "regime_weights": "symmetric geometric mean (0.5, 0.5)",
+    "epsilon_threshold": null,
+    "monte_carlo_draws": 0
+  },
+  "design_manhattan_summary": {
+    "n_models": 28,
+    "L0_on_val_mean_rho": 0.648,
+    "L1_comb_val_mean_rho": 0.818,
+    "L2_val_arr_mean_rho": 0.828,
+    "L3_prod_mean_rho": 0.811,
+    "L4_prod_mean_rho": 0.859,
+    "L5_prod_mean_rho": 0.868,
+    "LinearProbe_mean_rho": 0.854,
+    "V1_frozen_mean_rho": 0.835
+  }
+}

@@ -11,7 +11,7 @@ resource_finder (succeeded), rule_maker (succeeded), experiment_runner (succeede
 
 - Phase: `scorer`
 - Status: `completed`
-- Started: `2026-12-17T04:27:21.429472Z`
+- Started: `2026-12-17T15:31:27.891472Z`
 
 ## Workspace check
 
@@ -60,14 +60,17 @@ Update this section at the end of the `rule_maker` phase.
 
 ### experiment_runner
 <!-- NEURICO_AGENT_NOTES_START:experiment_runner -->
-- **Current phase**: Phase 6 (Documentation & Final Validation) — **COMPLETE**.
+- **Current phase**: Round 2 — ALL PHASES (0–5) COMPLETE.
 - **Completed**:
-  - Delivered `src/world_model_metric.py` conforming strictly to `scoring/interface.md`, verified via CPU-only Slurm job `2397776` (`oracle_true_dfa == 1.000000` on 8x8 synthetic grid, 4-node empty-eval cycle, dead-end sink DFA, and full 4,562-node Manhattan graph; deterministic; ~302 ms on CPU).
-  - Ran full experimental benchmark on DSI Slurm GPUs (A40/A100): 41 Manhattan models/checkpoints (official 89M SP & 1.5B RW, untrained GPT-2, 21 newly trained 12M checkpoints across 8 regimes, 10 fine-tuned 89M checkpoints across 4 regimes, exact oracles, 5 diagnostic failure modes), 6 Manhattan hyperparameter stability sweep models, and 15 synthetic DFA models.
-  - Key findings: `CalibratedWM` achieves exact `1.000000` on True DFA, raises Manhattan goal-directed calibration from Vafa Combined `+0.109` (Compression `+0.044`) to `+0.702` (`On-Dist WM` `+0.848`, $p < 0.0001$), achieves `AUROC = 1.000` coherent-vs-incoherent discrimination (`worst_case_gap = +0.023` vs Vafa `-0.689`), correlates with empirical detour impossible-street rate at `+0.918`, and reduces instability across `epsilon`, `num_samples`, and `max_suffix_len` by `15x` to `inf x`.
-  - Generated 6 publication-ready Okabe-Ito dual PDF/PNG figures (`figures/fig1`–`fig6`) from structured JSON (`figures/data/`), visually inspected all 6 PNGs, and authored `REPORT.md` and `README.md`.
-- **Evidence paths**: `src/world_model_metric.py`, `REPORT.md`, `README.md`, `planning.md`, `results/analysis_summary.json`, `results/manhattan_all_models.json`, `results/synthetic_dfa_results.json`, `results/manhattan_sweeps.json`, `results/report_tables.md`, `figures/fig1`–`fig6.{pdf,png}`, `dsi-slurm-artifacts/*/job.json`.
-- **Validation**: Zero active Slurm jobs, zero background processes, `scoring/` untouched, all `job.json` records finalized.
+  - **Vafa 1.5B RW Compression Reconciliation** (`results/vafa_15b_reconciliation.json`, Job `2401247`): Resolved Round-1 `1.00` vs paper `0.50` via 5-condition factorial sweep (`C0=0.950 -> C4=0.483 ± 0.065` for RW 1.5B, `C4=0.050 ± 0.028` for SP 89M; long suffix `128` is primary driver `-0.283`, long prefix `1..97-sp` adds `-0.083`).
+  - **Strict Design vs. Held-Out Split & Metric Freeze** (`results/design_ablation_results.json`, `results/frozen_metric_config.json`, Job `2401142`): Evaluated ablation ladder `L0–L5` strictly on 28 Design Manhattan neural models + 15 Design 8×8 synthetic models; froze `src/world_model_metric.py` as 0-free-parameter `L5_prod` ($S_{\mathrm{comb}} T_{\mathrm{comb}} C_{\mathrm{comb}} D_{\mathrm{comb}}$, pure stdlib, deterministic, Rao-Blackwellized $t=0,1$ + greedy $t \ge 2$). Verified CPU protocol compliance across 5 worlds (`oracle_score=1.0`, `deterministic=True`, `3.5–22.9 ms`, Job `2401195`).
+  - **Strengthened Round-2 Held-Out Manhattan Population** (Jobs `2401141_[0-5]`, `2401287_[0-1]`, `2401222_[0-5]`, `2401288_[0-1]`): Trained 22 new 89M checkpoints (DetRec, SP+RW, DAgger, and real neural shortcut `ft89m_ctrl_offroute_corrupt`, 71–96% VR) and evaluated all 32 held-out Manhattan models + 2 unseen synthetic DFAs (`grid_10x10_asym`, `random_digraph_80`) + 6 unseen held-out failure types.
+  - **Paired Bootstrap Analysis, 8-Test Disagreement Suite & Figures** (`results/round2_analysis_summary.json`, `results/round2_report_tables.md`, `figures/fig{1..6}_v2.{pdf,png}`, Jobs `2401320`, `2401449`):
+    - Held-out coherent neural calibration ($n=22$): `Ours V2` (`+0.412`) is statistically indistinguishable from simple validity baselines (`SB_on_val=+0.489 p=0.174`, `SB_comb_val=+0.464 p=0.433`, `SB_val_arr=+0.446 p=0.587`, `Linear_Probe=+0.278 p=0.626`), with strong detour calibration (`ADet=+0.655`).
+    - Held-out unseen failure detection & 8-test suite: `Ours V2` is the ONLY metric achieving `AUROC=1.000` and positive worst-case validity-blind margins across Manhattan (`+0.054`), `grid_10x10_asym` (`+0.329`), and `random_digraph_80` (`+0.091`), passing `8/8` named tests (vs `5/8` for `Off-Val+Arr`, `7/8` for `CalibratedWM v1`, `5/8` for `Vafa Combined`), with `0.0000` instability on $\epsilon$ and $M$, at `920.5` mean queries (`1.5x` simple baselines).
+  - **Theory & Documentation**: Completed `THEORY.md` (all 4 pillars proved with counterexamples + synthetic-DFA numerical checks), `REPORT.md`, `README.md`, and archived all Slurm jobs in `dsi-slurm-artifacts/<JOB_ID>/job.json`.
+- **Next concrete steps**: Ready for independent post-run scoring; zero background or Slurm jobs running.
+- **Unresolved uncertainty / caveats**: On Manhattan's sparse street graph, `LexFirstSafeArrival` retains a modest `+0.054` margin (`0.886` vs `0.940` RW 1.5B) compared to `+0.329` on denser `10x10` grids, documented honestly in `REPORT.md`.
 <!-- NEURICO_AGENT_NOTES_END:experiment_runner -->
 
 ### scorer

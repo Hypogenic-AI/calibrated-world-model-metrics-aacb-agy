@@ -4,7 +4,7 @@
 
 ## RESEARCH TITLE
 
-Calibrated World-Model Metrics: Reconciling High Task Accuracy with Myhill-Nerode Compression and Distinction Scores
+What Does a World-Model Metric Add Beyond Next-Token Validity? Simple Baselines, Held-Out Failure Tests, and Theory
 
 ## RESEARCH DOMAIN
 
@@ -12,121 +12,111 @@ Machine Learning
 
 ## HYPOTHESIS / RESEARCH QUESTION
 
-The sequence compression and distinction metrics of Vafa et al. (2024,
-"Evaluating the World Model Implicit in a Generative Model") are
-miscalibrated with respect to how well a generative model actually
-behaves. They are binary per prefix pair (one disagreeing suffix fails
-the pair), depend on a hard acceptance threshold epsilon, and depend
-strongly on boundary/suffix length. As a result, the NYC-taxi
-transformers get ~100% next-token validity and 96-99% valid routes, but
-only 0.05-0.50 compression precision. A graded, probability-weighted
-world-model metric can still detect incoherent world models, and it will
-be substantially better calibrated with downstream performance than the
-original metrics. Example designs: the expected divergence between the
-model's continuation distributions from two prefixes, weighted by how
-likely those suffixes are under the model or the data; the probability
-mass assigned to world-invalid continuations; or a horizon-discounted
-boundary error. Downstream performance means valid-route rate, shortest-
-path optimality, and robustness to random and adversarial detours.
-Better calibrated means higher rank correlation with these downstream
-measures across many models and checkpoints. The metric must keep the
-paper's key discriminative finding (it should separate a true or near-
-true world model from incoherent ones, such as the random-relabeling
-control vs. the shortest-path model). It must also be stable to epsilon,
-sample count, and suffix length.
+This is a follow-up in the same workspace. A first round built
+CalibratedWM, a graded world-model metric for DFA navigation worlds
+(Manhattan taxi graph, Vafa et al. 2024). It beat the original binary
+compression/distinction metrics on rank correlation with downstream
+performance (about 0.04-0.11 -> 0.68). But it did NOT beat plain
+next-token validity: on 34 neural models, next-token validity had mean
+Spearman 0.79 vs. 0.64 for CalibratedWM, and a white-box linear probe
+had 0.87. Its only advantage was separating coherent from incoherent
+models (AUROC 1.0 vs. 0.70), shown on failure cases that were hand-built
+and visible during metric design.
+
+Hypothesis to test (it may be false; report honestly either way):
+there exists a black-box world-model metric that is (a) at least as
+well calibrated with downstream performance as the strongest simple
+baselines, and (b) detects world-model failures that those baselines
+provably or empirically miss, on failure types held out from metric
+design. The strongest simple baselines are next-token validity measured
+on-route, next-token validity measured on off-route (detour) prefixes,
+their combination, off-route validity plus a terminal/arrival check,
+and a linear probe. If no such metric exists, the result should instead
+characterize precisely what next-token validity (under which prefix
+distribution) already captures and what, if anything, is left over.
 
 
 ## BACKGROUND
 
 ### User-Provided Instructions and Context:
 
->>> Vafa et al. formalize world-model recovery for generative sequence
-models when the world is a deterministic finite automaton (DFA). They
-propose Myhill-Nerode-inspired metrics. Compression asks whether two
-prefixes that reach the same DFA state get the same continuations.
-Distinction asks whether prefixes that reach different states get
-continuations that differ exactly on the true boundary. Their headline
-result: GPT-style models trained on Manhattan taxi routes get near-
-perfect next-token and probe scores, yet low compression precision
-(shortest paths 0.10, noisy 0.05, random walks 0.50). From this they
-conclude the models have incoherent maps. Similar disconnects appear
-in Othello (championship model) and in logic puzzles with LLMs.
+>>> Existing workspace state to build on (do not redo from scratch):
+- src/world_model_metric.py: CalibratedWM (soundness, soft
+  compression, distinction pillars; on-/off-distribution regimes).
+- baselines/vafa_metrics.py: original Vafa et al. metrics.
+- A population of 41 Manhattan models and 15 synthetic-DFA models,
+  including official checkpoints, small trained GPT-2s, a fine-tuned
+  89M ladder, oracles, and hand-built failure modes.
+- REPORT.md, results/, paper_draft/ from round one (git tag
+  v1-autoresearch).
 
-This conclusion is unsatisfying. The models achieve very high
-accuracy, so the metric is arguably miscalibrated: it mixes a real
-lack of coherence with artifacts of a strict, all-or-nothing scoring
-rule. Known sensitivities include:
-(a) A single disagreeing suffix among M sampled ones fails the pair.
-(b) The epsilon threshold matters. The paper's appendix suggests
-    random-walk compression swings widely as epsilon changes.
-(c) Suffix length matters. Compression is 100% at k=1 but ~50% at the
-    full boundary.
-(d) Low-probability or rarely visited continuations count the same as
-    high-probability ones.
-(e) Scores are not related to how often a discrepancy would ever
-    affect a real trajectory.
+Known weaknesses of round one that this round must address:
+1. Next-token validity matched or beat the composite on every
+   downstream task, and it was only measured on normal routes. The
+   obvious fair baseline, validity on off-route/detour prefixes (plus
+   an arrival/termination check), was never tested on its own.
+2. Pillar weights, exponents, discount and horizon were selected on
+   the same models used for evaluation, then called parameter-free.
+3. The coherent-vs-incoherent discrimination was in-sample: failure
+   types were visible while the metric was designed, and the margin
+   was thin (0.107 vs. 0.065).
+4. The from-scratch models were weak (0-22% valid routes).
+5. The reimplemented Vafa compression gives 1.0 for the official 1.5B
+   random-walk model, but the original paper reports 0.50. This must
+   be reconciled against the official code before any claim that the
+   original gap is a metric artifact.
+6. The theory was thin (a substitution proposition and a Markov
+   bound).
 
-The goal is a new metric, or a small family of metrics, that:
-1. is graded and probability-aware, not binary;
-2. tracks downstream behavioral performance monotonically across
-   models, training checkpoints, and training-data regimes;
-3. still exposes real world-model failures, such as detour fragility
-   and the impossible streets in map reconstruction;
-4. is robust to evaluation hyperparameters (epsilon, number of
-   samples, suffix length);
-5. reduces to perfect scores for the true world model and has a
-   clear interpretation, ideally as a bound linking metric value to
-   the expected failure rate under a trajectory distribution.
-
-A key scientific question: is the gap between accuracy and the
-original metrics mostly an artifact of the metric, or mostly real?
-Detour fragility suggests at least part of it is real. The new metric
-should separate these two components, for example by reporting
-on-distribution and off-distribution (detour/adversarial) versions.
+Useful conceptual leads from round one, to be developed rigorously:
+- Binary compression confuses legality with policy preference: a
+  goal-directed model puts little mass on legal-but-suboptimal moves,
+  so a thresholded support test penalizes confidence and rewards
+  entropy (untrained models score 1.0).
+- A world model is relative to the prefix distribution it is probed
+  on (on-route vs. off-route).
+- Soundness, consistency (compression) and distinction are separate
+  properties, each with a degenerate model that satisfies the others.
+- Myhill-Nerode equivalence is the binary case of a bisimulation
+  metric.
  <<<
 
 (Note: Follow any specific instructions above with high priority)
 
 ### Relevant Papers:
 
-- [Vafa, Chen, Rambachan, Kleinberg, Mullainathan (NeurIPS 2024). Defines DFA world-model recovery and the compression/distinction metrics; NYC taxi, Othello, and logic-puzzle experiments. The paper whose conclusion this project revisits.](https://arxiv.org/abs/2406.03689)
-- [Li et al., Emergent World Representations (Othello-GPT). Provides the championship and synthetic Othello checkpoints.](https://arxiv.org/abs/2210.13382)
-
-### Datasets:
-
-- **NYC taxi traversal sequences (Manhattan graph)**: https://github.com/keyonvafa/world-model-evaluation
-  Manhattan intersection graph (4,580 nodes, 9,846 directed edges) and shortest-path / noisy-shortest-path / random-walk traversal sequences.
+- [Vafa et al. 2024. Original metrics; Prop. 2.3 states world-model recovery is equivalent to exact next-token support prediction.](https://arxiv.org/abs/2406.03689)
+- [Castro 2020. Scalable bisimulation metrics; the graded analogue of Myhill-Nerode equivalence.](https://arxiv.org/abs/1911.09291)
 
 ### Code References:
 
 **IMPORTANT**: The following repositories are specifically mentioned and MUST be downloaded and explored:
 
-- **Official code, NYC taxi graph/data, and metric implementations for Vafa et al. Reuse the graph, data generation, and metric code as the baseline.**
+- **Official metric code and checkpoints; use to reconcile the compression discrepancy.**
   - URL: https://github.com/keyonvafa/world-model-evaluation
   - ACTION REQUIRED: Clone this repository and explore its capabilities
 
 ## PROPOSED METHODOLOGY
 
-**Approach**: Metric design plus a calibration study across many models of varying
-quality. Because the original models are expensive (89M-1.5B params),
-train a population of smaller transformers on the Manhattan graph,
-and/or on smaller synthetic DFAs or sub-graphs that keep the same
-structure. Vary data regime (shortest, noisy, random walk), dataset
-size, model size, and training checkpoint. This gives a spread of
-downstream performance. Use released checkpoints if available.
+**Approach**: Three linked deliverables: (1) a fair comparison against strong
+simple baselines with held-out failure tests, (2) a small suite of
+targeted tests that show exactly where a world-model metric gives a
+different and more correct answer than next-token validity, or show
+that it does not, and (3) theory explaining the results.
 
 
 **Steps**:
-1. Reproduce the original compression/distinction metrics and the next-token, valid-route, and detour-robustness measures on the population of models
-2. Quantify the original metrics' sensitivity to epsilon, sample count M, and suffix length k
-3. Propose graded probability-weighted metrics (e.g., expected continuation-distribution divergence between same-state prefixes, invalid-mass under the world model, horizon-discounted boundary errors) with on- and off-distribution variants
-4. Measure calibration: rank correlation (Spearman/Kendall) and monotonicity between each metric and downstream measures across models, with bootstrap CIs
-5. Check discriminative validity: the new metric must still separate the true world model and the relabeling control from incoherent models, and must predict detour fragility
-6. Ablate robustness to epsilon, M, and k; if possible validate on Othello
+1. Reconcile the Vafa compression number for the official 1.5B random-walk model (1.0 here vs 0.50 in the paper) using the official code and settings
+2. Implement the simple baselines as first-class metrics: on-route next-token validity, off-route (detour) next-token validity, their product/min, off-route validity plus arrival/termination recall, and the linear probe
+3. Split failure types into design and held-out sets; freeze every metric choice (weights, exponents, discount, horizon) using only the design set and a design subset of models; report all headline numbers on held-out models and held-out failure types
+4. Strengthen the model population so that several models reach high valid-route rates while differing in off-route robustness (e.g., more fine-tuned ladders from the official checkpoints, varied data mixtures)
+5. Prefer the simplest metric: run an ablation ladder from off-route validity upward, adding one ingredient at a time, and keep an ingredient only if it gives a held-out gain
+6. Build a small named test suite (5-10 tests), each a concrete model pair or family where the candidate metric and next-token validity disagree, with the ground truth established by downstream behavior; report pass/fail per metric
+7. Theory: write THEORY.md with precise statements and proofs or counterexamples (see evaluation criteria)
 
-**Baselines**: Original compression precision, distinction precision/recall (Vafa et al.), Next-token validity, Linear probe of current state
+**Baselines**: Next-token validity, on-route, Next-token validity, off-route (detour prefixes), Combined on-/off-route validity, with and without an arrival/termination check, Linear probe of current state (white-box reference), CalibratedWM from round one, frozen as-is, Original Vafa et al. compression and distinction
 
-**Evaluation Metrics**: Spearman/Kendall correlation of each world-model metric with valid-route rate, shortest-path optimality, and detour robustness, Discrimination gap between true/control models and incoherent models, Variance of metric under changes in epsilon, M, k
+**Evaluation Metrics**: Held-out Spearman/Kendall with downstream tasks, with paired bootstrap tests against each simple baseline, Held-out coherent-vs-incoherent AUROC and worst-case gap, on failure types unseen during design, Per-test pass/fail on the named disagreement test suite, Number of free parameters and model queries per metric
 
 ## CONSTRAINTS
 
@@ -137,11 +127,13 @@ downstream performance. Use released checkpoints if available.
 
 Your research will be evaluated on:
 
-- The new metric is defined precisely, with code, and gives perfect scores for the true DFA
-- Calibration with downstream performance is reported with confidence intervals and compared directly against the original metrics on the same models
-- The metric still detects real world-model incoherence (detour fragility, control comparisons); it is not just a re-scaled accuracy
-- Robustness to evaluation hyperparameters is demonstrated
-- Claims are honest about whether the accuracy-vs-metric gap is mostly metric artifact or mostly real
+- The metric at src/world_model_metric.py is compared, on held-out models and held-out failure types, against on-route validity, off-route validity, their combination with an arrival check, and the linear probe; paired bootstrap tests are reported
+- No metric hyperparameter is tuned on evaluation models; the design/held-out split is documented and enforced
+- A named test suite shows concrete cases where the metric is right and next-token validity is wrong (or documents that off-route validity already handles them)
+- THEORY.md contains rigorous results, each with a proof or a counterexample, on at least: (a) identifiability - what part of the world automaton can be recovered from a goal-directed policy's next-token distributions, and why thresholded language recovery fails for policies; (b) a quantitative version of the next-token/recovery equivalence - bounds linking per-step invalid mass under a given prefix distribution to graded compression/distinction error, and what coverage of the prefix distribution is required; (c) an exact characterization of failures that next-token validity cannot see (coverage, missing legal moves, goal/termination blindness), ideally showing a minimal set of checks that closes them; (d) the relation between graded Myhill-Nerode error and a bisimulation metric
+- Theoretical claims are checked numerically on the synthetic DFA where possible
+- If the simple baseline is as good as the complex metric, the report says so plainly and recommends the simple one
+- The Vafa compression discrepancy for the 1.5B random-walk model is resolved or explicitly reported as unresolved
 
 
 ================================================================================

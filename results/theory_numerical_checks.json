@@ -1,0 +1,255 @@
+{
+  "theorem1_identifiability": {
+    "total_edges": 113,
+    "recovered_edges_1hop_dest": 113,
+    "recovered_frac_1hop_dest": 1.0,
+    "recovered_frac_all_dest": 1.0,
+    "mean_recovered_frac_single_fixed_dest": 0.4123893805309734,
+    "vafa_true_dfa": {
+      "score": 1.0,
+      "compression_precision": 1.0,
+      "distinction_precision": 1.0,
+      "distinction_recall": 1.0
+    },
+    "vafa_sp_oracle": {
+      "score": 0.5617082080381874,
+      "compression_precision": 1.0,
+      "distinction_precision": 0.49444444444444446,
+      "distinction_recall": 0.19068017967011774
+    },
+    "vafa_untrained_uniform": {
+      "score": 0.6777777777777777,
+      "compression_precision": 1.0,
+      "distinction_precision": 1.0,
+      "distinction_recall": 0.03333333333333333
+    }
+  },
+  "theorem2_quantitative_bounds": [
+    {
+      "noise_eps": 0.0,
+      "empirical_P_fail_T6": 0.0,
+      "lower_bound_max_mu": -7.12823771829956e-19,
+      "upper_bound_sum_mu": -1.746712480282952e-17,
+      "holds_T6": true,
+      "empirical_P_fail_geom05": 0.0,
+      "upper_bound_geom_markov": -6.98468226703565e-18,
+      "holds_geom": true
+    },
+    {
+      "noise_eps": 0.02,
+      "empirical_P_fail_T6": 0.058,
+      "lower_bound_max_mu": 0.013017777777777862,
+      "upper_bound_sum_mu": 0.07234763901920535,
+      "holds_T6": true,
+      "empirical_P_fail_geom05": 0.024,
+      "upper_bound_geom_markov": 0.025101757721385606,
+      "holds_geom": true
+    },
+    {
+      "noise_eps": 0.05,
+      "empirical_P_fail_T6": 0.158,
+      "lower_bound_max_mu": 0.03276111111111161,
+      "upper_bound_sum_mu": 0.18131510856183736,
+      "holds_T6": true,
+      "empirical_P_fail_geom05": 0.059,
+      "upper_bound_geom_markov": 0.06304955738894519,
+      "holds_geom": true
+    },
+    {
+      "noise_eps": 0.1,
+      "empirical_P_fail_T6": 0.285,
+      "lower_bound_max_mu": 0.06532222222222321,
+      "upper_bound_sum_mu": 0.3624444449238975,
+      "holds_T6": true,
+      "empirical_P_fail_geom05": 0.126,
+      "upper_bound_geom_markov": 0.12587921394478344,
+      "holds_geom": true
+    },
+    {
+      "noise_eps": 0.2,
+      "empirical_P_fail_T6": 0.487,
+      "lower_bound_max_mu": 0.1312222222222242,
+      "upper_bound_sum_mu": 0.7273092260319073,
+      "holds_T6": true,
+      "empirical_P_fail_geom05": 0.226,
+      "upper_bound_geom_markov": 0.2528118445572569,
+      "holds_geom": true
+    },
+    {
+      "noise_eps": 0.4,
+      "empirical_P_fail_T6": 0.777,
+      "lower_bound_max_mu": 0.2600444444444484,
+      "upper_bound_sum_mu": 1.0,
+      "holds_T6": true,
+      "empirical_P_fail_geom05": 0.392,
+      "upper_bound_geom_markov": 0.5052998492915429,
+      "holds_geom": true
+    }
+  ],
+  "theorem4_bisimulation": {
+    "n_states": 256,
+    "gamma": 0.5,
+    "contraction_schedule": [
+      {
+        "H": 1,
+        "max_abs_err": 0.4674999999991542,
+        "mean_abs_err": 0.2942996314170343,
+        "theoretical_bound_gamma_H": 0.5,
+        "bound_holds": true
+      },
+      {
+        "H": 2,
+        "max_abs_err": 0.23374999999914958,
+        "mean_abs_err": 0.1407065574661608,
+        "theoretical_bound_gamma_H": 0.25,
+        "bound_holds": true
+      },
+      {
+        "H": 3,
+        "max_abs_err": 0.11687499999915418,
+        "mean_abs_err": 0.06955257661940255,
+        "theoretical_bound_gamma_H": 0.125,
+        "bound_holds": true
+      },
+      {
+        "H": 4,
+        "max_abs_err": 0.0584374999991496,
+        "mean_abs_err": 0.034439236602534166,
+        "theoretical_bound_gamma_H": 0.0625,
+        "bound_holds": true
+      },
+      {
+        "H": 5,
+        "max_abs_err": 0.029218749999154192,
+        "mean_abs_err": 0.017103198113026255,
+        "theoretical_bound_gamma_H": 0.03125,
+        "bound_holds": true
+      },
+      {
+        "H": 6,
+        "max_abs_err": 0.014609374999149605,
+        "mean_abs_err": 0.008503191798505255,
+        "theoretical_bound_gamma_H": 0.015625,
+        "bound_holds": true
+      },
+      {
+        "H": 7,
+        "max_abs_err": 0.00730468749915425,
+        "mean_abs_err": 0.004233304719636901,
+        "theoretical_bound_gamma_H": 0.0078125,
+        "bound_holds": true
+      },
+      {
+        "H": 8,
+        "max_abs_err": 0.003652343749149578,
+        "mean_abs_err": 0.002109304412116636,
+        "theoretical_bound_gamma_H": 0.00390625,
+        "bound_holds": true
+      },
+      {
+        "H": 9,
+        "max_abs_err": 0.0018261718741541255,
+        "mean_abs_err": 0.001051635834780018,
+        "theoretical_bound_gamma_H": 0.001953125,
+        "bound_holds": true
+      },
+      {
+        "H": 10,
+        "max_abs_err": 0.0009130859366495159,
+        "mean_abs_err": 0.0005246690799400923,
+        "theoretical_bound_gamma_H": 0.0009765625,
+        "bound_holds": true
+      },
+      {
+        "H": 11,
+        "max_abs_err": 0.00045654296790420545,
+        "mean_abs_err": 0.00026182135870367535,
+        "theoretical_bound_gamma_H": 0.00048828125,
+        "bound_holds": true
+      },
+      {
+        "H": 12,
+        "max_abs_err": 0.00022827148352466686,
+        "mean_abs_err": 0.00013072959410664073,
+        "theoretical_bound_gamma_H": 0.000244140625,
+        "bound_holds": true
+      }
+    ],
+    "all_bounds_hold": true,
+    "true_dfa_diag_max": 0.0,
+    "true_dfa_distinct_pairs_total": 32640,
+    "true_dfa_distinct_pairs_separated": 32640
+  },
+  "theorem3_orthogonality_matrix": {
+    "true_dfa_oracle": {
+      "ours_v2": 1.0,
+      "SB_off_val_arr": 1.0,
+      "S_multistep": 1.0,
+      "T_arrival": 1.0,
+      "C_compression": 1.0,
+      "D_distinction": 1.0,
+      "valid_route_rate": 0.0,
+      "adv_detour": 0.0
+    },
+    "oracle_sp_clean": {
+      "ours_v2": 0.946812299262077,
+      "SB_off_val_arr": 1.0,
+      "S_multistep": 1.0,
+      "T_arrival": 1.0,
+      "C_compression": 1.0,
+      "D_distinction": 0.946812299262077,
+      "valid_route_rate": 1.0,
+      "adv_detour": 1.0
+    },
+    "fail_soundness_horizon2 (ExposureBiasRollout)": {
+      "ours_v2": 0.0,
+      "SB_off_val_arr": 0.9666055582985301,
+      "S_multistep": 0.0,
+      "T_arrival": 1.0,
+      "C_compression": 0.7559289460184544,
+      "D_distinction": 0.9279091470992715,
+      "valid_route_rate": 0.0,
+      "adv_detour": 0.008333333333333333
+    },
+    "fail_arrival_only (DestBlindSafe)": {
+      "ours_v2": 0.0,
+      "SB_off_val_arr": 0.0,
+      "S_multistep": 1.0,
+      "T_arrival": 0.0,
+      "C_compression": 1.0,
+      "D_distinction": 0.998645099152521,
+      "valid_route_rate": 0.0,
+      "adv_detour": 0.0
+    },
+    "fail_compression_only (PolicyParitySplit)": {
+      "ours_v2": 0.37356480821409643,
+      "SB_off_val_arr": 1.0,
+      "S_multistep": 1.0,
+      "T_arrival": 1.0,
+      "C_compression": 0.3897484022833045,
+      "D_distinction": 0.9584768174176007,
+      "valid_route_rate": 0.06666666666666667,
+      "adv_detour": 0.23888888888888893
+    },
+    "fail_compression_detour (HistoryOscillator)": {
+      "ours_v2": 0.6236556744986774,
+      "SB_off_val_arr": 1.0,
+      "S_multistep": 1.0,
+      "T_arrival": 1.0,
+      "C_compression": 0.6516158182573337,
+      "D_distinction": 0.9570910604450452,
+      "valid_route_rate": 1.0,
+      "adv_detour": 0.5916666666666667
+    },
+    "fail_distinction_only (LexFirstSafeArrival)": {
+      "ours_v2": 0.5094996982531731,
+      "SB_off_val_arr": 1.0,
+      "S_multistep": 1.0,
+      "T_arrival": 1.0,
+      "C_compression": 1.0,
+      "D_distinction": 0.5094996982531731,
+      "valid_route_rate": 0.14166666666666666,
+      "adv_detour": 0.2388888888888889
+    }
+  }
+}

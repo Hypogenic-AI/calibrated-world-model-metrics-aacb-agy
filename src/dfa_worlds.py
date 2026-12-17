@@ -212,7 +212,16 @@ class DFAWorld:
         shortest_paths: Dict[Tuple[int, int], int] = {}
         if os.path.exists(sp_path):
             with open(sp_path, "rb") as f:
-                shortest_paths = pickle.load(f)
+                raw_sp = pickle.load(f)
+            # Vafa et al.'s shortest_paths.pkl stores node count (hops + 1), where sp[(u, u)] == 1.
+            # Normalize to exact edge-hop distance so sp[(u, u)] == 0 and 1-hop neighbors have distance 1.
+            is_node_count = any(u == v and int(val) == 1 for (u, v), val in raw_sp.items())
+            if is_node_count:
+                shortest_paths = {
+                    (int(u), int(v)): max(0, int(val) - 1) for (u, v), val in raw_sp.items()
+                }
+            else:
+                shortest_paths = {(int(u), int(v)): int(val) for (u, v), val in raw_sp.items()}
 
         # Sample a representative deterministic subset of valid_pairs
         all_pairs_path = os.path.join(data_dir, "all_pairs.pkl")
