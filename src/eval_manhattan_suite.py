@@ -172,6 +172,8 @@ def evaluate_single_spec(
     world_sp: DFAWorld,
     tok_sp: Any,
     device: torch.device,
+    existing_rec: Optional[Dict[str, Any]] = None,
+    ours_only: bool = False,
 ) -> Dict[str, Any]:
     t0 = time.time()
     kind = spec["kind"]
@@ -241,23 +243,29 @@ def evaluate_single_spec(
     # 1. Proposed CalibratedWM (and Direction 1/2 components)
     ours = evaluate_world_model(eval_world, bb_model, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
 
-    # 2. Vafa et al. (2024) Baseline Metrics
-    vafa = vafa_metrics.evaluate_world_model(eval_world, bb_model, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
+    if ours_only and existing_rec is not None:
+        vafa = existing_rec["vafa"]
+        nt_val = existing_rec["next_token_validity"]
+        downstream = existing_rec["downstream"]
+        probe_acc = existing_rec["linear_probe_acc"]
+    else:
+        # 2. Vafa et al. (2024) Baseline Metrics
+        vafa = vafa_metrics.evaluate_world_model(eval_world, bb_model, epsilon=0.01, num_samples=30, max_suffix_len=20, seed=0)
 
-    # 3. Next-token validity baseline
-    nt_val = evaluate_next_token_validity(eval_world, bb_model, num_sequences=120, seed=0)
+        # 3. Next-token validity baseline
+        nt_val = evaluate_next_token_validity(eval_world, bb_model, num_sequences=120, seed=0)
 
-    # 4. Downstream routes & random/adversarial detours
-    downstream = evaluate_routes_and_detours(
-        eval_world, bb_model, num_trials=120, max_steps=95, detour_probs=(0.05, 0.15, 0.30), seed=0
-    )
-
-    # 5. Linear current-state probe (for neural GPT-2 models)
-    probe_acc: Optional[float] = None
-    if gpt2_lm is not None:
-        probe_acc = evaluate_linear_state_probe(
-            gpt2_lm, eval_tok, eval_world, num_train_seqs=240, num_test_seqs=80, batch_size=32, seed=0
+        # 4. Downstream routes & random/adversarial detours
+        downstream = evaluate_routes_and_detours(
+            eval_world, bb_model, num_trials=120, max_steps=95, detour_probs=(0.05, 0.15, 0.30), seed=0
         )
+
+        # 5. Linear current-state probe (for neural GPT-2 models)
+        probe_acc = None
+        if gpt2_lm is not None:
+            probe_acc = evaluate_linear_state_probe(
+                gpt2_lm, eval_tok, eval_world, num_train_seqs=240, num_test_seqs=80, batch_size=32, seed=0
+            )
 
     elapsed = time.time() - t0
     rec = {
@@ -300,12 +308,21 @@ def main() -> None:
     parser.add_argument("--mode", type=str, default="all", choices=["all", "base", "trained"])
     parser.add_argument("--ckpt-root", type=str, default="results/manhattan_ckpts")
     parser.add_argument("--out-path", type=str, default="results/manhattan_eval_shard_0.json")
+    parser.add_argument("--ours-only", action="store_true", help="Refresh only CalibratedWM (`ours`) while reusing existing baselines and downstream results.")
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Running Manhattan evaluation shard {args.shard_id}/{args.num_shards} (mode={args.mode}) on {device}", flush=True)
+    print(f"Running Manhattan evaluation shard {args.shard_id}/{args.num_shards} (mode={args.mode}, ours_only={args.ours_only}) on {device}", flush=True)
     if device.type == "cuda":
         print(f"GPU: {torch.cuda.get_device_name(0)}", flush=True)
+
+    existing_by_id: Dict[str, Dict[str, Any]] = {}
+    if args.ours_only and os.path.exists(args.out_path):
+        with open(args.out_path, "r") as f:
+            existing_data = json.load(f)
+            for r in existing_data.get("records", []):
+                existing_by_id[r["id"]] = r
+        print(f"Loaded {len(existing_by_id)} existing records from {args.out_path} for --ours-only refresh.", flush=True)
 
     tok_sp = load_vafa_tokenizer("datasets/nyc-taxi/shortest-paths/tokenizer.pt")
     world_sp = DFAWorld.from_manhattan_dir(
@@ -318,7 +335,14 @@ def main() -> None:
 
     records = []
     for spec in my_specs:
-        rec = evaluate_single_spec(spec, world_sp, tok_sp, device)
+        rec = evaluate_single_spec(
+            spec,
+            world_sp,
+            tok_sp,
+            device,
+            existing_rec=existing_by_id.get(spec["id"]),
+            ours_only=args.ours_only,
+        )
         records.append(rec)
         # Incremental checkpoint save
         os.makedirs(os.path.dirname(args.out_path) or ".", exist_ok=True)

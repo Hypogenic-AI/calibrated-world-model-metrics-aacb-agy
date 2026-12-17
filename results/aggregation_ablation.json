@@ -1,0 +1,245 @@
+[
+  {
+    "weights": [
+      0.4,
+      0.2,
+      0.4
+    ],
+    "alpha_on": 0.85,
+    "manhattan_neural_mean_rho": 0.6534552373003504,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.5803530089902219,
+      "shortest_path_optimality": 0.589765969417474,
+      "random_detour_robustness": 0.7143939824408558,
+      "adversarial_detour_robustness": 0.72930798835285
+    },
+    "manhattan_goal_mean_rho": 0.6925162265040472,
+    "manhattan_worst_gap": 0.034079491272268614,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7610288536899914,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6929785264692101,
+      "shortest_path_optimality": 0.6929785264692101,
+      "random_detour_robustness": 0.8290791809107727,
+      "adversarial_detour_robustness": 0.8290791809107727
+    },
+    "synthetic_worst_gap": 0.24392743425057273,
+    "synthetic_shortcut_gap": 0.4463686115284059
+  },
+  {
+    "weights": [
+      0.4,
+      0.2,
+      0.4
+    ],
+    "alpha_on": 0.9,
+    "manhattan_neural_mean_rho": 0.6629657148441668,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.5915012154546777,
+      "shortest_path_optimality": 0.6010641680653183,
+      "random_detour_robustness": 0.7221743568956681,
+      "adversarial_detour_robustness": 0.737123118961003
+    },
+    "manhattan_goal_mean_rho": 0.6992630559121769,
+    "manhattan_worst_gap": 0.028286075560280233,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7610288536899914,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6929785264692101,
+      "shortest_path_optimality": 0.6929785264692101,
+      "random_detour_robustness": 0.8290791809107727,
+      "adversarial_detour_robustness": 0.8290791809107727
+    },
+    "synthetic_worst_gap": 0.24930434655858746,
+    "synthetic_shortcut_gap": 0.4472142625194705
+  },
+  {
+    "weights": [
+      0.4,
+      0.2,
+      0.4
+    ],
+    "alpha_on": 1.0,
+    "manhattan_neural_mean_rho": 0.6694998710792104,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.5974792392109801,
+      "shortest_path_optimality": 0.6070360730648932,
+      "random_detour_robustness": 0.730421553817769,
+      "adversarial_detour_robustness": 0.7430626182231994
+    },
+    "manhattan_goal_mean_rho": 0.7044660763126904,
+    "manhattan_worst_gap": 0.017534176831848297,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7610288536899914,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6929785264692101,
+      "shortest_path_optimality": 0.6929785264692101,
+      "random_detour_robustness": 0.8290791809107727,
+      "adversarial_detour_robustness": 0.8290791809107727
+    },
+    "synthetic_worst_gap": 0.2599123647077892,
+    "synthetic_shortcut_gap": 0.4488943921601588
+  },
+  {
+    "weights": [
+      0.4,
+      0.25,
+      0.35
+    ],
+    "alpha_on": 0.85,
+    "manhattan_neural_mean_rho": 0.6193620514954791,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.5385068426961052,
+      "shortest_path_optimality": 0.5474784259069709,
+      "random_detour_robustness": 0.6870070643599169,
+      "adversarial_detour_robustness": 0.7044558730189231
+    },
+    "manhattan_goal_mean_rho": 0.6594456658172643,
+    "manhattan_worst_gap": 0.052893715592564616,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7610288536899914,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6929785264692101,
+      "shortest_path_optimality": 0.6929785264692101,
+      "random_detour_robustness": 0.8290791809107727,
+      "adversarial_detour_robustness": 0.8290791809107727
+    },
+    "synthetic_worst_gap": 0.2390861690464039,
+    "synthetic_shortcut_gap": 0.473006254006601
+  },
+  {
+    "weights": [
+      0.4,
+      0.25,
+      0.35
+    ],
+    "alpha_on": 0.9,
+    "manhattan_neural_mean_rho": 0.6290339732200725,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.5498166173701907,
+      "shortest_path_optimality": 0.5592608330682942,
+      "random_detour_robustness": 0.6947874388147292,
+      "adversarial_detour_robustness": 0.7122710036270761
+    },
+    "manhattan_goal_mean_rho": 0.6660006089849807,
+    "manhattan_worst_gap": 0.051293210508790765,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7610288536899914,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6929785264692101,
+      "shortest_path_optimality": 0.6929785264692101,
+      "random_detour_robustness": 0.8290791809107727,
+      "adversarial_detour_robustness": 0.8290791809107727
+    },
+    "synthetic_worst_gap": 0.2444672444583179,
+    "synthetic_shortcut_gap": 0.4740763889265963
+  },
+  {
+    "weights": [
+      0.4,
+      0.25,
+      0.35
+    ],
+    "alpha_on": 1.0,
+    "manhattan_neural_mean_rho": 0.6316681253505934,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.5533711179820462,
+      "shortest_path_optimality": 0.5629730983383002,
+      "random_detour_robustness": 0.6975883736184615,
+      "adversarial_detour_robustness": 0.7127399114635653
+    },
+    "manhattan_goal_mean_rho": 0.6733492231818612,
+    "manhattan_worst_gap": 0.046835380297600177,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7610288536899914,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6929785264692101,
+      "shortest_path_optimality": 0.6929785264692101,
+      "random_detour_robustness": 0.8290791809107727,
+      "adversarial_detour_robustness": 0.8290791809107727
+    },
+    "synthetic_worst_gap": 0.25508830339945865,
+    "synthetic_shortcut_gap": 0.47620193655031395
+  },
+  {
+    "weights": [
+      0.45,
+      0.3,
+      0.25
+    ],
+    "alpha_on": 0.85,
+    "manhattan_neural_mean_rho": 0.5335010802630739,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.4422121897567476,
+      "shortest_path_optimality": 0.45095952888681506,
+      "random_detour_robustness": 0.6068692074753513,
+      "adversarial_detour_robustness": 0.6339633949333817
+    },
+    "manhattan_goal_mean_rho": 0.596338867058362,
+    "manhattan_worst_gap": 0.09406663573913693,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7272465907060703,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6555202277411447,
+      "shortest_path_optimality": 0.6555202277411447,
+      "random_detour_robustness": 0.7989729536709961,
+      "adversarial_detour_robustness": 0.7989729536709961
+    },
+    "synthetic_worst_gap": 0.23609975250951099,
+    "synthetic_shortcut_gap": 0.5231431482300712
+  },
+  {
+    "weights": [
+      0.45,
+      0.3,
+      0.25
+    ],
+    "alpha_on": 0.9,
+    "manhattan_neural_mean_rho": 0.5311908852659406,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.4393039619834113,
+      "shortest_path_optimality": 0.4482156806437671,
+      "random_detour_robustness": 0.6054687400734851,
+      "adversarial_detour_robustness": 0.6317751583630989
+    },
+    "manhattan_goal_mean_rho": 0.5946065997280319,
+    "manhattan_worst_gap": 0.0919631155544845,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7447293281248256,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6765905207756815,
+      "shortest_path_optimality": 0.6765905207756815,
+      "random_detour_robustness": 0.8128681354739699,
+      "adversarial_detour_robustness": 0.8128681354739699
+    },
+    "synthetic_worst_gap": 0.2416117894363211,
+    "synthetic_shortcut_gap": 0.5243779500471704
+  },
+  {
+    "weights": [
+      0.45,
+      0.3,
+      0.25
+    ],
+    "alpha_on": 1.0,
+    "manhattan_neural_mean_rho": 0.5550505664295553,
+    "manhattan_neural_per_task": {
+      "valid_route_rate": 0.4669321258301062,
+      "shortest_path_optimality": 0.47533135739859356,
+      "random_detour_robustness": 0.6278762185033443,
+      "adversarial_detour_robustness": 0.6500625639861772
+    },
+    "manhattan_goal_mean_rho": 0.6114982017108198,
+    "manhattan_worst_gap": 0.08784228340068426,
+    "manhattan_auroc": 1.0,
+    "synthetic_goal_mean_rho": 0.7447293281248256,
+    "synthetic_goal_per_task": {
+      "valid_route_rate": 0.6765905207756815,
+      "shortest_path_optimality": 0.6765905207756815,
+      "random_detour_robustness": 0.8128681354739699,
+      "adversarial_detour_robustness": 0.8128681354739699
+    },
+    "synthetic_worst_gap": 0.2524970760884191,
+    "synthetic_shortcut_gap": 0.5268307166451748
+  }
+]

@@ -8,25 +8,25 @@
       "gap": 0.010000000000000009
     },
     "downstream_calibration_spearman": {
-      "value": 0.9296303367612508,
+      "value": 0.9381896493459368,
       "direction": "max",
       "target": 0.88,
       "satisfied": true,
-      "gap": 0.04963033676125084
+      "gap": 0.058189649345936845
     },
     "incoherence_discrimination_gap": {
-      "value": 0.4933981714262626,
+      "value": 0.6716452307142987,
       "direction": "max",
       "target": 0.25,
       "satisfied": true,
-      "gap": 0.24339817142626258
+      "gap": 0.4216452307142987
     },
     "hyperparam_instability": {
-      "value": 0.00035730874885989323,
+      "value": 5.232215281619629e-05,
       "direction": "min",
       "target": 0.03,
       "satisfied": true,
-      "gap": -0.029642691251140104
+      "gap": -0.0299476778471838
     }
   },
   "overall_satisfied": true,
@@ -34,19 +34,19 @@
   "eval_meta": {
     "eval_version": 1,
     "generated_by": "rule_maker",
-    "elapsed_seconds": 25.472,
+    "elapsed_seconds": 14.778,
     "num_calibration_models": 27,
     "runner_per_downstream_spearman": {
-      "valid_route": 0.893746901222172,
-      "sp_opt": 0.8844117211955258,
-      "rand_detour": 0.9711445389062673,
-      "adv_detour": 0.9692181857210381
+      "valid_route": 0.9025754567747898,
+      "sp_opt": 0.8931720751381836,
+      "rand_detour": 0.9817847699964852,
+      "adv_detour": 0.9752262954742887
     },
     "runner_per_subgroup_gap": {
-      "potemkin": 0.4933981714262626,
-      "relabeling": 0.8658057960540222,
-      "state_conflation": 0.8791419378929183,
-      "untrained": 0.9353271646694229
+      "potemkin": 0.6716452307142987,
+      "relabeling": 0.9454719725900192,
+      "state_conflation": 0.9465433039598902,
+      "untrained": 0.9509426222416695
     },
     "baseline_vafa": {
       "oracle_true_dfa_score": 1.0,

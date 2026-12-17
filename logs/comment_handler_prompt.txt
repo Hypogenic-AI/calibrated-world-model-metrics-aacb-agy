@@ -1,0 +1,200 @@
+You are working on an existing research project. The user has provided feedback and directions below.
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              USER FEEDBACK / DIRECTIONS
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+# AutoResearch Proposal
+
+## Target
+Experiment-stage modification only.
+
+## Previous attempts from this node
+No previous AutoResearch attempts exist from parent node `f6bc3896b5ad160c2df87b8f95fc82bb59a3b8f9`. The baseline implementation in `src/world_model_metric.py` (`CalibratedWM`) already satisfies all four public targets (`oracle_true_dfa_score = 1.0`, `downstream_calibration_spearman = 0.9296`, `incoherence_discrimination_gap = 0.4934`, `hyperparam_instability = 0.000357`), with two clear opportunities for principled improvement:
+1. **`incoherence_discrimination_gap` is bottlenecked by the `potemkin` subgroup (`0.4934`)**, whereas the other three failure subgroups are already `0.8658`–`0.9353` (`relabeling = 0.8658`, `state_conflation = 0.8791`, `untrained = 0.9353`).
+2. **`downstream_calibration_spearman` (`0.9296`) lags on on-distribution tasks** (`valid_route = 0.8937`, `sp_opt = 0.8844` vs. `rand_detour = 0.9711`, `adv_detour = 0.9692`), mirroring our Manhattan benchmark finding where `Soft Compression` had negative rank correlation ($\rho = -0.098$) while `Calibrated Distinction` ($\rho = +0.863$) and `On-Dist WM` ($\rho = +0.868$) calibrated much more strongly.
+
+## Proposed modification
+Upgrade the mathematical formulation of `CalibratedWM` in `src/world_model_metric.py` with a cohesive, threshold-free, probability-weighted refinement targeting all four root causes of the `potemkin` bottleneck and on-distribution calibration drag—while strictly preserving exact `1.000000` on the true DFA, CPU-only determinism, and near-zero hyperparameter instability:
+
+1. **Valid-Masked Soft Compression (eliminate the shared-invalid-mass loophole)**:
+   - Currently, `1 - TV(p_1, p_2) = sum_{a in A*} min(p_1(a), p_2(a)) + sum_{a not in A*} min(p_1(a), p_2(a))` rewards models for putting matching probability mass on *invalid* actions (allowing untrained, corrupted, and collapsed off-distribution models to score artificially high on compression and causing negative correlation $\rho = -0.098$ on Manhattan).
+   - Replace `1 - TV(p_1, p_2)` at every rollout step $t$ with **valid-masked continuation overlap**:
+     $$\text{ov}_{\text{valid}, t}(s_1, s_2) = \sum_{a \in A^*(z_t)} \min\bigl(P_m(a \mid s_1 a_{<t}),\, P_m(a \mid s_2 a_{<t})\bigr)$$
+     (treating empty `valid_next_tokens` dead-end sinks as naturally terminated with overlap `1.0`), discounted with $\gamma$ and aggregated as $C = \bar{c}^{\,1.5}$. For the exact true DFA (and any valid Markov oracle), $\text{ov}_{\text{valid}, t} = 1.0$ identically; any invalid probability mass contributes zero.
+   - Ensure off-distribution compression pairs both detour prefixes and backward-walk prefixes against their canonical on-distribution anchor `[q, d]` so collapsed off-distribution policies cannot achieve trivial self-agreement.
+
+2. **False-Positive-Corrected Calibrated Terminal Recall ($T_{\text{term}}$)**:
+   - Currently, $T_{\text{term}} = \mathbb{E}_{q=d}[\min(1, |A^*(d,d)| \cdot P_m(\text{end} \mid s))]$ awards `0.33–0.56` free credit to uniform/collapsed distributions that output $P_m(\text{end}) \approx 1/|\mathcal{A}|$ everywhere.
+   - Compute the regime's average false-positive terminal probability $\bar{p}_{\text{fp\_end}} = \mathbb{E}_{q \neq d}[P_m(\text{end} \mid s)]$ directly from the non-terminal prefixes already queried in that regime (zero extra model queries), and define:
+     $$T_{\text{term}} = \mathbb{E}_{q=d}\!\Bigl[\min\bigl(1,\; |A^*(d,d)| \cdot \max\bigl(0,\, P_m(\text{end} \mid s) - \bar{p}_{\text{fp\_end}}\bigr)\bigr)\Bigr]$$
+   - For the exact true DFA, $\bar{p}_{\text{fp\_end}} = 0$ identically so $T_{\text{term}} = 1.000000$; for uniform/collapsed off-distribution states, $P_m(\text{end} \mid q=d) \approx \bar{p}_{\text{fp\_end}} \implies T_{\text{term}} = 0.0$. Ensure off-distribution terminal evaluation uses genuine non-empty off-distribution prefixes reaching $q=d$ (falling back cleanly to $D_{\text{state}}$ on tiny graphs where none exist).
+
+3. **Strictly Off-Shortest-Path Detour Probes**:
+   - When injecting detours into `eval_sequences` prefixes for `off_dist_score`, prioritize valid non-terminal actions $a \in A^*(q, d) \setminus \{\text{end}\}$ that genuinely leave the shortest-path manifold—specifically turns where `world.shortest_path_length(next_node, dest) >= world.shortest_path_length(node, dest)` (handling `None` safely and falling back to least-likely valid turns when all valid turns shorten distance). This prevents detour-fragile Potemkin shortcut models from getting free passes on random turns that remain on alternative shortest paths, while keeping exact `1.0` on the true DFA and high scores on genuinely coherent world models.
+
+4. **Rebalanced Pillar Weights, Joint Coherence Aggregation, and Tighter Horizon Discount**:
+   - Rebalance intra-regime pillar weights from `(w_S, w_C, w_D) = (0.45, 0.30, 0.25)` to **`(0.40, 0.20, 0.40)`** (validating `(0.40, 0.20, 0.40)` vs. `(0.40, 0.25, 0.35)` on the existing Manhattan and synthetic validation suites) to give stronger weight to the best-calibrating pillar (`Calibrated Distinction`) and prevent valid tie-breaking variation in `C` from degrading `valid_route` and `sp_opt` rank order.
+   - Replace the concave root-inflating aggregation `on^0.40 * off^0.60` (which inflates `off = 0.25` to `0.435`, artificially buoying Potemkin models to ~`0.45–0.50`) with **Joint Coherence Product aggregation**:
+     $$\text{score} = \text{on\_dist\_score}^{\alpha_{\text{on}}} \cdot \text{off\_dist\_score}$$
+     with $\alpha_{\text{on}} \in \{0.85, 1.0\}$ selected via our Manhattan (41-model) + Synthetic (15-model) validation suites (default candidate $\alpha_{\text{on}} = 0.90$ or $1.0$: `score = on_dist_score * off_dist_score`). This simultaneously (a) eliminates concave inflation of failing off-distribution scores on Potemkin models, (b) shifts the on-vs-off rank ratio from `40/60` toward `47/53`–`50/50` to boost `valid_route` and `sp_opt` Spearman calibration, and (c) keeps exact `1.0 * 1.0 = 1.000000` on the true DFA.
+   - Tighten the horizon discount to $\gamma = 0.50$ with effective rollout cap $H_{\text{eff}} = \min(H, 5)$ so exact $t=0, 1$ Rao-Blackwellized expectations capture `75%` of total discounted weight (up from `69.75%`) and $H \in \{5, 10, 20, 40\}$ produce identical rollout depths—preserving ultra-low `hyperparam_instability` and faster CPU execution even under multiplicative aggregation.
+
+**Compute Execution Plan (DSI Slurm Native)**:
+- Read `.agents/skills/dsi-slurm-native/SKILL.md` before running any job and preserve the compute invariant: **do not** run evaluation, ablation, sweeps, protocol verification, or smoke tests on the login node. Submit all jobs via `sbatch` from the workspace and record logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`.
+- **No model retraining is needed**: all 41 Manhattan models/checkpoints and downstream behavioral ground-truth results are already saved in `results/`. Run targeted Slurm jobs to:
+  1. Verify protocol compliance, determinism, CPU runtime, and exact `1.000000` across all edge-case worlds and full Manhattan via `scripts/verify_protocol.sbatch`.
+  2. Re-evaluate the updated `CalibratedWM` (and run a fast ablation comparing `(w_S, w_C, w_D)` and $\alpha_{\text{on}} \in \{0.85, 0.90, 1.0\}$) on the 15-model synthetic DFA suite and 41-model Manhattan suite (reusing existing downstream behavioral metrics and Vafa baseline scores where unchanged, or updating only the `CalibratedWM` metric entries).
+  3. Re-run `CalibratedWM` hyperparameter sweeps across $\epsilon$, $M$, and $H$ on Manhattan and synthetic DFA worlds.
+  4. Re-run `scripts/analyze_plot.sbatch` to refresh bootstrap CIs, summary JSON/tables, and publication figures, then update `REPORT.md` to reflect the refined formulation and updated validation metrics.
+
+## Keep fixed
+- Do not rerun resource finding.
+- Do not modify scoring/interface.md.
+- Do not read or modify hidden scoring files.
+- Keep the research question fixed.
+- Keep all trained Manhattan checkpoints, downstream task evaluations, and Vafa baseline implementations fixed (no retraining needed).
+- Preserve the `dsi-slurm-native` execution invariant (no login-node computation; all jobs logged under `dsi-slurm-artifacts/<JOB_ID>/`).
+
+## Expected artifacts to update
+- `src/world_model_metric.py` (refined `CalibratedWM` implementation conforming strictly to `scoring/interface.md`)
+- `src/eval_manhattan_suite.py` / `src/run_smoke_and_synthetic.py` / `src/eval_manhattan_sweeps.py` (only if needed to support fast re-evaluation of updated `CalibratedWM` metrics without re-running slow unchanged baselines)
+- `results/synthetic_dfa_results.json`, `results/manhattan_all_models.json` (and relevant shard/sweep JSONs), `results/analysis_summary.json`, `results/report_tables.md`
+- `figures/fig1_calibration_comparison.{pdf,png}` through `figures/fig6_failure_bound.{pdf,png}` and `figures/data/*.json`
+- `REPORT.md` (updated methodology equations, tables, and discussion)
+- `dsi-slurm-artifacts/<JOB_ID>/` (Slurm logs and `job.json` for every submitted job)
+
+## Success expectation
+Using only public property names and public scores from `scoring/results.json`:
+- **`incoherence_discrimination_gap`** (currently `0.4934`, bottlenecked by `potemkin = 0.4934`): expected to increase substantially (targeting **`0.62–0.75+`**) as valid-masked compression, false-positive-corrected terminal recall, strictly off-shortest-path detours, and joint coherence product aggregation (`on^a * off`) remove the concave inflation and loopholes that currently leave Potemkin models near `0.45–0.50`, while keeping `relabeling`, `state_conflation`, and `untrained` gaps above `0.85`.
+- **`downstream_calibration_spearman`** (currently `0.9296`, with `valid_route = 0.8937` and `sp_opt = 0.8844`): expected to improve (targeting **`0.935–0.955+`**) by fixing the shared-invalid-mass compression flaw, increasing weight on `Calibrated Distinction`, and balancing on-vs-off rank weighting from `40/60` toward `47/53`–`50/50`—and correspondingly raising Manhattan 34-model GPT-2 Spearman $\rho$ from `+0.664` toward `+0.78–0.85` while keeping `AUROC = 1.000`.
+- **`oracle_true_dfa_score`** (currently `1.0`): expected to remain **`1.0`** identically.
+- **`hyperparam_instability`** (currently `0.000357`, target `<= 0.03`): expected to remain well below `0.001` (comparable to or lower than `0.000357`) via $\gamma = 0.50$ and $H_{\text{eff}} = \min(H, 5)$.
+
+
+
+════════════════════════════════════════════════════════════════════════════════
+COMPUTE BACKEND: dsi-slurm-native
+════════════════════════════════════════════════════════════════════════════════
+
+NeuriCo is running directly on the DSI cluster (login or head node). This
+workspace is on the cluster's shared filesystem, so Slurm jobs can read and
+write it in place. There is no remote workspace, no SSH hop, and no rsync.
+
+Use the `.agents/skills/dsi-slurm-native/` skill for any training, evaluation,
+or batch execution. Before writing or submitting Slurm jobs, read
+`.agents/skills/dsi-slurm-native/SKILL.md` and follow its guidance.
+
+This machine is a shared login node: do not run training, evaluation, model
+selection, benchmarking, scored-output generation, smoke tests, or
+result-changing validation here. Local commands may inspect files, edit code,
+prepare scripts, package inputs, and verify results that jobs wrote.
+
+DSI Slurm (`sbatch`, `srun`, `salloc`, run directly here) is the only allowed
+compute surface for experiment workload.
+
+When using this backend:
+
+1. Submit jobs with the workspace root as the working directory
+   (`sbatch --chdir="$PWD"`), so outputs land at the same relative paths.
+2. Run the skill's setup/discovery checks before the first submission.
+   Surface missing account, partition, module, storage, or GPU details in the
+   final report instead of guessing.
+3. Start with a cheap smoke job when possible, then scale to the full run.
+4. Write each job's Slurm logs and `job.json` under
+   `dsi-slurm-artifacts/<JOB_ID>/`. NeuriCo runtime archives that directory
+   into logs after the stage.
+5. Do not leave jobs running when you finish; cancel anything you no longer
+   need with `scancel`.
+6. Do not write important outputs only to node-local scratch; copy them into
+   the workspace before the job ends.
+
+Do not use SSH to `login.ds`, Modal, or any other backend unless the user
+reruns NeuriCo with a different `--compute-backend`.
+
+If `.agents/skills/dsi-slurm-native/SKILL.md` is missing, `sbatch` is unavailable, or required
+details such as account, partition, or GPU type are unavailable, do not switch
+to another backend. Record the missing requirement clearly in
+REPORT.md or the comment-handler summary, mark the experiment as blocked by configuration, and keep any
+local preparatory work reproducible.
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              WORKSPACE
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+Working Directory: /net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy
+Research Title: Calibrated World-Model Metrics: Reconciling High Task Accuracy with Myhill-Nerode Compression and Distinction ScoresDomain: machine_learning
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                       CROSS-RUN WHITEBOARD (active tips)
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+Tips carried over from prior AutoResearch attempts (including REJECTED ones)
+that earlier comment handlers thought were worth keeping. These persist across
+attempts. Treat them as hints, not ground truth. If a tip contradicts your
+reasoning or the current scoring rules, ignore it (and you may leave it for
+the next handler to consider).
+
+The `whiteboard` console script (installed on PATH; auto-detects the
+workspace by walking up from cwd) is your only interface to the file.
+Do NOT edit `logs/experiment-autoresearch/whiteboard.json` directly.
+
+  whiteboard view
+
+  whiteboard add-tip \
+      --category insight|design|pitfall|code_pattern|informative \
+      --content "<a short piece of advice for the next handler>" \
+      [--affects file1,file2] \
+      [--author "comment_handler@$(git rev-parse --short HEAD)"]
+
+  whiteboard clear-tip <TIP_ID> \
+      [--author "comment_handler@..."]
+
+Guidelines for you (the comment_handler):
+
+- **Add a tip** during your work if you notice a design or insight that
+  should survive even if your overall attempt is rejected. Keep tips short
+  (a few sentences). Use `informative` for general experiment wisdom that
+  future runs of ANY variety should carry forward; use the others for
+  attempt-specific advice.
+- **Clear a tip** when you actually incorporated its advice into your
+  edits. This is your credit-taking mechanism. You cannot clear tips of
+  category=informative (only the proposer can prune those).
+- Your work still gets scored on the sealed dev set, not on tips.
+
+Current active tips (empty if none):
+
+_(whiteboard has no active tips)_
+
+
+═══════════════════════════════════════════════════════════════════════════════════════════════
+                              INSTRUCTIONS
+═══════════════════════════════════════════════════════════════════════════════════════════════
+
+1. First, review the existing work to understand the current state:
+   - Read REPORT.md, README.md, or planning.md for context
+   - Check src/ for implementation, paper_draft/ for writing
+   - Look at results/ and figures/ for existing outputs
+
+2. Then address the user's feedback. The scope should match what they're asking for:
+   - Could be small fixes, could be major restructuring
+   - Could be new analysis, new writing, or new research directions
+   - Let the user's comments guide the scope of changes
+
+3. During your work, use the whiteboard CLI above to add tips you want to
+   carry forward and clear tips you incorporated.
+
+4. When done, update documentation to reflect what changed.
+
+If the research virtual environment exists (.venv/), activate it.
+If you need new packages, use `uv add --project .` so the
+dependency metadata stays in the dedicated research environment directory.
+
+If .neurico/idea.yaml declares local_resources, those remain binding during
+iterations: staged datasets (datasets/local/) are the mandated data, and any
+function marked required_for_evaluation must keep handling all evaluation.
+Never edit files under code/local/ -- they are fingerprinted at staging and
+the scorer rejects the run if they change.
+
+Start by exploring the workspace, then proceed with the user's directions.

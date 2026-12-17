@@ -187,7 +187,7 @@ def main() -> None:
     eps_grid = [1e-5, 1e-4, 1e-3, 1e-2, 5e-2, 1e-1]
     m_grid = [5, 10, 20, 30, 50]
     h_grid = [3, 5, 10, 20, 40]
-    gamma_grid = [0.45, 0.55, 0.65, 0.75, 0.85]
+    gamma_grid = [0.40, 0.50, 0.60, 0.70, 0.80]
 
     sweeps = {"epsilon": {}, "num_samples": {}, "max_suffix_len": {}, "gamma": {}}
     for mname, m in sweep_models:

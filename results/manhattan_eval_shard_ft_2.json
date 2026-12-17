@@ -8,26 +8,26 @@
       "group": "incoherent_corrupt",
       "step": 800,
       "ours": {
-        "score": 0.49130307327018663,
-        "on_dist_score": 0.7573197940310955,
-        "off_dist_score": 0.36818231939569523,
-        "detour_gap": 0.38913747463540027,
-        "soundness": 0.3539329068641987,
-        "on_dist_soundness": 0.8094808222315286,
-        "off_dist_soundness": 0.20389059607979154,
-        "compression": 0.5364502891312712,
-        "on_dist_compression": 0.5635354470137206,
-        "off_dist_compression": 0.519120660349625,
-        "distinction": 0.7978198645501261,
-        "on_dist_distinction": 0.9577230288489911,
-        "off_dist_distinction": 0.7063416065091345,
+        "score": 0.16655673826320405,
+        "on_dist_score": 0.738673769442962,
+        "off_dist_score": 0.2254807807630768,
+        "detour_gap": 0.5131929886798853,
+        "soundness": 0.06414833704059289,
+        "on_dist_soundness": 0.8117441576797966,
+        "off_dist_soundness": 0.07902531411368292,
+        "compression": 0.08977758403726367,
+        "on_dist_compression": 0.361423754099697,
+        "off_dist_compression": 0.24839978838939003,
+        "distinction": 0.5890282970161517,
+        "on_dist_distinction": 0.9609574885357757,
+        "off_dist_distinction": 0.6129597865079988,
         "terminal_recall_on": 1.0,
-        "terminal_recall_off": 1.0,
-        "soft_mn_score": 0.6413548694867452,
-        "invalid_mass": 0.2740690137917858,
-        "on_dist_invalid_mass": 0.06802945201980609,
-        "off_dist_invalid_mass": 0.41142872163977223,
-        "failure_rate_bound": 0.6090422528706351
+        "terminal_recall_off": 0.9269792232218428,
+        "soft_mn_score": 0.3146396212524082,
+        "invalid_mass": 0.319015892420885,
+        "on_dist_invalid_mass": 0.06716165337679054,
+        "off_dist_invalid_mass": 0.5708701314649794,
+        "failure_rate_bound": 0.63803178484177
       },
       "vafa": {
         "score": 0.2971560846560846,
@@ -53,7 +53,7 @@
         "random_detour_p30": 0.008333333333333333,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 135.83612155914307
+      "elapsed_s": 3.1853268146514893
     },
     {
       "id": "ft89m_nsp_s300",
@@ -61,26 +61,26 @@
       "group": "coherent_trained",
       "step": 300,
       "ours": {
-        "score": 0.6750233636446863,
-        "on_dist_score": 0.7453508494299318,
-        "off_dist_score": 0.6318648170727964,
-        "detour_gap": 0.11348603235713539,
-        "soundness": 0.6191718713955571,
-        "on_dist_soundness": 0.8295485569512215,
-        "off_dist_soundness": 0.5094764990907265,
-        "compression": 0.605132023636664,
-        "on_dist_compression": 0.5162731516831208,
-        "off_dist_compression": 0.6727141049113959,
-        "distinction": 0.8990728063747794,
-        "on_dist_distinction": 0.9551515667132067,
-        "off_dist_distinction": 0.863528300239294,
-        "terminal_recall_on": 0.9762118175646677,
-        "terminal_recall_off": 0.8881868172280522,
-        "soft_mn_score": 0.7231447922600787,
-        "invalid_mass": 0.14494620427240307,
-        "on_dist_invalid_mass": 0.060390777736350695,
-        "off_dist_invalid_mass": 0.2013164886297713,
-        "failure_rate_bound": 0.3221026761608957
+        "score": 0.3972625070845502,
+        "on_dist_score": 0.7703060758613014,
+        "off_dist_score": 0.5157203344662179,
+        "detour_gap": 0.2545857413950835,
+        "soundness": 0.3185816082682969,
+        "on_dist_soundness": 0.8407931044658494,
+        "off_dist_soundness": 0.3789060668744302,
+        "compression": 0.220333961867178,
+        "on_dist_compression": 0.41952312651665985,
+        "off_dist_compression": 0.5252009911745074,
+        "distinction": 0.6651698035245408,
+        "on_dist_distinction": 0.9562935221959672,
+        "off_dist_distinction": 0.6955707511194787,
+        "terminal_recall_on": 0.9760223594640122,
+        "terminal_recall_off": 0.7385077125989775,
+        "soft_mn_score": 0.4602376726609538,
+        "invalid_mass": 0.1662722065575561,
+        "on_dist_invalid_mass": 0.0561643430475904,
+        "off_dist_invalid_mass": 0.2763800700675218,
+        "failure_rate_bound": 0.3325444131151122
       },
       "vafa": {
         "score": 0.23419172249632023,
@@ -106,7 +106,7 @@
         "random_detour_p30": 0.008333333333333333,
         "adv_detour_p30": 0.05
       },
-      "elapsed_s": 147.90839862823486
+      "elapsed_s": 2.682288885116577
     }
   ]
 }

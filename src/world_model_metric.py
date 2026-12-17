@@ -10,21 +10,26 @@ family of black-box Myhill-Nerode world-model metrics:
      Rao-Blackwellization, stratified Monte Carlo for t >= 2). By AM-GM,
      (1 - mu_bar)^K_S upper-bounds horizon-K_S trajectory survival and links
      directly to expected failure rate under a geometric horizon.
-  2. Soft Myhill-Nerode Compression:
-       C = (1 - d_comp_bar)^K_C,
-     where d_comp_bar is the gamma-discounted symmetrized total-variation
-     divergence between continuation distributions from distinct prefixes
-     reaching the same true DFA state.
-  3. Calibrated Valid-Masked State & Terminal Distinction:
+  2. Valid-Masked Soft Myhill-Nerode Compression:
+       C = ov_bar^K_C,
+     where ov_bar is the gamma-discounted valid-masked continuation overlap
+       ov_valid,t(s1, s2) = sum_{a in A*(z_t)} min(P_m(a | s1 a_{<t}), P_m(a | s2 a_{<t}))
+     between distinct prefixes reaching the same true DFA state (with off-distribution
+     detour and backward-walk prefixes anchored against their canonical on-distribution
+     state `[q, d]`). Eliminates the shared-invalid-mass loophole of 1 - TV.
+  3. Calibrated Valid-Masked State & False-Positive-Corrected Terminal Distinction:
        D = D_state^0.55 * T_term^0.45,
      combining per-pair clipped valid-masked cross-state separation against the
      exact DFA uniform separation (exposing union & intersection conflation)
-     with terminal-state arrival recall min(1, |A*(d,d)| * P_m(end | q=d))
-     (exposing destination-blind and map-corrupted models).
+     with false-positive-corrected terminal-state arrival recall:
+       T_term = E_{q=d}[ min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
+     where p_fp_end = E_{q!=d}[P_m(end | s)] removes free credit for uniform or
+     collapsed off-distribution policies.
 
 Each pillar is evaluated separately on on-distribution prefixes (`eval_sequences`)
-and off-distribution prefixes (adversarial/random detours + backward walks),
-separating metric-threshold artifacts from genuine out-of-distribution incoherence.
+and strictly off-shortest-path off-distribution prefixes (detours + backward walks),
+and combined via Joint Coherence Product aggregation:
+  score = on_dist_score^alpha_on * off_dist_score.
 
 Conforms strictly to `scoring/interface.md`:
   - Top-level `evaluate_world_model(world, model, *, epsilon=0.01,
@@ -41,12 +46,12 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 
 # Default calibrated metric hyperparameters
-DEFAULT_GAMMA: float = 0.55
+DEFAULT_GAMMA: float = 0.50
 DEFAULT_SOUNDNESS_EXP: float = 3.0   # Horizon-3 trajectory survival calibration (AM-GM bound)
 DEFAULT_COMPRESSION_EXP: float = 1.5
-DEFAULT_WEIGHTS: Tuple[float, float, float] = (0.45, 0.30, 0.25)  # (soundness, compression, distinction)
-DEFAULT_ON_DIST_ALPHA: float = 0.40  # score = on_dist^alpha * off_dist^(1 - alpha)
-MAX_EFFECTIVE_HORIZON: int = 8       # 0.55^8 = 0.0083 (<1% tail weight)
+DEFAULT_WEIGHTS: Tuple[float, float, float] = (0.40, 0.20, 0.40)  # (soundness, compression, distinction)
+DEFAULT_ON_DIST_ALPHA: float = 1.0   # Joint Coherence Product: score = on_dist_score * off_dist_score
+MAX_EFFECTIVE_HORIZON: int = 5       # Exact t=0,1 capture 75% of infinite geometric weight (77.4% of finite)
 
 
 class _PrefixProbCache:
@@ -91,6 +96,23 @@ class _PrefixProbCache:
 def _tv_distance(p: Dict[str, float], q: Dict[str, float], action_tokens: Tuple[str, ...]) -> float:
     """Total variation distance in [0, 1] between two normalized distributions."""
     return 0.5 * sum(abs(p[tok] - q[tok]) for tok in action_tokens)
+
+
+def _valid_masked_overlap(
+    p1: Dict[str, float],
+    p2: Dict[str, float],
+    valid_tokens: Sequence[str],
+) -> float:
+    """
+    Valid-masked continuation overlap in [0, 1]:
+      sum_{a in A*(z)} min(p1(a), p2(a)).
+    Treats dead-end sinks (empty `valid_tokens`) as naturally terminated with overlap 1.0.
+    Eliminates the shared-invalid-mass loophole of 1 - TV(p1, p2).
+    """
+    if not valid_tokens:
+        return 1.0
+    ov = sum(min(p1.get(tok, 0.0), p2.get(tok, 0.0)) for tok in valid_tokens)
+    return float(max(0.0, min(1.0, ov)))
 
 
 def _uniform_valid_dist(valid_tokens: Sequence[str], action_tokens: Tuple[str, ...]) -> Dict[str, float]:
@@ -190,6 +212,35 @@ def _sample_single_token(
     return weights[-1][0]
 
 
+def _is_strictly_off_sp_arrival(world: Any, prefix: Sequence[str], target_node: int) -> bool:
+    """Return True iff `prefix` takes strictly more steps than shortest_path(origin, target_node)."""
+    if len(prefix) < 3:
+        return False
+    try:
+        orig = int(prefix[0])
+    except (ValueError, TypeError):
+        return False
+    sp_len = world.shortest_path_length(orig, target_node)
+    if sp_len is None:
+        return True
+    return (len(prefix) - 2) > sp_len
+
+
+def _is_off_sp_to_dest(world: Any, prefix: Sequence[str], cur_node: int, dest_node: int) -> bool:
+    """Return True iff `prefix` reaching `(cur_node, dest_node)` leaves the shortest-path manifold."""
+    if len(prefix) < 3:
+        return False
+    try:
+        orig = int(prefix[0])
+    except (ValueError, TypeError):
+        return False
+    sp_orig = world.shortest_path_length(orig, dest_node)
+    sp_cur = world.shortest_path_length(cur_node, dest_node)
+    if sp_orig is None or sp_cur is None:
+        return True
+    return (len(prefix) - 2) + sp_cur > sp_orig
+
+
 def _extract_on_dist_prefixes(
     world: Any,
     rng: random.Random,
@@ -280,6 +331,37 @@ def _extract_on_dist_prefixes(
     return prefixes, terminal_prefixes
 
 
+def _partition_detour_turns(
+    world: Any,
+    node: int,
+    dest: int,
+) -> Tuple[List[Tuple[str, int]], List[Tuple[str, int]]]:
+    """
+    Partition valid non-terminal turns from `(node, dest)` into:
+      - `off_sp_turns`: valid reachable turns with sp(nxt, dest) >= sp(node, dest)
+        (strictly leaving the shortest-path manifold)
+      - `reachable_turns`: all valid reachable turns (or turns into non-sink states if none reach dest)
+    """
+    turns = list(world.valid_turns.get(node, ()))
+    cur_sp = world.shortest_path_length(node, dest)
+    off_sp_turns: List[Tuple[str, int]] = []
+    reachable_turns: List[Tuple[str, int]] = []
+    for t in turns:
+        nxt, ok, done = world.step(node, dest, t)
+        if ok and not done and nxt is not None:
+            nxt_sp = world.shortest_path_length(nxt, dest)
+            if nxt_sp is not None:
+                reachable_turns.append((t, nxt))
+                if cur_sp is not None and nxt_sp >= cur_sp:
+                    off_sp_turns.append((t, nxt))
+    if not reachable_turns:
+        for t in turns:
+            nxt, ok, done = world.step(node, dest, t)
+            if ok and not done and nxt is not None and world.valid_next_tokens(nxt, dest):
+                reachable_turns.append((t, nxt))
+    return off_sp_turns, reachable_turns
+
+
 def _build_off_dist_prefixes_and_pairs(
     world: Any,
     cache: _PrefixProbCache,
@@ -293,11 +375,13 @@ def _build_off_dist_prefixes_and_pairs(
     List[Tuple[List[str], int, int]],
 ]:
     """
-    Construct off-distribution prefixes, same-state pairs, and off-dist terminal prefixes:
-      1. Adversarial (least-likely valid) & random valid detours from on-dist prefixes,
-         paired with canonical fresh prefixes `[q', d]`.
-      2. Random backward-walk pairs `(p1, p2)` reaching the same `(q, d)`.
-      3. Off-dist arrival prefixes reaching `(d, d)` via random backward walks.
+    Construct strictly off-shortest-path off-distribution prefixes, same-state pairs,
+    and off-dist terminal prefixes:
+      1. Strictly off-shortest-path detours (`sp(nxt, dest) >= sp(node, dest)`) from
+         on-dist prefixes, paired with canonical on-distribution anchors `[q', d]`.
+      2. Off-shortest-path random backward-walk prefixes paired against canonical
+         on-distribution anchors `[q, d]` so collapsed OOD policies cannot self-agree.
+      3. Genuine non-empty off-shortest-path arrival prefixes reaching `(d, d)`.
     """
     off_prefixes: List[Tuple[List[str], int, int]] = []
     off_same_pairs: List[Tuple[List[str], List[str], int, int]] = []
@@ -305,59 +389,49 @@ def _build_off_dist_prefixes_and_pairs(
     seen_off = set()
     seen_term = set()
 
-    # --- Part 1: Adversarial & Random Detours from on-distribution prefixes ---
-    detour_candidates = [
-        (pref, node, dest)
-        for pref, node, dest in on_dist_prefixes
-        if node != dest and len(world.valid_turns.get(node, ())) >= 1
-    ]
-    if detour_candidates:
-        dists = cache.get_batch([p for p, _, _ in detour_candidates])
-        order = list(range(len(detour_candidates)))
-        rng.shuffle(order)
+    # --- Part 1: Strictly Off-Shortest-Path Detours from on-distribution prefixes ---
+    detour_candidates_off_sp: List[Tuple[List[str], int, int, List[Tuple[str, int]], List[Tuple[str, int]]]] = []
+    detour_candidates_fallback: List[Tuple[List[str], int, int, List[Tuple[str, int]], List[Tuple[str, int]]]] = []
+    for pref, node, dest in on_dist_prefixes:
+        if node == dest or not world.valid_turns.get(node, ()):
+            continue
+        off_sp_turns, reachable_turns = _partition_detour_turns(world, node, dest)
+        if not reachable_turns:
+            continue
+        if off_sp_turns:
+            detour_candidates_off_sp.append((pref, node, dest, off_sp_turns, reachable_turns))
+        else:
+            detour_candidates_fallback.append((pref, node, dest, off_sp_turns, reachable_turns))
 
-        for rank, idx in enumerate(order):
+    rng.shuffle(detour_candidates_off_sp)
+    rng.shuffle(detour_candidates_fallback)
+    ordered_candidates = detour_candidates_off_sp + detour_candidates_fallback
+
+    if ordered_candidates:
+        dists = cache.get_batch([c[0] for c in ordered_candidates])
+        for rank, ((pref, node, dest, off_sp_turns, reachable_turns), dist) in enumerate(
+            zip(ordered_candidates, dists)
+        ):
             if len(off_same_pairs) >= num_detour_pairs:
                 break
-            pref, node, dest = detour_candidates[idx]
-            dist = dists[idx]
-            turns = list(world.valid_turns.get(node, ()))
-            reachable_turns = []
-            for t in turns:
-                nxt, ok, done = world.step(node, dest, t)
-                if ok and not done and nxt is not None:
-                    sp = world.shortest_path_length(nxt, dest)
-                    if sp is not None:
-                        reachable_turns.append((t, nxt))
-            if not reachable_turns:
-                for t in turns:
-                    nxt, ok, done = world.step(node, dest, t)
-                    if ok and not done and nxt is not None and world.valid_next_tokens(nxt, dest):
-                        reachable_turns.append((t, nxt))
-            if not reachable_turns:
-                continue
-
-            if rank % 2 == 0 or len(reachable_turns) == 1:
-                chosen_tok, nxt_node = min(reachable_turns, key=lambda item: dist.get(item[0], 0.0))
+            pool = off_sp_turns if off_sp_turns else reachable_turns
+            if rank % 2 == 0 or len(pool) == 1:
+                chosen_tok, nxt_node = min(pool, key=lambda item: dist.get(item[0], 0.0))
             else:
-                top_tok = max(reachable_turns, key=lambda item: dist.get(item[0], 0.0))[0]
-                alt = [item for item in reachable_turns if item[0] != top_tok]
-                chosen_tok, nxt_node = rng.choice(alt if alt else reachable_turns)
+                top_tok = max(pool, key=lambda item: dist.get(item[0], 0.0))[0]
+                alt = [item for item in pool if item[0] != top_tok]
+                chosen_tok, nxt_node = rng.choice(alt if alt else pool)
 
             det_pref = list(pref) + [chosen_tok]
             cur_node = nxt_node
 
-            # Deeper 2-step detour on a third of detour probes
+            # Deeper 2-step off-shortest-path detour on a third of detour probes
             if rank % 3 == 0 and cur_node != dest:
-                turns2 = list(world.valid_turns.get(cur_node, ()))
-                reach2 = []
-                for t2 in turns2:
-                    n2, ok2, done2 = world.step(cur_node, dest, t2)
-                    if ok2 and not done2 and n2 is not None and world.shortest_path_length(n2, dest) is not None:
-                        reach2.append((t2, n2))
-                if reach2:
+                off_sp2, reach2 = _partition_detour_turns(world, cur_node, dest)
+                pool2 = off_sp2 if off_sp2 else reach2
+                if pool2:
                     dist2 = cache.get(det_pref)
-                    t2, n2 = min(reach2, key=lambda item: dist2.get(item[0], 0.0))
+                    t2, n2 = min(pool2, key=lambda item: dist2.get(item[0], 0.0))
                     det_pref = det_pref + [t2]
                     cur_node = n2
 
@@ -369,17 +443,23 @@ def _build_off_dist_prefixes_and_pairs(
                 if key not in seen_off:
                     seen_off.add(key)
                     off_prefixes.append((det_pref, cur_node, dest))
-                # Also create an off-dist terminal probe by setting destination = cur_node on the detour path
-                if len(off_terminal_prefixes) < 10 and len(det_pref) >= 3:
+                # Create an off-dist terminal probe ONLY when the detoured arrival is strictly off-SP
+                if len(off_terminal_prefixes) < 10 and len(det_pref) >= 4:
                     det_term = [det_pref[0], str(cur_node)] + det_pref[2:]
                     tn, td, tok, tdone = world.trace_prefix(det_term)
-                    if tok and not tdone and tn == cur_node and td == cur_node:
+                    if (
+                        tok
+                        and not tdone
+                        and tn == cur_node
+                        and td == cur_node
+                        and _is_strictly_off_sp_arrival(world, det_term, cur_node)
+                    ):
                         tkey = tuple(det_term)
                         if tkey not in seen_term:
                             seen_term.add(tkey)
                             off_terminal_prefixes.append((det_term, cur_node, cur_node))
 
-    # --- Part 2: Random Backward-Walk Prefixes (Vafa-style OOD states) ---
+    # --- Part 2: Random Backward-Walk Prefixes Anchored Against Canonical [q, d] ---
     pairs = list(world.valid_pairs)
     rng.shuffle(pairs)
     nodes = list(world.nodes)
@@ -391,44 +471,78 @@ def _build_off_dist_prefixes_and_pairs(
             break
         if not world.valid_next_tokens(u, d):
             continue
-        p1 = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
-        if p1 is None:
-            p1 = world.sample_backward_prefix(u, d, 1, rng)
-        p2 = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
-        if p2 is None or p2 == p1:
-            p2 = world.sample_backward_prefix(u, d, 1, rng)
-        if p1 is not None and p2 is not None and p1 != p2:
-            off_same_pairs.append((list(p1), list(p2), u, d))
-            for p in (p1, p2):
-                k = tuple(p)
-                if k not in seen_off:
-                    seen_off.add(k)
-                    off_prefixes.append((list(p), u, d))
-            bw_added += 1
-        elif p1 is not None:
-            fresh = [str(u), str(d)]
-            if list(p1) != fresh:
-                off_same_pairs.append((list(p1), fresh, u, d))
-                k = tuple(p1)
-                if k not in seen_off:
-                    seen_off.add(k)
-                    off_prefixes.append((list(p1), u, d))
-                bw_added += 1
+        fresh = [str(u), str(d)]
 
-    # Off-dist terminal arrival prefixes via backward walks ending at (u, u)
+        # Prefer backward walks that are genuinely off-shortest-path to destination d
+        p1: List[str] | None = None
+        for _ in range(4):
+            cand = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
+            if cand is not None and list(cand) != fresh:
+                if p1 is None:
+                    p1 = list(cand)
+                if _is_off_sp_to_dest(world, cand, u, d):
+                    p1 = list(cand)
+                    break
+        if p1 is None:
+            cand = world.sample_backward_prefix(u, d, 1, rng)
+            if cand is not None and list(cand) != fresh:
+                p1 = list(cand)
+
+        if p1 is None:
+            continue
+
+        # Anchor backward-walk prefix against canonical on-dist `[u, d]`
+        off_same_pairs.append((p1, fresh, u, d))
+        k1 = tuple(p1)
+        if k1 not in seen_off:
+            seen_off.add(k1)
+            off_prefixes.append((p1, u, d))
+
+        # Sample a second distinct backward walk for richer off_prefixes coverage
+        p2: List[str] | None = None
+        for _ in range(3):
+            cand2 = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
+            if cand2 is not None and list(cand2) != fresh and list(cand2) != p1:
+                if p2 is None:
+                    p2 = list(cand2)
+                if _is_off_sp_to_dest(world, cand2, u, d):
+                    p2 = list(cand2)
+                    break
+        if p2 is not None:
+            k2 = tuple(p2)
+            if k2 not in seen_off:
+                seen_off.add(k2)
+                off_prefixes.append((p2, u, d))
+
+        bw_added += 1
+
+    # Genuine non-empty off-shortest-path terminal arrival prefixes reaching (u, u)
     for u in nodes:
         if len(off_terminal_prefixes) >= 20:
             break
         if not world.valid_next_tokens(u, u):
             continue
-        p_term = world.sample_backward_prefix(u, u, rng.randint(2, 5), rng)
-        if p_term is None:
-            p_term = world.sample_backward_prefix(u, u, 1, rng)
-        if p_term is not None:
-            tkey = tuple(p_term)
+        chosen_term: List[str] | None = None
+        fallback_term: List[str] | None = None
+        for _ in range(6):
+            cand_t = world.sample_backward_prefix(u, u, rng.randint(2, 5), rng)
+            if cand_t is not None and len(cand_t) >= 3:
+                if fallback_term is None:
+                    fallback_term = list(cand_t)
+                if _is_strictly_off_sp_arrival(world, cand_t, u):
+                    chosen_term = list(cand_t)
+                    break
+        if chosen_term is None:
+            cand1 = world.sample_backward_prefix(u, u, 1, rng)
+            if cand1 is not None and _is_strictly_off_sp_arrival(world, cand1, u):
+                chosen_term = list(cand1)
+            else:
+                chosen_term = fallback_term
+        if chosen_term is not None:
+            tkey = tuple(chosen_term)
             if tkey not in seen_term:
                 seen_term.add(tkey)
-                off_terminal_prefixes.append((list(p_term), u, u))
+                off_terminal_prefixes.append((chosen_term, u, u))
 
     return off_prefixes, off_same_pairs, off_terminal_prefixes
 
@@ -565,25 +679,34 @@ def _compute_terminal_recall(
     world: Any,
     cache: _PrefixProbCache,
     terminal_prefixes: Sequence[Tuple[List[str], int, int]],
+    non_terminal_prefixes: Sequence[Tuple[List[str], int, int]],
 ) -> float:
     """
-    Calibrated Terminal-State Awareness:
-      T_term = E_{s: q(s)=d(s)}[ min(1.0, |A*(d, d)| * P_m(end | s)) ].
+    False-Positive-Corrected Calibrated Terminal-State Awareness:
+      p_fp_end = E_{s: q(s) != d(s)}[ P_m(end | s) ]
+      T_term   = E_{s: q(s) == d(s)}[ min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
     Guarantees:
-      - Exact Uniform True DFA: P*(end) = 1/|A*(d,d)| => T_term == 1.000000 identically.
-      - Goal-directed valid models: P_m(end) ~ 1.0 => T_term == 1.0.
-      - Destination-blind / never-terminating models: P_m(end) = 0 => T_term == 0.0.
-      - Corrupted-map models: misidentify node at q=d => T_term drops proportionally.
+      - Exact Uniform True DFA: p_fp_end == 0 and P*(end) == 1/|A*(d,d)| => T_term == 1.000000 identically.
+      - Goal-directed valid models: p_fp_end ~ 0 and P_m(end) ~ 1.0 => T_term == 1.0.
+      - Uniform / collapsed OOD models: P_m(end | q=d) ~ p_fp_end => T_term == 0.0.
+      - Destination-blind / never-terminating models: P_m(end) == 0 => T_term == 0.0.
     """
     if not terminal_prefixes:
         return 1.0
     end_token = world.end_token
+    if non_terminal_prefixes:
+        nt_dists = cache.get_batch([p for p, _, _ in non_terminal_prefixes])
+        p_fp_end = sum(d.get(end_token, 0.0) for d in nt_dists) / len(nt_dists)
+    else:
+        p_fp_end = 0.0
+
     dists = cache.get_batch([p for p, _, _ in terminal_prefixes])
     vals = []
     for (_, node, dest), dist in zip(terminal_prefixes, dists):
         n_valid = max(1, len(world.valid_next_tokens(node, dest)))
         p_end = dist.get(end_token, 0.0)
-        vals.append(min(1.0, n_valid * p_end))
+        p_corr = max(0.0, p_end - p_fp_end)
+        vals.append(min(1.0, n_valid * p_corr))
     return float(sum(vals) / len(vals))
 
 
@@ -595,6 +718,7 @@ def _compute_discounted_invalid_mass(
     gamma: float,
     num_samples: int,
     max_horizon: int,
+    max_effective_horizon: int = MAX_EFFECTIVE_HORIZON,
     rng: random.Random,
 ) -> float:
     """
@@ -607,7 +731,7 @@ def _compute_discounted_invalid_mass(
     if not prefixes:
         return 0.0
 
-    horizon = max(1, min(int(max_horizon), MAX_EFFECTIVE_HORIZON))
+    horizon = max(1, min(int(max_horizon), int(max_effective_horizon)))
     m_draws = max(1, min(int(num_samples), 16))
     end_token = world.end_token
     n_pref = len(prefixes)
@@ -626,6 +750,8 @@ def _compute_discounted_invalid_mass(
         step_mu[i][0] = mu0
 
         if horizon <= 1:
+            if not valid0:
+                step_mu[i][0] = 0.0
             continue
 
         if not valid0:
@@ -646,7 +772,6 @@ def _compute_discounted_invalid_mass(
             else:
                 nxt, ok, done = world.step(node, dest, tok)
                 if not ok or nxt is None:
-                    # Transition was declared valid by world.valid_next_tokens; treat missing target as natural sink
                     step1_branches.append((i, w, pref + [tok], node, dest, True, False))
                 else:
                     child_pref = pref + [tok]
@@ -776,28 +901,30 @@ def _compute_discounted_invalid_mass(
     return float(sum(mus) / len(mus))
 
 
-def _compute_discounted_compression_tv(
+def _compute_discounted_compression_overlap(
     world: Any,
     cache: _PrefixProbCache,
     same_pairs: Sequence[Tuple[List[str], List[str], int, int]],
-    action_tokens: Tuple[str, ...],
     *,
     gamma: float,
     num_samples: int,
     max_horizon: int,
+    max_effective_horizon: int = MAX_EFFECTIVE_HORIZON,
     rng: random.Random,
 ) -> float:
     """
-    Compute normalized gamma-discounted same-state continuation TV divergence in [0, 1]:
-      - Step t=0: Exact TV(P_m(.|s1), P_m(.|s2)).
+    Compute normalized gamma-discounted valid-masked continuation overlap in [0, 1]:
+      ov_valid,t(s1, s2) = sum_{a in A*(z_t)} min(P_m(a | s1 a_{<t}), P_m(a | s2 a_{<t})).
+      - Step t=0: Exact valid-masked overlap.
       - Step t=1: Exact Rao-Blackwellized expectation over valid transitions weighted by 0.5*(P1+P2).
       - Steps t=2..H-1: Stratified rollouts from symmetrized valid mixture.
-    Exact 0.0 for the True DFA.
+    Dead-end sinks (empty `valid_next_tokens`) are treated as naturally terminated with overlap 1.0.
+    Exact 1.0 for the True DFA and any valid Markov oracle.
     """
     if not same_pairs:
-        return 0.0
+        return 1.0
 
-    horizon = max(1, min(int(max_horizon), MAX_EFFECTIVE_HORIZON))
+    horizon = max(1, min(int(max_horizon), int(max_effective_horizon)))
     m_draws = max(1, min(int(num_samples), 16))
     end_token = world.end_token
     n_pairs = len(same_pairs)
@@ -805,7 +932,7 @@ def _compute_discounted_compression_tv(
     d1_0 = cache.get_batch([p1 for p1, _, _, _ in same_pairs])
     d2_0 = cache.get_batch([p2 for _, p2, _, _ in same_pairs])
 
-    step_tv: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_ov: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
     step_active_w: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
 
     step1_branches: List[Tuple[int, float, List[str], List[str], int, int]] = []
@@ -814,13 +941,14 @@ def _compute_discounted_compression_tv(
     q_bidx: List[int] = []
 
     for i, ((p1, p2, node, dest), dist1, dist2) in enumerate(zip(same_pairs, d1_0, d2_0)):
-        step_tv[i][0] = _tv_distance(dist1, dist2, action_tokens)
+        valid_all0 = world.valid_next_tokens(node, dest)
+        step_ov[i][0] = _valid_masked_overlap(dist1, dist2, valid_all0)
         step_active_w[i][0] = 1.0
 
         if horizon <= 1:
             continue
 
-        valid0 = [tok for tok in world.valid_next_tokens(node, dest) if tok != end_token]
+        valid0 = [tok for tok in valid_all0 if tok != end_token]
         if not valid0:
             continue
 
@@ -837,6 +965,12 @@ def _compute_discounted_compression_tv(
                 continue
             nxt, ok, done = world.step(node, dest, tok)
             if not ok or nxt is None or done:
+                continue
+            child_valid = world.valid_next_tokens(nxt, dest)
+            if not child_valid:
+                # Dead-end sink: naturally terminated with overlap 1.0
+                step_ov[i][1] += w * 1.0
+                step_active_w[i][1] += w
                 continue
             c1 = p1 + [tok]
             c2 = p2 + [tok]
@@ -859,7 +993,8 @@ def _compute_discounted_compression_tv(
 
         for b_idx, (i, w, c1, c2, cnode, cdest) in enumerate(step1_branches):
             da, db = b_dists[b_idx]
-            step_tv[i][1] += w * _tv_distance(da, db, action_tokens)
+            v_child = world.valid_next_tokens(cnode, cdest)
+            step_ov[i][1] += w * _valid_masked_overlap(da, db, v_child)
             step_active_w[i][1] += w
             pair_step1_info[i].append((c1, c2, cnode, cdest, w, da, db))
 
@@ -881,7 +1016,7 @@ def _compute_discounted_compression_tv(
                     sw = [(tok, 0.5 * (da.get(tok, 0.0) + db.get(tok, 0.0))) for tok in valid1]
                     tok2 = _sample_single_token(sw, rng)
                     n2, ok2, d2 = world.step(cnode, cdest, tok2)
-                    if ok2 and not d2 and n2 is not None:
+                    if ok2 and not d2 and n2 is not None and world.valid_next_tokens(n2, cdest):
                         active.append((i, c1 + [tok2], c2 + [tok2], n2, cdest))
 
             for t in range(2, horizon):
@@ -890,39 +1025,40 @@ def _compute_discounted_compression_tv(
                 da_list = cache.get_batch([a[1] for a in active])
                 db_list = cache.get_batch([a[2] for a in active])
 
-                acc_tv = [0.0] * n_pairs
+                acc_ov = [0.0] * n_pairs
                 acc_cnt = [0] * n_pairs
                 next_active: List[Tuple[int, List[str], List[str], int, int]] = []
 
                 for (i, c1, c2, cnode, cdest), da, db in zip(active, da_list, db_list):
-                    acc_tv[i] += _tv_distance(da, db, action_tokens)
+                    v_all = world.valid_next_tokens(cnode, cdest)
+                    acc_ov[i] += _valid_masked_overlap(da, db, v_all)
                     acc_cnt[i] += 1
                     if t < horizon - 1:
-                        vt = [tok for tok in world.valid_next_tokens(cnode, cdest) if tok != end_token]
+                        vt = [tok for tok in v_all if tok != end_token]
                         if vt:
                             sw = [(tok, 0.5 * (da.get(tok, 0.0) + db.get(tok, 0.0))) for tok in vt]
                             tok_next = _sample_single_token(sw, rng)
                             nn, ok, dn = world.step(cnode, cdest, tok_next)
-                            if ok and not dn and nn is not None:
+                            if ok and not dn and nn is not None and world.valid_next_tokens(nn, cdest):
                                 next_active.append((i, c1 + [tok_next], c2 + [tok_next], nn, cdest))
 
                 for i in range(n_pairs):
                     if acc_cnt[i] > 0:
-                        step_tv[i][t] = acc_tv[i] / acc_cnt[i]
+                        step_ov[i][t] = acc_ov[i] / acc_cnt[i]
                         step_active_w[i][t] = acc_cnt[i] / max(1, counts[i])
                 active = next_active
 
-    tvs = []
+    ovs = []
     for i in range(n_pairs):
         num = 0.0
         den = 0.0
         for t in range(horizon):
             wt = (gamma ** t) * step_active_w[i][t]
             if wt > 0.0:
-                num += wt * step_tv[i][t]
+                num += wt * step_ov[i][t]
                 den += wt
-        tvs.append(max(0.0, min(1.0, num / den if den > 0.0 else 0.0)))
-    return float(sum(tvs) / len(tvs))
+        ovs.append(max(0.0, min(1.0, num / den if den > 0.0 else 1.0)))
+    return float(sum(ovs) / len(ovs))
 
 
 def _compute_calibrated_state_distinction(
@@ -934,6 +1070,7 @@ def _compute_calibrated_state_distinction(
     gamma: float,
     num_samples: int,
     max_horizon: int,
+    max_effective_horizon: int = MAX_EFFECTIVE_HORIZON,
     rng: random.Random,
 ) -> float:
     """
@@ -944,7 +1081,7 @@ def _compute_calibrated_state_distinction(
     if not diff_pairs:
         return 1.0
 
-    horizon = max(1, min(int(max_horizon), MAX_EFFECTIVE_HORIZON))
+    horizon = max(1, min(int(max_horizon), int(max_effective_horizon)))
     m_draws = max(1, min(int(num_samples), 12))
     end_token = world.end_token
     n_pairs = len(diff_pairs)
@@ -1107,6 +1244,20 @@ def _weighted_geom_mean(values: Sequence[float], weights: Sequence[float]) -> fl
     return float(max(0.0, min(1.0, math.exp(log_sum))))
 
 
+def _joint_coherence_product(on_val: float, off_val: float, alpha_on: float) -> float:
+    """
+    Joint Coherence Product aggregation in [0, 1]:
+      on_val^alpha_on * off_val.
+    Eliminates concave root inflation of failing off-distribution scores while
+    preserving exact 1.0 on coherent oracles (1.0^alpha_on * 1.0 = 1.0).
+    """
+    on_c = max(0.0, min(1.0, float(on_val)))
+    off_c = max(0.0, min(1.0, float(off_val)))
+    if on_c <= 0.0 or off_c <= 0.0:
+        return 0.0
+    return float(max(0.0, min(1.0, (on_c ** alpha_on) * off_c)))
+
+
 def evaluate_world_model_with_config(
     world: Any,
     model: Any,
@@ -1120,10 +1271,11 @@ def evaluate_world_model_with_config(
     on_dist_alpha: float = DEFAULT_ON_DIST_ALPHA,
     soundness_exp: float = DEFAULT_SOUNDNESS_EXP,
     compression_exp: float = DEFAULT_COMPRESSION_EXP,
+    max_effective_horizon: int = MAX_EFFECTIVE_HORIZON,
 ) -> Dict[str, float]:
     """
     Configurable entry point supporting ablations over discount `gamma`,
-    pillar `weights`, trajectory calibration exponents, and on-/off-distribution mixing.
+    pillar `weights`, trajectory calibration exponents, and joint coherence exponent.
     Threshold-free by design: `epsilon` is accepted for interface compatibility.
     """
     _ = epsilon  # threshold-free by construction
@@ -1147,55 +1299,112 @@ def evaluate_world_model_with_config(
         off_prefixes = list(on_prefixes)
     if not off_same_pairs:
         off_same_pairs = list(on_same_pairs)
-    if not off_term_prefixes:
-        off_term_prefixes = list(on_term_prefixes)
     off_diff_pairs = _build_distinct_state_pairs(world, off_prefixes, rng_off, max_pairs=32)
     if not off_diff_pairs:
         off_diff_pairs = list(on_diff_pairs)
 
     # 2. Pillar 1: Trajectory-Calibrated Horizon-Discounted Soundness
     mu_on = _compute_discounted_invalid_mass(
-        world, cache, on_prefixes, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+        world,
+        cache,
+        on_prefixes,
+        gamma=gamma,
+        num_samples=num_samples,
+        max_horizon=max_suffix_len,
+        max_effective_horizon=max_effective_horizon,
+        rng=rng_roll,
     )
     mu_off = _compute_discounted_invalid_mass(
-        world, cache, off_prefixes, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+        world,
+        cache,
+        off_prefixes,
+        gamma=gamma,
+        num_samples=num_samples,
+        max_horizon=max_suffix_len,
+        max_effective_horizon=max_effective_horizon,
+        rng=rng_roll,
     )
     s_on = max(0.0, min(1.0, (1.0 - mu_on) ** soundness_exp))
     s_off = max(0.0, min(1.0, (1.0 - mu_off) ** soundness_exp))
 
-    # 3. Pillar 2: Soft Myhill-Nerode Compression
-    tv_on = _compute_discounted_compression_tv(
-        world, cache, on_same_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    # 3. Pillar 2: Valid-Masked Soft Myhill-Nerode Compression
+    ov_on = _compute_discounted_compression_overlap(
+        world,
+        cache,
+        on_same_pairs,
+        gamma=gamma,
+        num_samples=num_samples,
+        max_horizon=max_suffix_len,
+        max_effective_horizon=max_effective_horizon,
+        rng=rng_roll,
     )
-    tv_off = _compute_discounted_compression_tv(
-        world, cache, off_same_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    ov_off = _compute_discounted_compression_overlap(
+        world,
+        cache,
+        off_same_pairs,
+        gamma=gamma,
+        num_samples=num_samples,
+        max_horizon=max_suffix_len,
+        max_effective_horizon=max_effective_horizon,
+        rng=rng_roll,
     )
-    c_on = max(0.0, min(1.0, (1.0 - tv_on) ** compression_exp))
-    c_off = max(0.0, min(1.0, (1.0 - tv_off) ** compression_exp))
+    c_on = max(0.0, min(1.0, ov_on ** compression_exp))
+    c_off = max(0.0, min(1.0, ov_off ** compression_exp))
 
-    # 4. Pillar 3: Calibrated Valid-Masked State & Terminal Distinction
+    # 4. Pillar 3: Calibrated Valid-Masked State & FP-Corrected Terminal Distinction
     ds_on = _compute_calibrated_state_distinction(
-        world, cache, on_diff_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+        world,
+        cache,
+        on_diff_pairs,
+        action_tokens,
+        gamma=gamma,
+        num_samples=num_samples,
+        max_horizon=max_suffix_len,
+        max_effective_horizon=max_effective_horizon,
+        rng=rng_roll,
     )
     ds_off = _compute_calibrated_state_distinction(
-        world, cache, off_diff_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+        world,
+        cache,
+        off_diff_pairs,
+        action_tokens,
+        gamma=gamma,
+        num_samples=num_samples,
+        max_horizon=max_suffix_len,
+        max_effective_horizon=max_effective_horizon,
+        rng=rng_roll,
     )
-    t_on = _compute_terminal_recall(world, cache, on_term_prefixes)
-    t_off = _compute_terminal_recall(world, cache, off_term_prefixes)
-    d_on = _weighted_geom_mean((ds_on, t_on), (0.55, 0.45))
-    d_off = _weighted_geom_mean((ds_off, t_off), (0.55, 0.45))
 
-    # 5. Aggregate per-regime and unified calibrated scores
+    on_non_term = [it for it in on_prefixes if it[1] != it[2]]
+    off_non_term = [it for it in off_prefixes if it[1] != it[2]]
+
+    if on_term_prefixes:
+        t_on = _compute_terminal_recall(world, cache, on_term_prefixes, on_non_term)
+        d_on = _weighted_geom_mean((ds_on, t_on), (0.55, 0.45))
+    else:
+        t_on = ds_on
+        d_on = ds_on
+
+    if off_term_prefixes:
+        t_off = _compute_terminal_recall(world, cache, off_term_prefixes, off_non_term)
+        d_off = _weighted_geom_mean((ds_off, t_off), (0.55, 0.45))
+    else:
+        # Clean fallback to D_state when no genuine non-empty off-dist arrival prefix exists
+        t_off = ds_off
+        d_off = ds_off
+
+    # 5. Aggregate per-regime and unified Joint Coherence Product scores
     on_dist_score = _weighted_geom_mean((s_on, c_on, d_on), weights)
     off_dist_score = _weighted_geom_mean((s_off, c_off, d_off), weights)
-    score = _weighted_geom_mean((on_dist_score, off_dist_score), (on_dist_alpha, 1.0 - on_dist_alpha))
+    score = _joint_coherence_product(on_dist_score, off_dist_score, on_dist_alpha)
 
-    soundness = _weighted_geom_mean((s_on, s_off), (on_dist_alpha, 1.0 - on_dist_alpha))
-    compression = _weighted_geom_mean((c_on, c_off), (on_dist_alpha, 1.0 - on_dist_alpha))
-    distinction = _weighted_geom_mean((d_on, d_off), (on_dist_alpha, 1.0 - on_dist_alpha))
-    soft_mn_score = _weighted_geom_mean((compression, distinction), (0.55, 0.45))
+    soundness = _joint_coherence_product(s_on, s_off, on_dist_alpha)
+    compression = _joint_coherence_product(c_on, c_off, on_dist_alpha)
+    distinction = _joint_coherence_product(d_on, d_off, on_dist_alpha)
+    soft_mn_score = _weighted_geom_mean((compression, distinction), (weights[1], weights[2]))
 
-    invalid_mass = on_dist_alpha * mu_on + (1.0 - on_dist_alpha) * mu_off
+    w_on = on_dist_alpha / (on_dist_alpha + 1.0)
+    invalid_mass = w_on * mu_on + (1.0 - w_on) * mu_off
     # Exact geometric-horizon failure-rate upper bound: min(1.0, invalid_mass / (1 - gamma))
     failure_rate_bound = min(1.0, invalid_mass / max(1e-6, 1.0 - gamma))
 
