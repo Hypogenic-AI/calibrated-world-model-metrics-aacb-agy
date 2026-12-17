@@ -95,6 +95,7 @@ def main() -> None:
     ks_grid = [2.0, 2.5]
     weight_grid = [
         (0.40, 0.20, 0.40),
+        (0.35, 0.20, 0.45),
         (0.40, 0.25, 0.35),
         (0.45, 0.30, 0.25),
     ]
@@ -166,38 +167,39 @@ def main() -> None:
                         }
                     )
 
-    # Focused comparison across K_C at primary config: K_S=2.0, w=(0.40, 0.20, 0.40), alpha=1.00
-    print("\n=== FOCUSED K_C COMPARISON (K_S=2.0, w=(0.40, 0.20, 0.40), alpha=1.00) ===")
-    w0, a0, ks0 = (0.40, 0.20, 0.40), 1.00, 2.0
-    for kc in kc_grid:
-        min_c_syn = min(_reagg_score(r["ours"], w0, a0, ks0, kc)[0] for r in synth_coh)
-        sub_syn = {}
-        for grp in sorted(set(r["group"] for r in synth_inc)):
-            mx = max(_reagg_score(r["ours"], w0, a0, ks0, kc)[0] for r in synth_inc if r["group"] == grp)
-            sub_syn[grp] = round(min_c_syn - mx, 4)
-        key_syn = {
-            r["model"]: round(_reagg_score(r["ours"], w0, a0, ks0, kc)[0], 4)
-            for r in synth_all
-            if r["model"] in ("oracle_sp_clean", "oracle_sp_mix20", "err_ladder_15", "err_ladder_30", "shortcut_fragile_50", "shortcut_fragile_85", "corrupt_map_25")
-        }
-        key_man = {
-            r["id"]: round(_reagg_score(r["ours"], w0, a0, ks0, kc)[0], 4)
-            for r in man_recs
-            if r["id"] in (
-                "oracle_shortest_path",
-                "vafa_official_rw_1.5B",
-                "ft89m_mix_sp_rw_s1500",
-                "vafa_official_sp_89M",
-                "ft89m_corrupt15_s800",
-                "diag_corrupt_map_50",
-                "ctrl_corrupt_edges_s3000",
-                "ctrl_relabeled_s3000",
-                "diag_shortcut_fragile",
-            )
-        }
-        print(f"K_C={kc:.2f}: syn_min_coh={min_c_syn:.4f}, syn_gaps={sub_syn}")
-        print(f"          syn_models={key_syn}")
-        print(f"          man_models={key_man}")
+    # Focused comparison across K_C and primary weight choices at K_S=2.0, alpha=1.00
+    print("\n=== FOCUSED K_C & WEIGHT COMPARISON (K_S=2.0, alpha=1.00) ===")
+    a0, ks0 = 1.00, 2.0
+    for w0 in ((0.40, 0.20, 0.40), (0.35, 0.20, 0.45)):
+        for kc in (1.0, 1.25):
+            min_c_syn = min(_reagg_score(r["ours"], w0, a0, ks0, kc)[0] for r in synth_coh)
+            sub_syn = {}
+            for grp in sorted(set(r["group"] for r in synth_inc)):
+                mx = max(_reagg_score(r["ours"], w0, a0, ks0, kc)[0] for r in synth_inc if r["group"] == grp)
+                sub_syn[grp] = round(min_c_syn - mx, 4)
+            key_syn = {
+                r["model"]: round(_reagg_score(r["ours"], w0, a0, ks0, kc)[0], 4)
+                for r in synth_all
+                if r["model"] in ("oracle_sp_clean", "oracle_sp_mix20", "err_ladder_15", "err_ladder_30", "shortcut_fragile_50", "shortcut_fragile_85", "corrupt_map_25")
+            }
+            key_man = {
+                r["id"]: round(_reagg_score(r["ours"], w0, a0, ks0, kc)[0], 4)
+                for r in man_recs
+                if r["id"] in (
+                    "oracle_shortest_path",
+                    "vafa_official_rw_1.5B",
+                    "ft89m_mix_sp_rw_s1500",
+                    "vafa_official_sp_89M",
+                    "ft89m_corrupt15_s800",
+                    "diag_corrupt_map_50",
+                    "ctrl_corrupt_edges_s3000",
+                    "ctrl_relabeled_s3000",
+                    "diag_shortcut_fragile",
+                )
+            }
+            print(f"w={w0}, K_C={kc:.2f}: syn_min_coh={min_c_syn:.4f}, syn_gaps={sub_syn}")
+            print(f"          syn_models={key_syn}")
+            print(f"          man_models={key_man}")
 
     with open("results/aggregation_ablation.json", "w") as f:
         json.dump(ablation_rows, f, indent=2)

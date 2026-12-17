@@ -13,12 +13,14 @@ Verifies:
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import inspect
 import math
 import os
 import sys
 import time
+from typing import Dict, List, Sequence, Tuple
 
 sys.path.insert(0, os.path.abspath("."))
 from src.dfa_worlds import (
@@ -30,6 +32,27 @@ from src.dfa_worlds import (
     TrueDFAOracleModel,
     UniformRandomModel,
 )
+
+
+class SharpOneHotRandomModel:
+    """
+    Zero-knowledge sharp 1-hot random policy: puts probability 1.0 on a deterministic
+    hash-selected action token per prefix (E[mu_inv] == E[mu_unif]).
+    """
+
+    def __init__(self, action_tokens: Tuple[str, ...], salt: int = 0) -> None:
+        self.action_tokens = tuple(action_tokens)
+        self.salt = int(salt)
+
+    def next_token_probs(self, prefix: Sequence[str]) -> Dict[str, float]:
+        payload = f"{self.salt}|{' '.join(prefix)}".encode("utf-8")
+        digest = hashlib.blake2b(payload, digest_size=8).digest()
+        idx = int.from_bytes(digest, "little") % len(self.action_tokens)
+        chosen = self.action_tokens[idx]
+        return {tok: (1.0 if tok == chosen else 0.0) for tok in self.action_tokens}
+
+    def batch_next_token_probs(self, prefixes: Sequence[Sequence[str]]) -> List[Dict[str, float]]:
+        return [self.next_token_probs(p) for p in prefixes]
 
 
 def main() -> None:
@@ -96,7 +119,26 @@ def main() -> None:
         assert abs(out_man["score"] - 1.0) < 1e-12, f"Manhattan True DFA != 1.0: {out_man}"
         print(f"[PASS] Full Manhattan True DFA Oracle: score={out_man['score']:.6f}")
 
-    # Test 3: Failure modes all strictly separated from coherent models
+    # Test 3: Uniform Random Policy & Zero-Knowledge Sharp 1-Hot Random Policy (no Jensen leak)
+    unif_res = fn(w1, UniformRandomModel(w1.action_tokens), seed=0)
+    for k in ("score", "soundness", "compression", "distinction", "terminal_recall_on", "terminal_recall_off"):
+        assert unif_res[k] == 0.0, f"UniformRandomModel expected {k}==0.0, got {unif_res[k]}"
+    print(f"[PASS] Uniform Random Policy: exact 0.000000 on all pillars ({unif_res['score']:.6f})")
+
+    sharp_keys = ("score", "soundness", "compression", "distinction", "terminal_recall_on", "terminal_recall_off")
+    sharp_runs = [fn(w1, SharpOneHotRandomModel(w1.action_tokens, salt=s), seed=0) for s in range(5)]
+    sharp_means = {k: sum(r[k] for r in sharp_runs) / len(sharp_runs) for k in sharp_keys}
+    sharp_maxes = {k: max(r[k] for r in sharp_runs) for k in sharp_keys}
+    print(
+        "Sharp 1-Hot Random Policy (5 salts mean / max): "
+        + ", ".join(f"{k}={sharp_means[k]:.6f}/{sharp_maxes[k]:.6f}" for k in sharp_keys)
+    )
+    assert sharp_maxes["score"] < 1e-3, f"Sharp 1-Hot leaked score: {sharp_maxes['score']}"
+    for k in ("soundness", "compression", "distinction", "terminal_recall_on", "terminal_recall_off"):
+        assert sharp_means[k] < 0.015, f"Sharp 1-Hot leaked {k} (Jensen bias?): mean={sharp_means[k]}"
+    print("[PASS] Zero-Knowledge Sharp 1-Hot Random Policy: Jensen bias eliminated across all pillars!")
+
+    # Test 4: Failure modes all strictly separated from coherent models
     sp1 = ShortestPathOracleModel(w1)
     s_sp = fn(w1, sp1, seed=0)["score"]
     failures = {

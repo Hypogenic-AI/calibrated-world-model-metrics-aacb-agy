@@ -15,28 +15,29 @@ family of black-box Myhill-Nerode world-model metrics:
      oracles; exact beta for any beta-collapse toward uniform or sharp random
      actions without Jensen bias). Raw mu_bar_r retains the formal AM-GM and
      geometric-horizon failure-rate bound interpretation.
-  2. Chance-Calibrated Valid-Masked Soft Myhill-Nerode Compression:
-       C = ov_bar^K_C,
-     where ov_bar is the gamma-discounted chance-calibrated valid-masked
-     continuation overlap
-       ov_cal,t(s1, s2) = vm_cal(p1) * vm_cal(p2) * sum_{a in A*(z_t)} min(p1(a), p2(a))
+  2. Unbiased Chance-Calibrated Valid-Masked Soft Myhill-Nerode Compression:
+       C = ov_cal^K_C,
+     where ov_cal = min(rho_1, rho_2)^2 * ov_valid_bar combines the gamma-discounted
+     valid-masked continuation overlap
+       ov_valid,t(s1, s2) = sum_{a in A*(z_t)} min(p1(a), p2(a))
      between distinct prefixes reaching the same true DFA state (with off-distribution
      detour and backward-walk prefixes anchored against their canonical on-distribution
-     state `[q, d]`). Eliminates both the shared-invalid-mass loophole of 1 - TV and
-     branching-factor-dependent uniform-chance overlap credit.
-  3. Chance-Calibrated Valid-Grounded State & Terminal Distinction:
+     state `[q, d]`) with the rollout-matched unbiased regime-level chance-calibrated
+     survival rho_k = clamp(1 - mu_k_bar / mu_unif_bar, 0, 1) for each side k in {1, 2}.
+     Eliminates the shared-invalid-mass loophole of 1 - TV, uniform-chance overlap credit,
+     per-prefix Jensen clamping bias, and on-distribution anchor leakage.
+  3. Unbiased Chance-Calibrated Valid-Grounded State & Terminal Distinction:
        D = D_state^0.55 * T_term^0.45,
-     combining per-pair clipped joint chance-calibrated valid-mass-grounded cross-state
-     separation
-       d_eff = vm_cal(z1) * vm_cal(z2) * min(TV(p1, p2), sep_valid(p1, p2))
-     against the exact DFA uniform separation (using pure off-distribution
-     state pairs in the off-dist regime, exposing both state conflation and
-     partial invalid-action collapse) with quadratic chance-calibrated valid-mass-grounded
-     false-positive-corrected terminal-state arrival recall:
-       T_term = E_{q=d}[ vm_cal(d, d)^2 * min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
-     where vm_cal(z) = clamp(1 - mu_inv(z) / mu_unif(z), 0, 1) and
-     p_fp_end = E_{q!=d}[P_m(end | s)] eliminate free chance credit across all
-     DFA branching factors and match the (1 - beta)^2 scaling of S_r and D_state.
+     combining rollout-matched unbiased regime-level survival outside the per-pair clip
+       D_state = (rho_1 * rho_2) * sum_i min(d_raw_tilde_i, d*_tilde_i) / sum_i d*_tilde_i
+     where d_raw = min(TV(p1, p2), sep_valid(p1, p2)) against the exact DFA uniform
+     separation (using pure off-distribution state pairs in the off-dist regime, closing
+     both per-prefix Jensen bias and clipping-saturation inflation), with unbiased
+     quadratic terminal survival grounded false-positive-corrected arrival recall:
+       T_term = rho_term^2 * E_{q=d}[ min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
+     where rho_term = clamp(1 - mu_term_bar / mu_unif_term_bar, 0, 1) and
+     p_fp_end = E_{q!=d}[P_m(end | s)] eliminate Jensen bias and free chance credit
+     across all DFA branching factors while matching the (1 - beta)^2 scaling of S_r.
 
 Each pillar is evaluated separately on on-distribution prefixes (`eval_sequences`)
 and strictly off-shortest-path off-distribution prefixes (detours + backward walks),
@@ -60,8 +61,8 @@ from typing import Any, Dict, List, Sequence, Tuple
 # Default calibrated metric hyperparameters
 DEFAULT_GAMMA: float = 0.50
 DEFAULT_SOUNDNESS_EXP: float = 2.0   # Horizon-2 chance-calibrated AM-GM survival calibration
-DEFAULT_COMPRESSION_EXP: float = 1.25  # Ablation-selected exponent for chance-calibrated overlap
-DEFAULT_WEIGHTS: Tuple[float, float, float] = (0.40, 0.20, 0.40)  # (soundness, compression, distinction)
+DEFAULT_COMPRESSION_EXP: float = 1.0  # Parameter-free overlap (exact (1-beta)^2 grounding via min(rho_1, rho_2)^2)
+DEFAULT_WEIGHTS: Tuple[float, float, float] = (0.35, 0.20, 0.45)  # (soundness, compression, distinction)
 DEFAULT_ON_DIST_ALPHA: float = 1.0   # Joint Coherence Product: score = on_dist_score * off_dist_score
 MAX_EFFECTIVE_HORIZON: int = 5       # Exact t=0,1 capture 75% of infinite geometric weight (77.4% of finite)
 
@@ -156,54 +157,38 @@ def _valid_masked_separation(
     )
 
 
-def _chance_calibrated_valid_mass(
+def _invalid_and_uniform_mass(
     p: Dict[str, float],
     valid_tokens: Sequence[str],
     action_tokens: Tuple[str, ...],
-) -> float:
+) -> Tuple[float, float]:
     """
-    Chance-calibrated valid probability mass in [0, 1]:
-      vm_cal = clamp(1 - mu_inv / mu_unif, 0, 1),
-    where mu_inv = 1 - sum_{a in A*(z)} p(a) and mu_unif = 1 - |A*(z)| / |A|.
-    Returns 1.0 when `valid_tokens` is empty (dead-end sink) or |A*(z)| >= |A|.
-    Guarantees:
-      - Exact 1.0 for the True DFA and all valid oracles (mu_inv == 0).
-      - Exact 0.0 at or worse than uniform chance (mu_inv >= mu_unif).
-      - Exact (1 - beta) scaling for any beta-collapse toward uniform chance,
-        scale-invariant across DFA branching factors.
+    Return `(mu_inv, mu_unif)` for an active state `(node, dest)`:
+      - `mu_inv = 1 - sum_{a in A*(z)} p(a)`
+      - `mu_unif = 1 - |A*(z)| / |A|`
+    Returns `(0.0, 0.0)` for dead-end sinks (`not valid_tokens`) or states where
+    every action token is valid (`len(valid_tokens) >= len(action_tokens)`).
     """
     if not valid_tokens or len(valid_tokens) >= len(action_tokens):
-        return 1.0
+        return 0.0, 0.0
     n_actions = max(1, len(action_tokens))
-    mu_unif = 1.0 - (len(valid_tokens) / n_actions)
-    if mu_unif <= 1e-12:
-        return 1.0
     valid_mass = sum(p.get(tok, 0.0) for tok in valid_tokens)
     mu_inv = max(0.0, min(1.0, 1.0 - valid_mass))
-    return float(max(0.0, min(1.0, 1.0 - mu_inv / mu_unif)))
+    mu_unif = max(0.0, min(1.0, 1.0 - (len(valid_tokens) / n_actions)))
+    return float(mu_inv), float(mu_unif)
 
 
-def _chance_calibrated_overlap(
-    p1: Dict[str, float],
-    p2: Dict[str, float],
-    valid_tokens: Sequence[str],
-    action_tokens: Tuple[str, ...],
-) -> float:
+def _unbiased_chance_survival(mu_bar: float, mu_unif_bar: float) -> float:
     """
-    Chance-calibrated valid-masked continuation overlap in [0, 1]:
-      vm_cal(p1) * vm_cal(p2) * sum_{a in A*(z)} min(p1(a), p2(a)).
-    Treats dead-end sinks (empty `valid_tokens`) as naturally terminated with overlap 1.0.
-    Eliminates both the shared-invalid-mass loophole of 1 - TV and uniform-chance overlap:
-      - Exact 1.0 for the True DFA and any valid Markov oracle (vm1 = vm2 = 1.0, ov = 1.0).
-      - Exact 0.0 when either distribution is at or worse than uniform chance.
-      - Scales smoothly as ~(1 - beta)^2 under partial off-distribution collapse.
+    Unbiased regime-level chance-calibrated survival in [0, 1]:
+      rho(mu_bar, mu_unif_bar) = clamp(1 - mu_bar / mu_unif_bar, 0, 1) if mu_unif_bar > 1e-12 else 1.0.
+    Averaging `mu_inv` and `mu_unif` BEFORE clamping eliminates per-prefix Jensen bias
+    on sharp wrong-action collapses (Potemkin shortcuts, corrupted maps, sharp 1-hot random policies),
+    while preserving exact 1.0 for the True DFA and valid oracles and exact 0.0 at/worse than chance.
     """
-    if not valid_tokens:
+    if mu_unif_bar <= 1e-12:
         return 1.0
-    ov = _valid_masked_overlap(p1, p2, valid_tokens)
-    vm1 = _chance_calibrated_valid_mass(p1, valid_tokens, action_tokens)
-    vm2 = _chance_calibrated_valid_mass(p2, valid_tokens, action_tokens)
-    return float(max(0.0, min(1.0, vm1 * vm2 * ov)))
+    return float(max(0.0, min(1.0, 1.0 - mu_bar / mu_unif_bar)))
 
 
 def _effective_distinction(
@@ -214,27 +199,22 @@ def _effective_distinction(
     action_tokens: Tuple[str, ...],
 ) -> Tuple[float, float]:
     """
-    Return (d_eff, d_star) at a single step for states with valid sets valid1, valid2.
-    - d_star = TV(Uniform(valid1), Uniform(valid2))
-    - vm1    = _chance_calibrated_valid_mass(p1, valid1, action_tokens)
-    - vm2    = _chance_calibrated_valid_mass(p2, valid2, action_tokens)
-    - d_eff  = clamp(vm1 * vm2, 0, 1) * min(TV(p1, p2), valid_masked_separation(p1, p2, valid1, valid2))
+    Return raw valid-masked effective distinction `(d_raw, d_star)` at a single step:
+      - d_star = TV(Uniform(valid1), Uniform(valid2))
+      - d_raw  = min(TV(p1, p2), valid_masked_separation(p1, p2, valid1, valid2))
+    Regime-level unbiased chance-calibrated survival `(rho_1 * rho_2)` is applied
+    outside the per-pair clip in `_compute_calibrated_state_distinction`, closing
+    both per-prefix Jensen bias and clipping-saturation inflation.
     Guarantees:
-      - Exact Uniform True DFA => vm1 = vm2 = 1.0 and d_eff == d_star identically.
-      - Valid goal-directed oracles => vm1 = vm2 = 1.0 (zero penalty).
-      - Any state-conflation model (p1 == p2, union or intersection) => d_eff == 0.
-      - If either state collapses to or worse than uniform chance => vm == 0 => d_eff == 0.
-      - Partial beta-collapse toward uniform discounts separation smoothly by (1 - beta1)(1 - beta2).
+      - Exact Uniform True DFA => d_raw == d_star identically.
+      - Any state-conflation model (p1 == p2, union or intersection) => d_raw == 0.
     """
     u1 = _uniform_valid_dist(valid1, action_tokens)
     u2 = _uniform_valid_dist(valid2, action_tokens)
     d_star = _tv_distance(u1, u2, action_tokens)
     tv = _tv_distance(p1, p2, action_tokens)
     sep = _valid_masked_separation(p1, p2, valid1, valid2, action_tokens)
-    vm1 = _chance_calibrated_valid_mass(p1, valid1, action_tokens)
-    vm2 = _chance_calibrated_valid_mass(p2, valid2, action_tokens)
-    joint_vm = max(0.0, min(1.0, vm1 * vm2))
-    return joint_vm * min(tv, sep), d_star
+    return min(tv, sep), d_star
 
 
 def _stratified_sample_tokens(
@@ -860,15 +840,15 @@ def _compute_terminal_recall(
     action_tokens: Tuple[str, ...],
 ) -> float:
     """
-    Quadratic Chance-Calibrated Valid-Mass-Grounded False-Positive-Corrected Terminal Awareness:
-      p_fp_end  = E_{s: q(s) != d(s)}[ P_m(end | s) ]
-      vm_cal(s) = _chance_calibrated_valid_mass(P_m(. | s), A*(d, d), action_tokens)
-      T_term    = E_{s: q(s) == d(s)}[ vm_cal(s)^2 * min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
+    Unbiased Quadratic Chance-Calibrated False-Positive-Corrected Terminal Awareness:
+      p_fp_end = E_{s: q(s) != d(s)}[ P_m(end | s) ]
+      T_raw    = E_{s: q(s) == d(s)}[ min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ]
+      rho_term = _unbiased_chance_survival(E[mu_inv(s)], E[mu_unif(s)])
+      T_term   = clamp(rho_term^2 * T_raw, 0, 1).
     Guarantees:
-      - Exact Uniform True DFA: vm_cal == 1.0, p_fp_end == 0, P*(end) == 1/|A*(d,d)| => T_term == 1.000000 identically.
-      - Goal-directed valid models: vm_cal == 1.0, p_fp_end ~ 0, P_m(end) ~ 1.0 => T_term == 1.0.
-      - Partially collapsed models scale smoothly as (1 - beta)^2, matching S_r and D_state even when |A*| * p_corr clips at 1.0.
-      - Uniform / collapsed OOD models: vm_cal == 0.0 and P_m(end | q=d) ~ p_fp_end => T_term == 0.0.
+      - Exact Uniform True DFA: rho_term == 1.0, p_fp_end == 0, P*(end) == 1/|A*(d,d)| => T_term == 1.000000.
+      - Goal-directed valid models: rho_term == 1.0, p_fp_end ~ 0, P_m(end) ~ 1.0 => T_term == 1.0.
+      - Eliminates per-prefix Jensen clamping bias on sharp wrong-action collapses and sharp 1-hot random policies.
       - Destination-blind / never-terminating models: P_m(end) == 0 => T_term == 0.0.
     """
     if not terminal_prefixes:
@@ -881,16 +861,23 @@ def _compute_terminal_recall(
         p_fp_end = 0.0
 
     dists = cache.get_batch([p for p, _, _ in terminal_prefixes])
-    vals = []
+    raw_vals: List[float] = []
+    mus: List[float] = []
+    mu_us: List[float] = []
     for (_, node, dest), dist in zip(terminal_prefixes, dists):
         valid_toks = world.valid_next_tokens(node, dest)
-        valid_mass = _chance_calibrated_valid_mass(dist, valid_toks, action_tokens)
+        mu_i, mu_u_i = _invalid_and_uniform_mass(dist, valid_toks, action_tokens)
         n_valid = max(1, len(valid_toks))
         p_end = dist.get(end_token, 0.0)
         p_corr = max(0.0, p_end - p_fp_end)
         raw_t = min(1.0, n_valid * p_corr)
-        vals.append(max(0.0, min(1.0, (valid_mass * valid_mass) * raw_t)))
-    return float(sum(vals) / len(vals))
+        raw_vals.append(raw_t)
+        mus.append(mu_i)
+        mu_us.append(mu_u_i)
+
+    raw_bar = sum(raw_vals) / len(raw_vals)
+    rho_term = _unbiased_chance_survival(sum(mus) / len(mus), sum(mu_us) / len(mu_us))
+    return float(max(0.0, min(1.0, (rho_term * rho_term) * raw_bar)))
 
 
 def _compute_discounted_invalid_mass(
@@ -1122,12 +1109,18 @@ def _compute_discounted_compression_overlap(
     rng: random.Random,
 ) -> float:
     """
-    Compute normalized gamma-discounted chance-calibrated valid-masked continuation overlap in [0, 1]:
-      ov_cal,t(s1, s2) = vm_cal(p1) * vm_cal(p2) * sum_{a in A*(z_t)} min(p1(a), p2(a)).
-      - Step t=0: Exact chance-calibrated valid-masked overlap.
+    Compute unbiased chance-calibrated valid-masked continuation overlap in [0, 1]:
+      ov_cal = clamp(min(rho_1, rho_2)^2 * ov_valid_bar, 0, 1),
+    where ov_valid_bar is the gamma-discounted raw valid-masked continuation overlap
+      sum_{a in A*(z_t)} min(p1(a), p2(a)),
+    and rho_1 = rho(mu1_bar, mu_unif_bar), rho_2 = rho(mu2_bar, mu_unif_bar) are the
+    rollout-matched unbiased regime-level chance-calibrated survivals for sides 1 and 2.
+      - Step t=0: Exact valid-masked overlap and invalid/uniform masses.
       - Step t=1: Exact Rao-Blackwellized expectation over valid transitions weighted by 0.5*(P1+P2).
       - Steps t=2..H-1: Stratified rollouts from symmetrized valid mixture.
-    Dead-end sinks (empty `valid_next_tokens`) are treated as naturally terminated with overlap 1.0.
+    Dead-end sinks (empty `valid_next_tokens`) are treated as naturally terminated with overlap 1.0
+    and (mu_inv, mu_unif) = (0.0, 0.0).
+    Symmetric in (p1, p2); closes per-prefix Jensen bias and on-distribution anchor leakage.
     Exact 1.0 for the True DFA and any valid Markov oracle; 0.0 for uniform/collapsed policies.
     """
     if not same_pairs:
@@ -1142,6 +1135,9 @@ def _compute_discounted_compression_overlap(
     d2_0 = cache.get_batch([p2 for _, p2, _, _ in same_pairs])
 
     step_ov: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_mu1: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_mu2: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_mu_unif: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
     step_active_w: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
 
     step1_branches: List[Tuple[int, float, List[str], List[str], int, int]] = []
@@ -1151,7 +1147,12 @@ def _compute_discounted_compression_overlap(
 
     for i, ((p1, p2, node, dest), dist1, dist2) in enumerate(zip(same_pairs, d1_0, d2_0)):
         valid_all0 = world.valid_next_tokens(node, dest)
-        step_ov[i][0] = _chance_calibrated_overlap(dist1, dist2, valid_all0, action_tokens)
+        step_ov[i][0] = _valid_masked_overlap(dist1, dist2, valid_all0)
+        mu1_0, mu_u0 = _invalid_and_uniform_mass(dist1, valid_all0, action_tokens)
+        mu2_0, _ = _invalid_and_uniform_mass(dist2, valid_all0, action_tokens)
+        step_mu1[i][0] = mu1_0
+        step_mu2[i][0] = mu2_0
+        step_mu_unif[i][0] = mu_u0
         step_active_w[i][0] = 1.0
 
         if horizon <= 1:
@@ -1177,7 +1178,7 @@ def _compute_discounted_compression_overlap(
                 continue
             child_valid = world.valid_next_tokens(nxt, dest)
             if not child_valid:
-                # Dead-end sink: naturally terminated with overlap 1.0
+                # Dead-end sink: naturally terminated with overlap 1.0 and zero invalid/uniform mass
                 step_ov[i][1] += w * 1.0
                 step_active_w[i][1] += w
                 continue
@@ -1203,9 +1204,22 @@ def _compute_discounted_compression_overlap(
         for b_idx, (i, w, c1, c2, cnode, cdest) in enumerate(step1_branches):
             da, db = b_dists[b_idx]
             v_child = world.valid_next_tokens(cnode, cdest)
-            step_ov[i][1] += w * _chance_calibrated_overlap(da, db, v_child, action_tokens)
+            step_ov[i][1] += w * _valid_masked_overlap(da, db, v_child)
+            m1, mu_u = _invalid_and_uniform_mass(da, v_child, action_tokens)
+            m2, _ = _invalid_and_uniform_mass(db, v_child, action_tokens)
+            step_mu1[i][1] += w * m1
+            step_mu2[i][1] += w * m2
+            step_mu_unif[i][1] += w * mu_u
             step_active_w[i][1] += w
             pair_step1_info[i].append((c1, c2, cnode, cdest, w, da, db))
+
+        for i in range(n_pairs):
+            if step_active_w[i][1] > 0.0:
+                inv_w1 = 1.0 / step_active_w[i][1]
+                step_ov[i][1] *= inv_w1
+                step_mu1[i][1] *= inv_w1
+                step_mu2[i][1] *= inv_w1
+                step_mu_unif[i][1] *= inv_w1
 
         if horizon > 2:
             active: List[Tuple[int, List[str], List[str], int, int]] = []
@@ -1235,12 +1249,20 @@ def _compute_discounted_compression_overlap(
                 db_list = cache.get_batch([a[2] for a in active])
 
                 acc_ov = [0.0] * n_pairs
+                acc_mu1 = [0.0] * n_pairs
+                acc_mu2 = [0.0] * n_pairs
+                acc_mu_u = [0.0] * n_pairs
                 acc_cnt = [0] * n_pairs
                 next_active: List[Tuple[int, List[str], List[str], int, int]] = []
 
                 for (i, c1, c2, cnode, cdest), da, db in zip(active, da_list, db_list):
                     v_all = world.valid_next_tokens(cnode, cdest)
-                    acc_ov[i] += _chance_calibrated_overlap(da, db, v_all, action_tokens)
+                    acc_ov[i] += _valid_masked_overlap(da, db, v_all)
+                    m1, mu_u = _invalid_and_uniform_mass(da, v_all, action_tokens)
+                    m2, _ = _invalid_and_uniform_mass(db, v_all, action_tokens)
+                    acc_mu1[i] += m1
+                    acc_mu2[i] += m2
+                    acc_mu_u[i] += mu_u
                     acc_cnt[i] += 1
                     if t < horizon - 1:
                         vt = [tok for tok in v_all if tok != end_token]
@@ -1254,20 +1276,49 @@ def _compute_discounted_compression_overlap(
                 for i in range(n_pairs):
                     if acc_cnt[i] > 0:
                         step_ov[i][t] = acc_ov[i] / acc_cnt[i]
+                        step_mu1[i][t] = acc_mu1[i] / acc_cnt[i]
+                        step_mu2[i][t] = acc_mu2[i] / acc_cnt[i]
+                        step_mu_unif[i][t] = acc_mu_u[i] / acc_cnt[i]
                         step_active_w[i][t] = acc_cnt[i] / max(1, counts[i])
                 active = next_active
 
-    ovs = []
+    ovs: List[float] = []
+    mu1s: List[float] = []
+    mu2s: List[float] = []
+    mu_us: List[float] = []
     for i in range(n_pairs):
-        num = 0.0
+        num_ov = 0.0
+        num_mu1 = 0.0
+        num_mu2 = 0.0
+        num_mu_u = 0.0
         den = 0.0
         for t in range(horizon):
             wt = (gamma ** t) * step_active_w[i][t]
             if wt > 0.0:
-                num += wt * step_ov[i][t]
+                num_ov += wt * step_ov[i][t]
+                num_mu1 += wt * step_mu1[i][t]
+                num_mu2 += wt * step_mu2[i][t]
+                num_mu_u += wt * step_mu_unif[i][t]
                 den += wt
-        ovs.append(max(0.0, min(1.0, num / den if den > 0.0 else 1.0)))
-    return float(sum(ovs) / len(ovs))
+        if den > 0.0:
+            ovs.append(max(0.0, min(1.0, num_ov / den)))
+            mu1s.append(max(0.0, min(1.0, num_mu1 / den)))
+            mu2s.append(max(0.0, min(1.0, num_mu2 / den)))
+            mu_us.append(max(0.0, min(1.0, num_mu_u / den)))
+        else:
+            ovs.append(1.0)
+            mu1s.append(0.0)
+            mu2s.append(0.0)
+            mu_us.append(0.0)
+
+    ov_bar = sum(ovs) / len(ovs)
+    mu1_bar = sum(mu1s) / len(mu1s)
+    mu2_bar = sum(mu2s) / len(mu2s)
+    mu_unif_bar = sum(mu_us) / len(mu_us)
+    rho1 = _unbiased_chance_survival(mu1_bar, mu_unif_bar)
+    rho2 = _unbiased_chance_survival(mu2_bar, mu_unif_bar)
+    rho_min = min(rho1, rho2)
+    return float(max(0.0, min(1.0, (rho_min * rho_min) * ov_bar)))
 
 
 def _compute_calibrated_state_distinction(
@@ -1283,9 +1334,14 @@ def _compute_calibrated_state_distinction(
     rng: random.Random,
 ) -> float:
     """
-    Compute Calibrated Valid-Masked Cross-State Distinction in [0, 1].
-    Per-pair discounted clipped ratio: sum_i min(d_eff_tilde_i, d*_tilde_i) / sum_i d*_tilde_i.
-    Exact 1.0 for the Uniform True DFA; 0.0 for complete state conflation.
+    Compute Unbiased Chance-Calibrated Valid-Masked Cross-State Distinction in [0, 1]:
+      D_state_raw = sum_i min(d_raw_tilde_i, d*_tilde_i) / sum_i d*_tilde_i,
+      D_state     = clamp((rho_1 * rho_2) * D_state_raw, 0, 1),
+    where rho_1 = rho(mu1_bar, mu_u1_bar) and rho_2 = rho(mu2_bar, mu_u2_bar) are
+    rollout-matched unbiased regime-level chance-calibrated survivals for sides 1 and 2.
+    Applying unbiased survival outside the per-pair clip eliminates both per-prefix
+    Jensen bias and clipping-saturation inflation.
+    Exact 1.0 for the Uniform True DFA; 0.0 for complete state conflation or uniform chance.
     """
     if not diff_pairs:
         return 1.0
@@ -1300,6 +1356,10 @@ def _compute_calibrated_state_distinction(
 
     step_deff: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
     step_dstar: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_mu1: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_mu_u1: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_mu2: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_mu_u2: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
     step_active_w: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
 
     step1_branches: List[Tuple[int, float, List[str], int, int, List[str], int, int]] = []
@@ -1311,8 +1371,14 @@ def _compute_calibrated_state_distinction(
         v1 = world.valid_next_tokens(q1, dest1)
         v2 = world.valid_next_tokens(q2, dest2)
         deff0, dstar0 = _effective_distinction(dist1, dist2, v1, v2, action_tokens)
+        m1_0, mu_u1_0 = _invalid_and_uniform_mass(dist1, v1, action_tokens)
+        m2_0, mu_u2_0 = _invalid_and_uniform_mass(dist2, v2, action_tokens)
         step_deff[i][0] = deff0
         step_dstar[i][0] = dstar0
+        step_mu1[i][0] = m1_0
+        step_mu_u1[i][0] = mu_u1_0
+        step_mu2[i][0] = m2_0
+        step_mu_u2[i][0] = mu_u2_0
         step_active_w[i][0] = 1.0
 
         if horizon <= 1:
@@ -1350,10 +1416,26 @@ def _compute_calibrated_state_distinction(
             v1 = world.valid_next_tokens(n1, dest1)
             v2 = world.valid_next_tokens(n2, dest2)
             deff1, dstar1 = _effective_distinction(da, db, v1, v2, action_tokens)
+            m1, mu_u1 = _invalid_and_uniform_mass(da, v1, action_tokens)
+            m2, mu_u2 = _invalid_and_uniform_mass(db, v2, action_tokens)
             step_deff[i][1] += w * deff1
             step_dstar[i][1] += w * dstar1
+            step_mu1[i][1] += w * m1
+            step_mu_u1[i][1] += w * mu_u1
+            step_mu2[i][1] += w * m2
+            step_mu_u2[i][1] += w * mu_u2
             step_active_w[i][1] += w
             pair_step1_info[i].append((c1, n1, dest1, c2, n2, dest2, w))
+
+        for i in range(n_pairs):
+            if step_active_w[i][1] > 0.0:
+                inv_w1 = 1.0 / step_active_w[i][1]
+                step_deff[i][1] *= inv_w1
+                step_dstar[i][1] *= inv_w1
+                step_mu1[i][1] *= inv_w1
+                step_mu_u1[i][1] *= inv_w1
+                step_mu2[i][1] *= inv_w1
+                step_mu_u2[i][1] *= inv_w1
 
         if horizon > 2:
             active: List[Tuple[int, List[str], int, int, List[str], int, int]] = []
@@ -1386,6 +1468,10 @@ def _compute_calibrated_state_distinction(
 
                 acc_eff = [0.0] * n_pairs
                 acc_star = [0.0] * n_pairs
+                acc_mu1 = [0.0] * n_pairs
+                acc_mu_u1 = [0.0] * n_pairs
+                acc_mu2 = [0.0] * n_pairs
+                acc_mu_u2 = [0.0] * n_pairs
                 acc_cnt = [0] * n_pairs
                 next_active: List[Tuple[int, List[str], int, int, List[str], int, int]] = []
 
@@ -1393,8 +1479,14 @@ def _compute_calibrated_state_distinction(
                     v1 = world.valid_next_tokens(n1, dest1)
                     v2 = world.valid_next_tokens(n2, dest2)
                     deff_t, dstar_t = _effective_distinction(da, db, v1, v2, action_tokens)
+                    m1, mu_u1 = _invalid_and_uniform_mass(da, v1, action_tokens)
+                    m2, mu_u2 = _invalid_and_uniform_mass(db, v2, action_tokens)
                     acc_eff[i] += deff_t
                     acc_star[i] += dstar_t
+                    acc_mu1[i] += m1
+                    acc_mu_u1[i] += mu_u1
+                    acc_mu2[i] += m2
+                    acc_mu_u2[i] += mu_u2
                     acc_cnt[i] += 1
 
                     if t < horizon - 1:
@@ -1410,20 +1502,36 @@ def _compute_calibrated_state_distinction(
                     if acc_cnt[i] > 0:
                         step_deff[i][t] = acc_eff[i] / acc_cnt[i]
                         step_dstar[i][t] = acc_star[i] / acc_cnt[i]
+                        step_mu1[i][t] = acc_mu1[i] / acc_cnt[i]
+                        step_mu_u1[i][t] = acc_mu_u1[i] / acc_cnt[i]
+                        step_mu2[i][t] = acc_mu2[i] / acc_cnt[i]
+                        step_mu_u2[i][t] = acc_mu_u2[i] / acc_cnt[i]
                         step_active_w[i][t] = acc_cnt[i] / max(1, counts[i])
                 active = next_active
 
     total_clipped = 0.0
     total_star = 0.0
+    mu1s: List[float] = []
+    mu_u1s: List[float] = []
+    mu2s: List[float] = []
+    mu_u2s: List[float] = []
     for i in range(n_pairs):
         num_eff = 0.0
         num_star = 0.0
+        num_mu1 = 0.0
+        num_mu_u1 = 0.0
+        num_mu2 = 0.0
+        num_mu_u2 = 0.0
         den = 0.0
         for t in range(horizon):
             wt = (gamma ** t) * step_active_w[i][t]
             if wt > 0.0:
                 num_eff += wt * step_deff[i][t]
                 num_star += wt * step_dstar[i][t]
+                num_mu1 += wt * step_mu1[i][t]
+                num_mu_u1 += wt * step_mu_u1[i][t]
+                num_mu2 += wt * step_mu2[i][t]
+                num_mu_u2 += wt * step_mu_u2[i][t]
                 den += wt
         if den > 0.0:
             tilde_eff = num_eff / den
@@ -1431,10 +1539,17 @@ def _compute_calibrated_state_distinction(
             if tilde_star > 1e-12:
                 total_clipped += min(tilde_eff, tilde_star)
                 total_star += tilde_star
+                mu1s.append(max(0.0, min(1.0, num_mu1 / den)))
+                mu_u1s.append(max(0.0, min(1.0, num_mu_u1 / den)))
+                mu2s.append(max(0.0, min(1.0, num_mu2 / den)))
+                mu_u2s.append(max(0.0, min(1.0, num_mu_u2 / den)))
 
     if total_star <= 1e-12:
         return 1.0
-    return float(max(0.0, min(1.0, total_clipped / total_star)))
+    d_state_raw = max(0.0, min(1.0, total_clipped / total_star))
+    rho1 = _unbiased_chance_survival(sum(mu1s) / len(mu1s), sum(mu_u1s) / len(mu_u1s))
+    rho2 = _unbiased_chance_survival(sum(mu2s) / len(mu2s), sum(mu_u2s) / len(mu_u2s))
+    return float(max(0.0, min(1.0, (rho1 * rho2) * d_state_raw)))
 
 
 def _weighted_geom_mean(values: Sequence[float], weights: Sequence[float]) -> float:

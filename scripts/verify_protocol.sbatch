@@ -6,8 +6,8 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
-#SBATCH --mem=16G
-#SBATCH --time=00:05:00
+#SBATCH --mem=24G
+#SBATCH --time=00:10:00
 #SBATCH --output=dsi-slurm-artifacts/%j/slurm_%j.out
 #SBATCH --error=dsi-slurm-artifacts/%j/slurm_%j.err
 
