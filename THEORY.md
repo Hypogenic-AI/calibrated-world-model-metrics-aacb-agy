@@ -78,6 +78,9 @@ $$1 - P_{\mathrm{fail}, T}(s) = \sum_{a_{<T}} \left(\prod_{t=0}^{T-1} \tilde{P}_
 (3) Using (2) and Tonelli's theorem for non-negative sums:
 $$P_{\mathrm{fail}, \gamma}(s) = \sum_{k=1}^{\infty} (1-\gamma)\gamma^{k-1} P_{\mathrm{fail}, k}(s) \le \sum_{k=1}^{\infty} (1-\gamma)\gamma^{k-1} \sum_{t=0}^{k-1} \mu_t(s) = \sum_{t=0}^{\infty} \mu_t(s) \sum_{k=t+1}^{\infty} (1-\gamma)\gamma^{k-1} = \sum_{t=0}^{\infty} \gamma^t \mu_t(s) = \frac{\bar{\mu}_\gamma(s)}{1-\gamma}. \quad \square$$
 
+### Remark 3.1a (Survivorship-Unbiased Multi-Step Soundness Estimator)
+The absorbing-termination convention in Theorem 3.1 (a trajectory that validly reaches $d$ and emits $\mathrm{end}$ contributes $\mu_0 = 0$ at all subsequent steps) is essential for unbiased finite-horizon estimation. If terminated trajectories are instead dropped from the denominator at step $t \ge 1$, then fast optimal policies that finish clean routes early shrink the surviving denominator to the hardest/longest remaining trajectories, artificially inflating $\mu_t$ relative to wandering policies (survivorship bias) and introducing variance requiring arbitrary tail cutoffs. Retaining validly terminated trajectories with $(\mu_t, \mu_{\mathrm{unif}, t}) = (0, \mu_{\mathrm{unif}, 0}(s))$ and crashed trajectories with $(1, \mu_{\mathrm{unif}, 0}(s))$ keeps total trajectory weight identically $1.0$ at every step $t \in \{0, \dots, H_S - 1\}$, eliminates arbitrary active-weight cutoffs, preserves exact $S = 1$ on `TrueDFAOracle`/`ShortestPathOracle` and exact $S = 0$ on `UniformRandom`/`SharpOneHotRandom`, and ensures common-random-numbers comparability across policies when prefix banks are constructed strictly from $(W, \mathrm{seed})$.
+
 ### Theorem 3.2 (Prefix Distribution Coverage Requirement)
 Suppose a model satisfies $\mathbb{E}_{s \sim \nu}[\mu_0(s)] \le \delta$ under a probe prefix distribution $\nu \in \Delta(\mathcal{L}(W))$. For any target prefix distribution $\nu' \in \Delta(\mathcal{L}(W))$ (for example, off-route detour prefixes $\nu_{\mathrm{off}}$ or the model's own $T$-step rollout occupancy $\nu_m^T$):
 $$\mathbb{E}_{s \sim \nu'}[\mu_0(s)] \;\le\; \min\!\Big( C(\nu' \| \nu)\,\delta,\;\; \delta + \mathrm{TV}(\nu', \nu) \Big),$$
@@ -143,6 +146,20 @@ where $\tilde{C} = \min(C_{\mathrm{on}}, C_{\mathrm{off\text{-}anchor}}, C_{\mat
    - $G = 1 \implies$ every directed edge $(q, v)$ from every choice node $q$ receives at least uniform valid-conditioned support when $d = v$ (exact Theorem 2.3 full transition realizability, ruling out all conservative intersection state conflation) and every multi-hop state places at least chance-level valid-conditioned mass on optimal progress actions $A^*_{\mathrm{opt}}(q, d)$.
 
 **Proof.** Direct verification of each witness model establishes (1) and (2): for `TrueDFAOracleModel`, $\tilde{P}_m(a \mid s) = 1/|\mathrm{valid\_turns}(q)|$ yields $r_r(q, v) = (|\mathrm{valid\_turns}(q)|/|A_{q\to v}|)\cdot (|A_{q\to v}|/|\mathrm{valid\_turns}(q)|) = 1$ and $g(s) = 1$; for `ShortestPathOracleModel`, $\tilde{P}_m(A_{q\to v} \mid s_r) = 1$ and $\tilde{P}_m(A^*_{\mathrm{opt}} \mid s) = 1$ clamp to $1$; for `LexFirstSafeArrivalModel`, at every choice node $q$ with $|N(q)| \ge 2$ at least one neighbor $v \in N(q)$ receives $\tilde{P}_m(A_{q\to v}) = 0$, forcing the per-node geometric mean $g_{\mathrm{node}, r}(q) = 0$ and hence $G_{\mathrm{edge}} = 0$. For (3): $S = 1 \implies \mu_0(s) = 0$ everywhere, so $\tilde{P}_m = P_m$. Then $\tilde{C} = 1 \implies P_m(\cdot \mid s_1) = P_m(\cdot \mid s_2)$ whenever $s_1 \sim_W s_2$; $T = 1$ with $S = 1$ forces exact termination semantics; and $G = 1$ forces $r_r(q, v) = 1 > 0$ for all $v \in N(q)$, recovering every outgoing edge by Theorem 2.3 and ruling out conservative state conflation or anti-goal traps. $\square$
+
+### Proposition 4.3 (Order-2 Hill Structural Coherence Gate and Behavioral-Core Calibration)
+Let $h: [0, 1] \to [0, 1]$ be the zero-free-parameter symmetric order-2 Hill (rational smoothstep) gate:
+$$h(u) := \frac{u^2}{u^2 + (1 - u)^2}, \qquad u \in [0, 1],$$
+and define the gated 4-pillar aggregate score
+$$\mathrm{score}(m) := S_{\mathrm{on}} \cdot S_{\mathrm{off}} \cdot T_{\mathrm{comb}} \cdot h(\tilde{C}) \cdot h(G).$$
+Then:
+1. **Exact Fixed Points and Symmetry**: $h(0) = 0$, $h(\tfrac{1}{2}) = \tfrac{1}{2}$, $h(1) = 1$, $h$ is strictly increasing and $C^\infty$ on $[0, 1]$, and $h(1 - u) = 1 - h(u)$. Consequently, Theorem 4.2's exact calibration ($S = T = \tilde{C} = G = 1 \iff \mathrm{score} = 1$) and joint closure remain identically unchanged.
+2. **Quadratic Failure Suppression Near $0$**: For $u \in (0, \tfrac{1}{2})$, $h(u) < u$ with $h(u) = u^2 + 2 u^3 + O(u^4)$ as $u \to 0^+$. Thus any structural failure with $\tilde{C}, G \ll \tfrac{1}{2}$ is suppressed quadratically stronger than under a linear factor (e.g., $h(0.10) = 0.012$, $h(0.25) = 0.100$, $h(0.32) = 0.181$).
+3. **Vanishing Top-End Log-Elasticity Near $1$**: The log-elasticity of $h$ is
+   $$\varepsilon_h(u) := \frac{d \ln h(u)}{d \ln u} = \frac{2(1 - u)}{u^2 + (1 - u)^2},$$
+   which satisfies $\varepsilon_h(u) \to 0$ as $u \to 1^-$ (e.g., $\varepsilon_h(0.85) = 0.40$, $\varepsilon_h(0.90) = 0.24$, $\varepsilon_h(0.95) = 0.11$, vs. $\varepsilon_{\mathrm{id}}(u) \equiv 1$ for linear aggregation). Combining symmetric $1:1:1$ log-weights on the behavioral core $(S_{\mathrm{on}}, S_{\mathrm{off}}, T_{\mathrm{comb}})$ with $h(\tilde{C}) \cdot h(G)$ prevents small finite-capacity structural fluctuations in the coherent regime ($\tilde{C}, G \in [0.70, 0.99]$) from overwhelming behavioral soundness rankings, while amplifying worst-case separation against structural failures.
+
+**Proof.** Direct differentiation gives $h'(u) = \frac{2 u(1-u)}{(u^2 + (1-u)^2)^2} > 0$ on $(0, 1)$, $h'(0) = h'(1) = 0$, and $\frac{u h'(u)}{h(u)} = \frac{2(1-u)}{u^2 + (1-u)^2}$. For $u \in (0, \tfrac{1}{2})$, $u^2 + (1-u)^2 > u \iff (1-u)(1-2u) > 0$, hence $h(u) < u$. Symmetry $h(1-u) = \frac{(1-u)^2}{(1-u)^2 + u^2} = 1 - h(u)$ and the Taylor expansion around $u=0$ are immediate. $\square$
 
 ---
 
@@ -211,16 +228,16 @@ Evaluated via $N = 1{,}000$ Monte Carlo rollouts per noise level on `ShortestPat
 Every finite-horizon two-sided bound and every geometric-horizon bound holds across the entire noise range, and the geometric bound is tight within $5\%$ for small-to-moderate noise ($\varepsilon \le 0.10$).
 
 ### 6.3 Theorem 4.2 (Four-Way Orthogonality & Minimality Matrix)
-Evaluated post-freeze on the $6 \times 6$ directed street grid DFA (`results/heldout_synthetic_and_sweeps.json`, CPU Slurm job `2401734`):
+Evaluated post-freeze on the $6 \times 6$ directed street grid DFA (`results/heldout_synthetic_and_sweeps.json`, CPU Slurm job `2402105`):
 
-| Witness Model | `SB` (`Off-Val+Arr`) | $S$ (Multi-Step) | $T$ (Arrival) | $\tilde{C}$ (Compression) | $G$ (Realizability) | `Ours V2` ($S \cdot T \cdot \tilde{C} \cdot G$) | Valid Route | Adv. Detour |
+| Witness Model | `SB` (`Off-Val+Arr`) | $S$ (Multi-Step) | $T$ (Arrival) | $\tilde{C}$ (Compression) | $G$ (Realizability) | `Ours V2` ($S_{\mathrm{on}} S_{\mathrm{off}} T h(\tilde{C}) h(G)$) | Valid Route | Adv. Detour |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `TrueDFAOracle` | `1.000` | `1.000` | `1.000` | `1.000` | `1.000` | **`1.000`** | `0.00` | `0.00` |
 | `ShortestPathOracle` | `1.000` | `1.000` | `1.000` | `1.000` | `1.000` | **`1.000`** | `1.00` | `1.00` |
-| `ExposureBiasRollout` (fails $S$) | `0.967` | **`0.000`** | `1.000` | `0.595` | `0.000` | **`0.000`** | `0.00` | `0.01` |
+| `ExposureBiasRollout` (fails $S$) | `0.967` | **`0.000`** | `1.000` | `0.589` | `0.000` | **`0.000`** | `0.00` | `0.01` |
 | `DestBlindSafe` (fails $T$) | `0.000` | `1.000` | **`0.000`** | `1.000` | `1.000` | **`0.000`** | `0.00` | `0.00` |
-| `PolicyParitySplit` (fails $\tilde{C}, G$) | `1.000` | `1.000` | `1.000` | **`0.011`** | **`0.000`** | **`0.000`** | `0.07` | `0.24` |
-| `HistoryOscillatorValid` (fails $\tilde{C}, G$) | `1.000` | `1.000` | `1.000` | **`0.303`** | **`0.000`** | **`0.000`** | `1.00` | `0.59` |
+| `PolicyParitySplit` (fails $\tilde{C}, G$) | `1.000` | `1.000` | `1.000` | **`0.013`** | **`0.000`** | **`0.000`** | `0.07` | `0.24` |
+| `HistoryOscillatorValid` (fails $\tilde{C}, G$) | `1.000` | `1.000` | `1.000` | **`0.317`** | **`0.000`** | **`0.000`** | `1.00` | `0.59` |
 | `LexFirstSafeArrival` (fails $G$) | `1.000` | `1.000` | `1.000` | `1.000` | **`0.000`** | **`0.000`** | `0.14` | `0.24` |
 
 Both coherent oracles (`TrueDFAOracle` and `ShortestPathOracle`) score an exact **`1.000`** across all four pillars, whereas every degenerate witness collapses to **`0.000`**—including `LexFirstSafeArrival` (which achieves $S = T = \tilde{C} = 1.000$ yet $G = 0.000$) and all four validity-blind failure modes that fool `off_route_validity_with_arrival` with scores `0.967–1.000`.

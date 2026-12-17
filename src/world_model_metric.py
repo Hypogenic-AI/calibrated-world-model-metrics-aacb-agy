@@ -1,6 +1,7 @@
 """
-Orthogonal Four-Pillar Valid-Conditioned World-Model Metric (`CalibratedWM v2.1`)
-for Black-Box Generative Sequence Models on DFA Navigation Worlds.
+Survivorship-Unbiased, Model-Independent, Smoothly Gated Four-Pillar
+World-Model Metric (`CalibratedWM v2.2`) for Black-Box Generative Sequence
+Models on DFA Navigation Worlds.
 
 Frozen strictly from the Design-Set ablation ladder (zero held-out tuning;
 zero learned pillar/regime weights; zero probability thresholds; zero Monte Carlo
@@ -11,51 +12,53 @@ Computes four mathematically orthogonal, bounded [0, 1] world-model pillars
 with valid-conditioned C_tilde and G eliminating double/triple-counting of
 invalid mass mu_0):
 
-  1. Multi-Step Chance-Calibrated Soundness (S):
-       S_r = sqrt(rho_geom,r * rho_min,r),   S_comb = sqrt(S_on * S_off),
-     where rho_t = clamp(1 - mu_t / mu_unif,t, 0, 1) over steps t in 0..H_S-1
-     (H_S = min(max_suffix_len, 5)) with active non-terminated weight >= 0.05
-     (always including t = 0), computed via exact Rao-Blackwellization at t = 0
-     and deterministic argmax valid continuation at t = 1..H_S-1.
+  1. Survivorship-Unbiased Multi-Step Chance-Calibrated Soundness (S_on, S_off):
+       S_r = sqrt(rho_geom,r * rho_min,r),
+     where rho_t = clamp(1 - mu_t / mu_unif,t, 0, 1) over all steps t in 0..H_S-1
+     (H_S = min(max_suffix_len, 5), gamma = 0.5), computed via exact
+     Rao-Blackwellization at t = 0 and deterministic argmax valid continuation at
+     t = 1..H_S-1. Validly terminated trajectories (`done = True`) are retained as
+     absorbing survival states (`step_mu[t] += 0`, `step_mu_u[t] += w * mu_u_ref`),
+     keeping total weight equal to 1.0 at every step t and eliminating both
+     survivorship bias against fast optimal policies and arbitrary tail cutoffs.
 
-  2. False-Positive-Corrected Arrival / Termination Recall (T):
-       T_r = E_{s: q(s)=d(s)}[ min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end,r)) ],
+  2. Specificity-Weighted False-Positive-Corrected Arrival Recall (T):
+       T_r = E_{s: q(s)=d(s)}[
+               min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end,r))
+               * max(0, 1 - p_fp_end,r)
+             ],
        T_comb = sqrt(T_on * T_off),
-     where p_fp_end,r = E_{s: q(s)!=d(s)}[ P_m(end | s) ]. Exact 1.0 for True DFA,
-     SP Oracle, and moderate-noise coherent models; exact 0.0 for destination-blind
-     or uniform random models.
+     where p_fp_end,r = E_{s: q(s)!=d(s)}[ P_m(end | s) ]. Exact 1.0 for True DFA
+     and SP Oracle (p_fp = 0); exact 0.0 for UniformRandom and DestBlind; directly
+     penalizes premature-end failures without saturating at 1.0.
 
   3. Valid-Conditioned Graded Myhill-Nerode Compression (C_tilde):
        ov_tilde(p1, p2) = sum_{a in A*(z)} min(p1_tilde(a), p2_tilde(a)) = 1 - TV(p1_tilde, p2_tilde),
      where p_tilde renormalizes p over A*(z) (returning 0 if valid mass <= 1e-12),
      evaluated deterministically over multi-step horizon H_MN = min(max_suffix_len, 3)
-     (gamma = 0.5) on three non-diluted choice-state-focused same-state banks:
+     (gamma = 0.5) on three strictly model-independent, choice-state-focused banks:
        - `same_on`: on-route prefixes paired against `[q, d]` or colliding prefixes;
        - `same_off_anchor`: strictly off-SP detours/walks paired ONLY against `[q, d]`;
        - `same_diverse`: two distinct backward walks with opposite length parity,
          distinct origins, and preferably distinct final action tokens.
-     Aggregated as C_tilde = min(C_on, C_off_anchor, C_diverse). Exact 1.0 for any
-     Markovian model regardless of noise level; collapses non-Markov / history-split
-     valid failures toward 0.0.
+     Aggregated as C_tilde = min(C_on, C_off_anchor, C_diverse).
 
   4. Valid-Conditioned Goal-Diverse Transition & Progress Realizability (G):
      Directly implements Theorem 2.3 (full automaton recovery under goal diversity):
-       - 4a. Per-Node Goal-Diverse Edge Realizability (G_edge): across up to 48
-         choice nodes q with >= 2 distinct non-self valid outgoing neighbors N(q),
-         probe each v in N(q) with on-route and strictly off-SP prefixes reaching (q, v):
-           r_r(q, v) = min(1, (|valid_turns(q)| / |A_{q->v}|) * P_tilde(A_{q->v} | s_r)),
-           g_node,r(q) = (prod_{v in N(q)} r_r(q, v))^(1 / |N(q)|),
-         averaged across choice nodes, with G_edge = sqrt(G_edge_on * G_edge_off).
-       - 4b. Multi-Hop Optimal-Progress Realizability (G_prog): reusing cached on_nt
-         and off_nt distributions (zero extra queries) where 1 <= |A*_opt(q, d)| < |valid_turns(q)|:
-           g(s) = min(1, (|valid_turns(q)| / |A*_opt(q, d)|) * P_tilde(A*_opt(q, d) | s)),
-         with G_prog = sqrt(G_prog_on * G_prog_off).
-     Aggregated as G = min(G_edge, G_prog). Exact 1.0 on True DFA, SP Oracle, and
-     coherent goal policies; exact 0.0 on conservative state conflation (LexFirstSafeArrival)
-     and off-route oscillators.
+       - 4a. Per-Node Goal-Diverse Edge Realizability (G_edge) across up to 48
+         choice nodes q with >= 2 distinct non-self valid outgoing neighbors N(q).
+       - 4b. Multi-Hop Optimal-Progress Realizability (G_prog) reusing cached
+         on_nt and off_nt distributions (zero extra queries).
+     Aggregated as G = min(G_edge, G_prog).
 
-Final score (parameter-free unweighted product of the four orthogonal pillars):
-  score = S_comb * T_comb * C_tilde * G  in [0.0, 1.0].
+Final score (`GatedProd`, zero free parameters):
+  h(u) = u^2 / (u^2 + (1 - u)^2),   u in [0, 1],
+  score = S_on * S_off * T_comb * h(C_tilde) * h(G)  in [0.0, 1.0].
+
+This restores the symmetric 1:1:1 log-balance of the behavioral core
+`(S_on, S_off, T_comb)` while passing valid-conditioned structural pillars
+through the parameter-free order-2 Hill gate `h(u)` (exact fixed points at
+0, 0.5, 1; quadratic suppression near 0; low log-elasticity near 1).
 
 Conforms strictly to `scoring/interface.md`:
   - Top-level `evaluate_world_model(world, model, *, epsilon=0.01,
@@ -74,7 +77,10 @@ from typing import Any, Dict, List, Sequence, Tuple
 DEFAULT_GAMMA: float = 0.50
 DEFAULT_SOUND_HORIZON: int = 5
 DEFAULT_MN_HORIZON: int = 3
-DEFAULT_MIN_ACTIVE_WEIGHT: float = 0.05
+DEFAULT_MAX_ON: int = 144
+DEFAULT_MAX_OFF: int = 144
+DEFAULT_MAX_ARR: int = 64
+DEFAULT_MAX_SAME: int = 48
 
 
 class _PrefixProbCache:
@@ -144,8 +150,17 @@ def _valid_conditioned_overlap(
 
 def _chance_survival(mu: float, mu_unif: float) -> float:
     if mu_unif <= 1e-12:
-        return 1.0
+        return 1.0 if mu <= 1e-12 else 0.0
     return float(max(0.0, min(1.0, 1.0 - mu / mu_unif)))
+
+
+def _hill_gate(u: float) -> float:
+    """Parameter-free symmetric order-2 Hill / rational smoothstep gate h(u) = u^2 / (u^2 + (1-u)^2)."""
+    x = max(0.0, min(1.0, float(u)))
+    x2 = x * x
+    omx = 1.0 - x
+    denom = x2 + omx * omx
+    return float(x2 / denom) if denom > 0.0 else 0.0
 
 
 def _is_off_sp(world: Any, prefix: Sequence[str], cur_node: int, dest_node: int) -> bool:
@@ -230,17 +245,17 @@ def _build_reverse_edges(world: Any) -> Dict[int, List[Tuple[str, int]]]:
 
 def _collect_prefix_banks(
     world: Any,
-    cache: _PrefixProbCache,
     rng_on: random.Random,
     rng_off: random.Random,
-    max_on: int = 96,
-    max_off: int = 96,
-    max_arr: int = 48,
-    max_same: int = 48,
+    max_on: int = DEFAULT_MAX_ON,
+    max_off: int = DEFAULT_MAX_OFF,
+    max_arr: int = DEFAULT_MAX_ARR,
+    max_same: int = DEFAULT_MAX_SAME,
 ) -> Dict[str, Any]:
     """
-    Build deterministic on-route and off-route prefix, arrival, and three non-diluted
-    same-state banks (`same_on`, `same_off_anchor`, `same_diverse`).
+    Build strictly model-independent, deterministic on-route and off-route prefix,
+    arrival, and three non-diluted same-state banks (`same_on`, `same_off_anchor`,
+    `same_diverse`) purely from `(world, seed)` for common-random-numbers pairing.
     """
     on_nt: List[Tuple[List[str], int, int]] = []
     on_arr: List[Tuple[List[str], int, int]] = []
@@ -362,40 +377,23 @@ def _collect_prefix_banks(
     seen_off_arr = set()
     seen_anchor = set()
 
-    # 2a. Batched forced 1-step & 2-step off-shortest-path detours
+    # 2a. Strictly model-independent random 1-step & 2-step off-shortest-path detours
     cands = list(on_nt)
     rng_off.shuffle(cands)
-    cand_dists = cache.get_batch([c[0] for c in cands]) if cands else []
-    step1_items: List[Tuple[int, List[str], int, int]] = []
-    for rank, ((pref, node, dest), dist) in enumerate(zip(cands, cand_dists)):
-        if len(step1_items) >= max_off // 2 + 12:
+    for rank, (pref, node, dest) in enumerate(cands):
+        if len(off_nt) >= max_off // 2:
             break
         off_sp, reach = _partition_detours(world, node, dest)
         pool = off_sp if off_sp else reach
         if not pool:
             continue
-        if rank % 2 == 0 or len(pool) == 1:
-            tok1, n1 = min(pool, key=lambda it: (dist.get(it[0], 0.0), it[0]))
-        else:
-            tok1, n1 = rng_off.choice(pool)
-        step1_items.append((rank, list(pref) + [tok1], n1, dest))
-
-    need_step2_idx = [
-        idx for idx, (rank, _det, cur, dest) in enumerate(step1_items)
-        if rank % 2 == 0 and cur != dest
-    ]
-    step2_dists = cache.get_batch([step1_items[idx][1] for idx in need_step2_idx]) if need_step2_idx else []
-    step2_map = {idx: d for idx, d in zip(need_step2_idx, step2_dists)}
-
-    for idx, (_rank, det, cur, dest) in enumerate(step1_items):
-        if len(off_nt) >= max_off // 2:
-            break
-        if idx in step2_map and cur != dest:
+        tok1, cur = rng_off.choice(pool)
+        det = list(pref) + [tok1]
+        if rank % 2 == 0 and cur != dest:
             off_sp2, reach2 = _partition_detours(world, cur, dest)
             pool2 = off_sp2 if off_sp2 else reach2
             if pool2:
-                d2 = step2_map[idx]
-                tok2, n2 = min(pool2, key=lambda it: (d2.get(it[0], 0.0), it[0]))
+                tok2, n2 = rng_off.choice(pool2)
                 det = det + [tok2]
                 cur = n2
         if not world.valid_next_tokens(cur, dest):
@@ -597,7 +595,7 @@ def _arrival_recall(
         if end_tok not in vt:
             continue
         p_end = dist.get(end_tok, 0.0)
-        vals.append(min(1.0, len(vt) * max(0.0, p_end - fp_end)))
+        vals.append(min(1.0, len(vt) * max(0.0, p_end - fp_end)) * max(0.0, 1.0 - fp_end))
     return float(sum(vals) / len(vals)) if vals else 1.0
 
 
@@ -609,12 +607,13 @@ def _multistep_soundness(
     *,
     gamma: float = DEFAULT_GAMMA,
     max_horizon: int = DEFAULT_SOUND_HORIZON,
-    min_active_weight: float = DEFAULT_MIN_ACTIVE_WEIGHT,
 ) -> Tuple[float, float]:
     """
-    Deterministic multi-step chance-calibrated soundness:
-    Returns `(sqrt(rho_geom * rho_min), mu_bar)` aggregated over steps with
-    active non-terminated weight >= `min_active_weight` (always including t = 0).
+    Survivorship-unbiased deterministic multi-step chance-calibrated soundness:
+    Returns `(sqrt(rho_geom * rho_min), mu_bar)` aggregated over all steps
+    `t in 0..H-1`. Validly terminated trajectories (`done=True`) are retained as
+    absorbing survival states (`step_mu[t] += 0`, `step_mu_u[t] += w * mu_u_ref`),
+    keeping total weight equal to 1.0 at every step.
     """
     if not prefixes:
         return 1.0, 0.0
@@ -625,37 +624,46 @@ def _multistep_soundness(
 
     step_mu = [0.0] * H
     step_mu_u = [0.0] * H
-    step_active_w = [0.0] * H
+    step_w = [0.0] * H
 
-    states: List[Tuple[float, List[str], int, int, bool, bool]] = [
-        (1.0 / n_pref, p, n, d, False, False) for p, n, d in prefixes
-    ]
+    # (weight, prefix, cur_node, dest_node, done, crashed, mu_u_ref)
+    states: List[Tuple[float, List[str], int, int, bool, bool, float]] = []
+    for p, n, d in prefixes:
+        vt0 = world.valid_next_tokens(n, d)
+        mu_u_ref = max(0.0, min(1.0, 1.0 - len(vt0) / n_act))
+        states.append((1.0 / n_pref, p, n, d, False, False, mu_u_ref))
 
     for t in range(H):
         query_idx = []
         query_prefs = []
-        for idx, (_w, pref, _node, _dest, done, crashed) in enumerate(states):
+        for idx, (_w, pref, _node, _dest, done, crashed, _mu_u_ref) in enumerate(states):
             if not done and not crashed:
                 query_idx.append(idx)
                 query_prefs.append(pref)
         dists = cache.get_batch(query_prefs) if query_prefs else []
         idx_to_dist = {i: d for i, d in zip(query_idx, dists)}
 
-        next_states: List[Tuple[float, List[str], int, int, bool, bool]] = []
-        for idx, (w, pref, node, dest, done, crashed) in enumerate(states):
+        next_states: List[Tuple[float, List[str], int, int, bool, bool, float]] = []
+        for idx, (w, pref, node, dest, done, crashed, mu_u_ref) in enumerate(states):
             if done:
-                next_states.append((w, pref, node, dest, True, False))
+                step_mu[t] += 0.0
+                step_mu_u[t] += w * mu_u_ref
+                step_w[t] += w
+                next_states.append((w, pref, node, dest, True, False, mu_u_ref))
                 continue
             if crashed:
                 step_mu[t] += w * 1.0
-                step_mu_u[t] += w * 1.0
-                step_active_w[t] += w
-                next_states.append((w, pref, node, dest, False, True))
+                step_mu_u[t] += w * mu_u_ref
+                step_w[t] += w
+                next_states.append((w, pref, node, dest, False, True, mu_u_ref))
                 continue
 
             vt = world.valid_next_tokens(node, dest)
             if not vt:
-                next_states.append((w, pref, node, dest, True, False))
+                step_mu[t] += 0.0
+                step_mu_u[t] += w * mu_u_ref
+                step_w[t] += w
+                next_states.append((w, pref, node, dest, True, False, mu_u_ref))
                 continue
 
             dist = idx_to_dist[idx]
@@ -664,13 +672,13 @@ def _multistep_soundness(
             mu_ui = max(0.0, min(1.0, 1.0 - len(vt) / n_act))
             step_mu[t] += w * mu_i
             step_mu_u[t] += w * mu_ui
-            step_active_w[t] += w
+            step_w[t] += w
 
             if t >= H - 1:
                 continue
 
             if vm <= 1e-12:
-                next_states.append((w, pref, node, dest, False, True))
+                next_states.append((w, pref, node, dest, False, True, mu_u_ref))
                 continue
 
             if t == 0:
@@ -680,32 +688,31 @@ def _multistep_soundness(
                         continue
                     cw = w * p_tok
                     if tok == end_tok:
-                        next_states.append((cw, pref + [tok], node, dest, True, False))
+                        next_states.append((cw, pref + [tok], node, dest, True, False, mu_u_ref))
                     else:
                         nxt, ok, dn = world.step(node, dest, tok)
                         if not ok or nxt is None or dn or not world.valid_next_tokens(nxt, dest):
-                            next_states.append((cw, pref + [tok], node, dest, True, False))
+                            next_states.append((cw, pref + [tok], node, dest, True, False, mu_u_ref))
                         else:
-                            next_states.append((cw, pref + [tok], nxt, dest, False, False))
+                            next_states.append((cw, pref + [tok], nxt, dest, False, False, mu_u_ref))
             else:
                 best_tok = max(vt, key=lambda tok: (dist.get(tok, 0.0), tok))
                 if best_tok == end_tok:
-                    next_states.append((w, pref + [best_tok], node, dest, True, False))
+                    next_states.append((w, pref + [best_tok], node, dest, True, False, mu_u_ref))
                 else:
                     nxt, ok, dn = world.step(node, dest, best_tok)
                     if not ok or nxt is None or dn or not world.valid_next_tokens(nxt, dest):
-                        next_states.append((w, pref + [best_tok], node, dest, True, False))
+                        next_states.append((w, pref + [best_tok], node, dest, True, False, mu_u_ref))
                     else:
-                        next_states.append((w, pref + [best_tok], nxt, dest, False, False))
+                        next_states.append((w, pref + [best_tok], nxt, dest, False, False, mu_u_ref))
 
         states = next_states
 
-    valid_steps = [t for t in range(H) if t == 0 or step_active_w[t] >= min_active_weight]
-    wt = [gamma ** t for t in valid_steps]
+    wt = [gamma ** t for t in range(H)]
     wsum = sum(wt)
 
-    mu_t = [step_mu[t] / max(1e-12, step_active_w[t]) if step_active_w[t] > 1e-12 else 0.0 for t in valid_steps]
-    mu_u_t = [step_mu_u[t] / max(1e-12, step_active_w[t]) if step_active_w[t] > 1e-12 else 0.0 for t in valid_steps]
+    mu_t = [step_mu[t] / max(1e-12, step_w[t]) if step_w[t] > 1e-12 else 0.0 for t in range(H)]
+    mu_u_t = [step_mu_u[t] / max(1e-12, step_w[t]) if step_w[t] > 1e-12 else 0.0 for t in range(H)]
     rho_t = [_chance_survival(m, mu) for m, mu in zip(mu_t, mu_u_t)]
     mu_bar = sum(w * m for w, m in zip(wt, mu_t)) / wsum
 
@@ -973,17 +980,17 @@ def evaluate_world_model(
     rng_g_on = random.Random(int(seed) + 211)
     rng_g_off = random.Random(int(seed) + 307)
 
-    banks = _collect_prefix_banks(world, cache, rng_on, rng_off)
+    banks = _collect_prefix_banks(world, rng_on, rng_off)
 
     h_s = max(1, min(int(max_suffix_len), DEFAULT_SOUND_HORIZON))
     h_mn = max(1, min(int(max_suffix_len), DEFAULT_MN_HORIZON))
 
-    # Pillar 1: Multi-Step Chance-Calibrated Soundness
+    # Pillar 1: Survivorship-Unbiased Multi-Step Chance-Calibrated Soundness
     s_on, mu_on = _multistep_soundness(world, cache, banks["on_nt"], action_tokens, gamma=DEFAULT_GAMMA, max_horizon=h_s)
     s_off, mu_off = _multistep_soundness(world, cache, banks["off_nt"], action_tokens, gamma=DEFAULT_GAMMA, max_horizon=h_s)
     s_comb = math.sqrt(max(0.0, s_on * s_off))
 
-    # Pillar 2: False-Positive-Corrected Arrival Recall
+    # Pillar 2: Specificity-Weighted False-Positive-Corrected Arrival Recall
     t_on = _arrival_recall(world, cache, banks["on_arr"], banks["on_nt"])
     t_off = _arrival_recall(world, cache, banks["off_arr"], banks["off_nt"])
     t_comb = math.sqrt(max(0.0, t_on * t_off))
@@ -1004,9 +1011,17 @@ def evaluate_world_model(
     g_on = min(g_edge_on, g_prog_on)
     g_off = min(g_edge_off, g_prog_off)
 
-    on_dist_score = max(0.0, min(1.0, s_on * t_on * c_on * g_on))
-    off_dist_score = max(0.0, min(1.0, s_off * t_off * c_off * g_off))
-    score = max(0.0, min(1.0, s_comb * t_comb * c_tilde * g_comb))
+    # Parameter-free order-2 Hill structural coherence gates
+    h_c = _hill_gate(c_tilde)
+    h_g = _hill_gate(g_comb)
+    h_c_on = _hill_gate(c_on)
+    h_c_off = _hill_gate(c_off)
+    h_g_on = _hill_gate(g_on)
+    h_g_off = _hill_gate(g_off)
+
+    on_dist_score = max(0.0, min(1.0, s_on * t_on * h_c_on * h_g_on))
+    off_dist_score = max(0.0, min(1.0, s_off * t_off * h_c_off * h_g_off))
+    score = max(0.0, min(1.0, s_on * s_off * t_comb * h_c * h_g))
 
     invalid_mass = 0.5 * (mu_on + mu_off)
     failure_rate_bound = min(1.0, invalid_mass / max(1e-6, 1.0 - DEFAULT_GAMMA))
@@ -1023,11 +1038,13 @@ def evaluate_world_model(
         "terminal_recall_on": float(t_on),
         "terminal_recall_off": float(t_off),
         "compression": float(c_tilde),
+        "hill_compression": float(h_c),
         "on_dist_compression": float(c_on),
         "off_dist_compression": float(c_off_anchor),
         "diverse_compression": float(c_diverse),
         "distinction": float(g_comb),
         "realizability": float(g_comb),
+        "hill_realizability": float(h_g),
         "edge_realizability": float(g_edge),
         "edge_realizability_on": float(g_edge_on),
         "edge_realizability_off": float(g_edge_off),

@@ -206,7 +206,7 @@
       "SB_off_val_arr": 0.9666055582985301,
       "S_multistep": 0.0,
       "T_arrival": 1.0,
-      "C_compression": 0.5952380952380952,
+      "C_compression": 0.5892857142857143,
       "D_distinction": 0.0,
       "valid_route_rate": 0.0,
       "adv_detour": 0.008333333333333333
@@ -226,7 +226,7 @@
       "SB_off_val_arr": 1.0,
       "S_multistep": 1.0,
       "T_arrival": 1.0,
-      "C_compression": 0.011408730158730158,
+      "C_compression": 0.012648809523809522,
       "D_distinction": 0.0,
       "valid_route_rate": 0.06666666666666667,
       "adv_detour": 0.23888888888888893
@@ -236,7 +236,7 @@
       "SB_off_val_arr": 1.0,
       "S_multistep": 1.0,
       "T_arrival": 1.0,
-      "C_compression": 0.30257936507936506,
+      "C_compression": 0.31746031746031744,
       "D_distinction": 0.0,
       "valid_route_rate": 1.0,
       "adv_detour": 0.5916666666666667

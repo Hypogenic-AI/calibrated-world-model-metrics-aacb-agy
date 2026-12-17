@@ -28,7 +28,10 @@ from typing import Any, Dict, List, Sequence, Tuple
 DEFAULT_GAMMA: float = 0.50
 DEFAULT_SOUND_HORIZON: int = 5
 DEFAULT_MN_HORIZON: int = 3
-DEFAULT_MIN_ACTIVE_WEIGHT: float = 0.05
+DEFAULT_MAX_ON: int = 144
+DEFAULT_MAX_OFF: int = 144
+DEFAULT_MAX_ARR: int = 64
+DEFAULT_MAX_SAME: int = 48
 
 
 class QueryCountingCache:
@@ -100,8 +103,17 @@ def _valid_conditioned_overlap(
 
 def _chance_survival(mu: float, mu_unif: float) -> float:
     if mu_unif <= 1e-12:
-        return 1.0
+        return 1.0 if mu <= 1e-12 else 0.0
     return float(max(0.0, min(1.0, 1.0 - mu / mu_unif)))
+
+
+def _hill_gate(u: float) -> float:
+    """Parameter-free symmetric order-2 Hill / rational smoothstep gate h(u) = u^2 / (u^2 + (1-u)^2)."""
+    x = max(0.0, min(1.0, float(u)))
+    x2 = x * x
+    omx = 1.0 - x
+    denom = x2 + omx * omx
+    return float(x2 / denom) if denom > 0.0 else 0.0
 
 
 def _is_off_sp(world: Any, prefix: Sequence[str], cur_node: int, dest_node: int) -> bool:
@@ -186,17 +198,17 @@ def _build_reverse_edges(world: Any) -> Dict[int, List[Tuple[str, int]]]:
 
 def _collect_prefix_banks(
     world: Any,
-    cache: QueryCountingCache,
     rng_on: random.Random,
     rng_off: random.Random,
-    max_on: int = 96,
-    max_off: int = 96,
-    max_arr: int = 48,
-    max_same: int = 48,
+    max_on: int = DEFAULT_MAX_ON,
+    max_off: int = DEFAULT_MAX_OFF,
+    max_arr: int = DEFAULT_MAX_ARR,
+    max_same: int = DEFAULT_MAX_SAME,
 ) -> Dict[str, Any]:
     """
-    Build deterministic on-route and off-route prefix, arrival, and three non-diluted
-    same-state banks (`same_on`, `same_off_anchor`, `same_diverse`).
+    Build strictly model-independent, deterministic on-route and off-route prefix,
+    arrival, and three non-diluted same-state banks (`same_on`, `same_off_anchor`,
+    `same_diverse`) purely from `(world, seed)` to ensure common-random-numbers pairing.
     """
     on_nt: List[Tuple[List[str], int, int]] = []
     on_arr: List[Tuple[List[str], int, int]] = []
@@ -319,41 +331,23 @@ def _collect_prefix_banks(
     seen_off_arr = set()
     seen_anchor = set()
 
-    # 2a. Forced 1-step & 2-step off-shortest-path detours (batched!)
+    # 2a. Strictly model-independent random 1-step & 2-step off-shortest-path detours
     cands = list(on_nt)
     rng_off.shuffle(cands)
-    cand_dists = cache.get_batch([c[0] for c in cands]) if cands else []
-    step1_items: List[Tuple[int, List[str], int, int]] = []
-    for rank, ((pref, node, dest), dist) in enumerate(zip(cands, cand_dists)):
-        if len(step1_items) >= max_off // 2 + 12:
+    for rank, (pref, node, dest) in enumerate(cands):
+        if len(off_nt) >= max_off // 2:
             break
         off_sp, reach = _partition_detours(world, node, dest)
         pool = off_sp if off_sp else reach
         if not pool:
             continue
-        if rank % 2 == 0 or len(pool) == 1:
-            tok1, n1 = min(pool, key=lambda it: (dist.get(it[0], 0.0), it[0]))
-        else:
-            tok1, n1 = rng_off.choice(pool)
-        step1_items.append((rank, list(pref) + [tok1], n1, dest))
-
-    # Batch-query 1-step detours that need a 2nd forced detour step
-    need_step2_idx = [
-        idx for idx, (rank, _det, cur, dest) in enumerate(step1_items)
-        if rank % 2 == 0 and cur != dest
-    ]
-    step2_dists = cache.get_batch([step1_items[idx][1] for idx in need_step2_idx]) if need_step2_idx else []
-    step2_map = {idx: d for idx, d in zip(need_step2_idx, step2_dists)}
-
-    for idx, (rank, det, cur, dest) in enumerate(step1_items):
-        if len(off_nt) >= max_off // 2:
-            break
-        if idx in step2_map and cur != dest:
+        tok1, cur = rng_off.choice(pool)
+        det = list(pref) + [tok1]
+        if rank % 2 == 0 and cur != dest:
             off_sp2, reach2 = _partition_detours(world, cur, dest)
             pool2 = off_sp2 if off_sp2 else reach2
             if pool2:
-                d2 = step2_map[idx]
-                tok2, n2 = min(pool2, key=lambda it: (d2.get(it[0], 0.0), it[0]))
+                tok2, n2 = rng_off.choice(pool2)
                 det = det + [tok2]
                 cur = n2
         if not world.valid_next_tokens(cur, dest):
@@ -577,7 +571,7 @@ def _arrival_recall(
         if end_tok not in vt:
             continue
         p_end = dist.get(end_tok, 0.0)
-        vals.append(min(1.0, len(vt) * max(0.0, p_end - fp_end)))
+        vals.append(min(1.0, len(vt) * max(0.0, p_end - fp_end)) * max(0.0, 1.0 - fp_end))
     return float(sum(vals) / len(vals)) if vals else 1.0
 
 
@@ -589,13 +583,16 @@ def _multistep_soundness(
     *,
     gamma: float = DEFAULT_GAMMA,
     max_horizon: int = DEFAULT_SOUND_HORIZON,
-    min_active_weight: float = DEFAULT_MIN_ACTIVE_WEIGHT,
 ) -> Dict[str, float]:
     """
-    Deterministic multi-step chance-calibrated soundness via exact Rao-Blackwellization
-    at t=0 and deterministic argmax valid continuation at t=1..H-1.
-    Only aggregates steps t with active non-terminated weight >= `min_active_weight`
-    (always including t=0) to prevent tiny-denominator late-step variance.
+    Survivorship-unbiased deterministic multi-step chance-calibrated soundness via
+    exact Rao-Blackwellization at t=0 and deterministic argmax valid continuation
+    at t=1..H-1.
+
+    Trajectories that validly terminate (`done=True`) are retained as absorbing
+    survival states (`step_mu[t] += 0.0`, `step_mu_u[t] += w * mu_u_ref`), keeping
+    total weight equal to 1.0 at every step `t in 0..H-1` and eliminating both
+    survivorship bias against fast optimal policies and arbitrary tail cutoffs.
     """
     if not prefixes:
         return {
@@ -612,37 +609,46 @@ def _multistep_soundness(
 
     step_mu = [0.0] * H
     step_mu_u = [0.0] * H
-    step_active_w = [0.0] * H
+    step_w = [0.0] * H
 
-    states: List[Tuple[float, List[str], int, int, bool, bool]] = [
-        (1.0 / n_pref, p, n, d, False, False) for p, n, d in prefixes
-    ]
+    # (weight, prefix, cur_node, dest_node, done, crashed, mu_u_ref)
+    states: List[Tuple[float, List[str], int, int, bool, bool, float]] = []
+    for p, n, d in prefixes:
+        vt0 = world.valid_next_tokens(n, d)
+        mu_u_ref = max(0.0, min(1.0, 1.0 - len(vt0) / n_act))
+        states.append((1.0 / n_pref, p, n, d, False, False, mu_u_ref))
 
     for t in range(H):
         query_idx = []
         query_prefs = []
-        for idx, (_w, pref, _node, _dest, done, crashed) in enumerate(states):
+        for idx, (_w, pref, _node, _dest, done, crashed, _mu_u_ref) in enumerate(states):
             if not done and not crashed:
                 query_idx.append(idx)
                 query_prefs.append(pref)
         dists = cache.get_batch(query_prefs) if query_prefs else []
         idx_to_dist = {i: d for i, d in zip(query_idx, dists)}
 
-        next_states: List[Tuple[float, List[str], int, int, bool, bool]] = []
-        for idx, (w, pref, node, dest, done, crashed) in enumerate(states):
+        next_states: List[Tuple[float, List[str], int, int, bool, bool, float]] = []
+        for idx, (w, pref, node, dest, done, crashed, mu_u_ref) in enumerate(states):
             if done:
-                next_states.append((w, pref, node, dest, True, False))
+                step_mu[t] += 0.0
+                step_mu_u[t] += w * mu_u_ref
+                step_w[t] += w
+                next_states.append((w, pref, node, dest, True, False, mu_u_ref))
                 continue
             if crashed:
                 step_mu[t] += w * 1.0
-                step_mu_u[t] += w * 1.0
-                step_active_w[t] += w
-                next_states.append((w, pref, node, dest, False, True))
+                step_mu_u[t] += w * mu_u_ref
+                step_w[t] += w
+                next_states.append((w, pref, node, dest, False, True, mu_u_ref))
                 continue
 
             vt = world.valid_next_tokens(node, dest)
             if not vt:
-                next_states.append((w, pref, node, dest, True, False))
+                step_mu[t] += 0.0
+                step_mu_u[t] += w * mu_u_ref
+                step_w[t] += w
+                next_states.append((w, pref, node, dest, True, False, mu_u_ref))
                 continue
 
             dist = idx_to_dist[idx]
@@ -651,13 +657,13 @@ def _multistep_soundness(
             mu_ui = max(0.0, min(1.0, 1.0 - len(vt) / n_act))
             step_mu[t] += w * mu_i
             step_mu_u[t] += w * mu_ui
-            step_active_w[t] += w
+            step_w[t] += w
 
             if t >= H - 1:
                 continue
 
             if vm <= 1e-12:
-                next_states.append((w, pref, node, dest, False, True))
+                next_states.append((w, pref, node, dest, False, True, mu_u_ref))
                 continue
 
             if t == 0:
@@ -667,33 +673,31 @@ def _multistep_soundness(
                         continue
                     cw = w * p_tok
                     if tok == end_tok:
-                        next_states.append((cw, pref + [tok], node, dest, True, False))
+                        next_states.append((cw, pref + [tok], node, dest, True, False, mu_u_ref))
                     else:
                         nxt, ok, dn = world.step(node, dest, tok)
                         if not ok or nxt is None or dn or not world.valid_next_tokens(nxt, dest):
-                            next_states.append((cw, pref + [tok], node, dest, True, False))
+                            next_states.append((cw, pref + [tok], node, dest, True, False, mu_u_ref))
                         else:
-                            next_states.append((cw, pref + [tok], nxt, dest, False, False))
+                            next_states.append((cw, pref + [tok], nxt, dest, False, False, mu_u_ref))
             else:
                 best_tok = max(vt, key=lambda tok: (dist.get(tok, 0.0), tok))
                 if best_tok == end_tok:
-                    next_states.append((w, pref + [best_tok], node, dest, True, False))
+                    next_states.append((w, pref + [best_tok], node, dest, True, False, mu_u_ref))
                 else:
                     nxt, ok, dn = world.step(node, dest, best_tok)
                     if not ok or nxt is None or dn or not world.valid_next_tokens(nxt, dest):
-                        next_states.append((w, pref + [best_tok], node, dest, True, False))
+                        next_states.append((w, pref + [best_tok], node, dest, True, False, mu_u_ref))
                     else:
-                        next_states.append((w, pref + [best_tok], nxt, dest, False, False))
+                        next_states.append((w, pref + [best_tok], nxt, dest, False, False, mu_u_ref))
 
         states = next_states
 
-    # Only aggregate steps with sufficient active non-terminated weight (always including t=0)
-    valid_steps = [t for t in range(H) if t == 0 or step_active_w[t] >= min_active_weight]
-    wt = [gamma ** t for t in valid_steps]
+    wt = [gamma ** t for t in range(H)]
     wsum = sum(wt)
 
-    mu_t = [step_mu[t] / max(1e-12, step_active_w[t]) if step_active_w[t] > 1e-12 else 0.0 for t in valid_steps]
-    mu_u_t = [step_mu_u[t] / max(1e-12, step_active_w[t]) if step_active_w[t] > 1e-12 else 0.0 for t in valid_steps]
+    mu_t = [step_mu[t] / max(1e-12, step_w[t]) if step_w[t] > 1e-12 else 0.0 for t in range(H)]
+    mu_u_t = [step_mu_u[t] / max(1e-12, step_w[t]) if step_w[t] > 1e-12 else 0.0 for t in range(H)]
     rho_t = [_chance_survival(m, mu) for m, mu in zip(mu_t, mu_u_t)]
 
     mu_bar = sum(w * m for w, m in zip(wt, mu_t)) / wsum
@@ -993,7 +997,7 @@ def evaluate_ablation_ladder(
     rng_g_on = random.Random(seed + 211)
     rng_g_off = random.Random(seed + 307)
 
-    banks = _collect_prefix_banks(world, cache, rng_on, rng_off)
+    banks = _collect_prefix_banks(world, rng_on, rng_off)
     q_after_banks = cache.unique_queries
 
     # Horizon-1 validity + arrival (L0, L1, L2)
@@ -1008,15 +1012,22 @@ def evaluate_ablation_ladder(
     l1 = math.sqrt(max(0.0, v_on * v_off))
     l2 = _gmean([v_on, v_off, t_comb])
 
-    # Pillar 1: Multi-step soundness (L3) — track geom, min, and blend = sqrt(geom * min)
+    # Pillar 1: Survivorship-unbiased multi-step soundness (L3) — track geom, min, blend
     h_s = max(1, min(int(max_suffix_len), int(sound_horizon)))
     s_on_d = _multistep_soundness(world, cache, banks["on_nt"], action_tokens, gamma=gamma, max_horizon=h_s)
     s_off_d = _multistep_soundness(world, cache, banks["off_nt"], action_tokens, gamma=gamma, max_horizon=h_s)
     q_l3 = cache.unique_queries
 
-    s_geom_comb = math.sqrt(max(0.0, s_on_d["rho_geom"] * s_off_d["rho_geom"]))
-    s_min_comb = math.sqrt(max(0.0, s_on_d["rho_min"] * s_off_d["rho_min"]))
-    s_blend_comb = math.sqrt(max(0.0, s_on_d["rho_blend"] * s_off_d["rho_blend"]))
+    s_on_geom = s_on_d["rho_geom"]
+    s_off_geom = s_off_d["rho_geom"]
+    s_on_blend = s_on_d["rho_blend"]
+    s_off_blend = s_off_d["rho_blend"]
+    s_on_min = s_on_d["rho_min"]
+    s_off_min = s_off_d["rho_min"]
+
+    s_geom_comb = math.sqrt(max(0.0, s_on_geom * s_off_geom))
+    s_min_comb = math.sqrt(max(0.0, s_on_min * s_off_min))
+    s_blend_comb = math.sqrt(max(0.0, s_on_blend * s_off_blend))
 
     # Pillar 3: Valid-conditioned graded MN compression (L4)
     h_mn = max(1, min(int(max_suffix_len), int(mn_horizon)))
@@ -1024,6 +1035,7 @@ def evaluate_ablation_ladder(
     c_off_anchor = _graded_compression(world, cache, banks["same_off_anchor"], gamma=gamma, max_horizon=h_mn)
     c_diverse = _graded_compression(world, cache, banks["same_diverse"], gamma=gamma, max_horizon=h_mn)
     c_tilde = min(c_on, c_off_anchor, c_diverse)
+    h_c = _hill_gate(c_tilde)
     q_l4 = cache.unique_queries
 
     # Pillar 4: Valid-conditioned goal-diverse edge & multi-hop progress realizability (L5)
@@ -1034,24 +1046,39 @@ def evaluate_ablation_ladder(
     g_comb = min(g_edge, g_prog)
     g_on = min(g_edge_on, g_prog_on)
     g_off = min(g_edge_off, g_prog_off)
+    h_g = _hill_gate(g_comb)
     q_l5 = cache.unique_queries
 
-    # Ablation rungs using S_blend (default candidate) AND S_min (alternative Design-Set candidate)
-    l3_prod_blend = _prod([s_blend_comb, t_comb])
-    l4_prod_blend = _prod([s_blend_comb, t_comb, c_tilde])
-    l5_prod_blend = _prod([s_blend_comb, t_comb, c_tilde, g_comb])
+    # Legacy unweighted linear product rungs (for ablation comparison)
+    l3_lin_blend = _prod([s_blend_comb, t_comb])
+    l4_lin_blend = _prod([s_blend_comb, t_comb, c_tilde])
+    l5_lin_blend = _prod([s_blend_comb, t_comb, c_tilde, g_comb])
     l5_gmean_blend = _gmean([s_blend_comb, t_comb, c_tilde, g_comb])
 
-    l3_prod_min = _prod([s_min_comb, t_comb])
-    l4_prod_min = _prod([s_min_comb, t_comb, c_tilde])
-    l5_prod_min = _prod([s_min_comb, t_comb, c_tilde, g_comb])
+    l3_lin_min = _prod([s_min_comb, t_comb])
+    l4_lin_min = _prod([s_min_comb, t_comb, c_tilde])
+    l5_lin_min = _prod([s_min_comb, t_comb, c_tilde, g_comb])
     l5_gmean_min = _gmean([s_min_comb, t_comb, c_tilde, g_comb])
+    l5_lin_geom = _prod([s_geom_comb, t_comb, c_tilde, g_comb])
 
-    l5_prod_geom = _prod([s_geom_comb, t_comb, c_tilde, g_comb])
+    # Zero-free-parameter rebalanced behavioral core + order-2 Hill structural gate candidates
+    # (1) With S_r = rho_blend = sqrt(rho_geom * rho_min)
+    l3_core_blend = _prod([s_on_blend, s_off_blend, t_comb])
+    l4_gated_blend = _prod([s_on_blend, s_off_blend, t_comb, h_c])
+    gated_prod_blend = _prod([s_on_blend, s_off_blend, t_comb, h_c, h_g])
+    gated_prod_sqrt_blend = math.sqrt(max(0.0, gated_prod_blend))
+    gated_core_blend = _prod([_gmean([s_on_blend, s_off_blend, t_comb]), h_c, h_g])
+
+    # (2) With S_r = rho_geom
+    l3_core_geom = _prod([s_on_geom, s_off_geom, t_comb])
+    l4_gated_geom = _prod([s_on_geom, s_off_geom, t_comb, h_c])
+    gated_prod_geom = _prod([s_on_geom, s_off_geom, t_comb, h_c, h_g])
+    gated_prod_sqrt_geom = math.sqrt(max(0.0, gated_prod_geom))
+    gated_core_geom = _prod([_gmean([s_on_geom, s_off_geom, t_comb]), h_c, h_g])
 
     # Default aliases (updated to match frozen choice after Design-Set selection)
-    s_on = s_on_d["rho_blend"]
-    s_off = s_off_d["rho_blend"]
+    s_on = s_on_blend
+    s_off = s_off_blend
     s_comb = s_blend_comb
 
     return {
@@ -1060,6 +1087,10 @@ def evaluate_ablation_ladder(
         "v_off": v_off,
         "s_on": s_on,
         "s_off": s_off,
+        "s_on_geom": s_on_geom,
+        "s_off_geom": s_off_geom,
+        "s_on_blend": s_on_blend,
+        "s_off_blend": s_off_blend,
         "s_comb": s_comb,
         "s_geom_comb": s_geom_comb,
         "s_min_comb": s_min_comb,
@@ -1072,6 +1103,7 @@ def evaluate_ablation_ladder(
         "c_off_anchor": c_off_anchor,
         "c_diverse": c_diverse,
         "c_comb": c_tilde,
+        "h_c": h_c,
         "d_on": g_on,
         "d_off": g_off,
         "d_comb": g_comb,
@@ -1082,27 +1114,43 @@ def evaluate_ablation_ladder(
         "g_prog_on": g_prog_on,
         "g_prog_off": g_prog_off,
         "g_comb": g_comb,
+        "h_g": h_g,
         "mu_on": s_on_d["mu_bar"],
         "mu_off": s_off_d["mu_bar"],
-        # Ablation ladder rungs (blend = sqrt(rho_geom * rho_min))
+        # Legacy ablation ladder rungs (linear C_tilde, G)
         "L0_on_val": l0,
         "L1_comb_val": l1,
         "L2_val_arr": l2,
-        "L3_prod": l3_prod_blend,
-        "L3_gmean": _gmean([s_blend_comb, t_comb]),
+        "L3_prod": l3_core_blend,
+        "L3_gmean": _gmean([s_on_blend, s_off_blend, t_comb]),
         "L3_min": min(s_blend_comb, t_comb),
-        "L4_prod": l4_prod_blend,
+        "L4_prod": l4_gated_blend,
         "L4_gmean": _gmean([s_blend_comb, t_comb, c_tilde]),
         "L4_min": min(s_blend_comb, t_comb, c_tilde),
-        "L5_prod": l5_prod_blend,
+        "L5_prod": gated_prod_blend,
         "L5_gmean": l5_gmean_blend,
         "L5_min": min(s_blend_comb, t_comb, c_tilde, g_comb),
-        # S_r variants for strict Design-Set comparison
-        "L3_prod_smin": l3_prod_min,
-        "L4_prod_smin": l4_prod_min,
-        "L5_prod_smin": l5_prod_min,
+        # Linear v2.1 formula variants (with fixes 1-3)
+        "L3_lin_blend": l3_lin_blend,
+        "L4_lin_blend": l4_lin_blend,
+        "L5_lin_blend": l5_lin_blend,
+        "L5_lin_geom": l5_lin_geom,
+        "L3_prod_smin": l3_lin_min,
+        "L4_prod_smin": l4_lin_min,
+        "L5_prod_smin": l5_lin_min,
         "L5_gmean_smin": l5_gmean_min,
-        "L5_prod_sgeom": l5_prod_geom,
+        "L5_prod_sgeom": l5_lin_geom,
+        # Rebalanced behavioral core + Hill-gated Design-Set candidates
+        "L3_core_blend": l3_core_blend,
+        "L4_gated_blend": l4_gated_blend,
+        "GatedProd_blend": gated_prod_blend,
+        "GatedProdSqrt_blend": gated_prod_sqrt_blend,
+        "GatedCore_blend": gated_core_blend,
+        "L3_core_geom": l3_core_geom,
+        "L4_gated_geom": l4_gated_geom,
+        "GatedProd_geom": gated_prod_geom,
+        "GatedProdSqrt_geom": gated_prod_sqrt_geom,
+        "GatedCore_geom": gated_core_geom,
         # Query counts
         "queries_L2": float(q_l2),
         "queries_L3": float(q_l3),

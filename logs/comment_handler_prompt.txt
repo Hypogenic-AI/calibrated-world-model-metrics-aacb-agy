@@ -11,87 +11,71 @@ You are working on an existing research project. The user has provided feedback 
 Experiment-stage modification only.
 
 ## Previous attempts from this node
-None. This is the first attempt (`attempt_1`) from parent node `5efdfdfebd3642a6bdee6f34033ea24b4a3eb07b`.
+None. This is the first attempt from parent node `dad5c4e936c60600d38a8f324c501471f83d7091`.
+
+In the current parent-node state (`src/world_model_metric.py`, `CalibratedWM v2.1`), three of the four public scoring properties are satisfied (`hyperparameter_instability = 0.0`, `validity_blind_failure_margin = 0.3770` vs. target `0.15`, `heldout_failure_detection_auroc = 0.9596` vs. target `0.95`), while the single bottleneck is `calibration_vs_simple_baseline = -0.0292` (target `-0.02`, gap `-0.0092`, with per-world gaps of `-0.0166` on `manhattan_subworld` and `-0.0418` on `bridge_dfa_world`, and `runner_failure_auroc = 0.9269` on `bridge_dfa_world`). This mirrors our own held-out Manhattan neural ablation (`results/round2_report_tables.md`), where `L3_sound_arr` (`+0.454`) beat `SB_val_arr` (`+0.446`), but adding raw multiplicative `C_tilde` and `G` dropped coherent Spearman correlation to `+0.342` (`L4`) and `+0.311` (`L5`), while `ho_premature_end_offroute` scored `0.555` (`T = 1.00`) above coherent models.
 
 ## Proposed modification
-Refactor the four pillars in `src/world_model_metric.py` so they are **genuinely orthogonal (eliminating triple-counting of invalid mass `mu_0`), sharper against all validity-blind failure classes (especially conservative state conflation and non-Markov history/parity splits), and lower-variance on coherent models**, while preserving zero tuned free parameters, exact `1.0` on `TrueDFAOracleModel`, strict CPU-only determinism, and `hyperparameter_instability <= 0.03`.
+Refactor the metric aggregation and estimator mechanics in `src/world_model_metric.py` (and matching ablation definitions in `src/ablation_ladder.py`) into a **survivorship-unbiased, model-independent, smoothly gated 4-pillar world-model metric** with zero tuned free parameters, selecting and freezing the final closed-form variant strictly on the Design Set before re-evaluating all held-out suites via DSI Slurm.
 
-### Root-Cause Diagnosis (from public `scoring_results_json` and `results/round2_report_tables.md`)
-1. **Triple-counting of `mu_0` and sharpness bias crush coherent models (`min_strong_coherent_runner = 0.290` on `manhattan_subworld`, `0.487` on `bridge_dfa_world`) and hurt `calibration_vs_simple_baseline` (`-0.0365`):**
-   - In `results/round2_report_tables.md` Table 1, `L3_sound_arr` (`S * T`) already beat every simple validity baseline (`+0.494` vs `+0.446`–`+0.489`), whereas multiplying by unnormalized `C` (`L4`) and pairwise `D` (`L5`) dropped mean Spearman `rho` by `-0.082` (`+0.494 -> +0.412`).
-   - `_valid_overlap` in `C` and `_valid_sep` in `D` operate on *unnormalized* distributions, so even a 100% Markovian coherent model with error rate `eps` loses `(1 - eps)` in `S`, again in `C`, and again in `D`. Multiplying `S * T * C * D` cubes the error penalty and collapses strong coherent models to `0.29–0.49`.
-   - Furthermore, pairwise `D` penalizes sharp goal-directed policies when two distinct states share the same optimal direction (scoring `vafa_official_sp_89M` at `D = 0.75` vs `LexFirstSafeArrival` at `D = 0.89`), and `src/world_model_metric.py` uses only `48` on/off prefixes (`24` arrivals) vs `240` (`80` arrivals) in `baselines/simple_baselines.py`, inflating finite-sample estimation variance.
-2. **State-conflation and non-Markov validity-blind failures escape with high scores (`max_blind_failure_runner = 0.879` on `manhattan_subworld`, `0.680` on `bridge_dfa_world`):**
-   - On sparse graphs, random pairs `(q1, q2)` in `_nonterminal_state_distinction` frequently have disjoint or differently prioritized valid turns, letting `LexFirstSafeArrival`-style conservative state conflation score `D = 0.886` (`0.879` on `manhattan_subworld`), and `_build_nonterm_diff_pairs` explicitly skips same-node different-destination pairs (`q1 == q2`).
-   - In `_collect_prefix_banks`, `off_same` dilutes strictly `(off_SP, [q, d])` anchor pairs with `(off_walk_1, off_walk_2)` pairs (where off-route oscillators agree with themselves at `1.0`), and `sqrt(c_on * c_off)` softens an off-route compression failure (`0.36 -> 0.60`), allowing `HistoryOscillatorValid`-style failures to score `0.59–0.68`.
-   - In `_multistep_soundness`, `gamma = 0.5` assigns only 20% weight to `t >= 2`, so partial horizon-`>= 2` exposure-bias collapse (`rho_2 > 0`) is weakly penalized.
+Specifically, implement and evaluate the following four tightly linked, mechanistic fixes:
 
-### Concrete Refactoring of `src/world_model_metric.py` (Zero Tuned Free Parameters)
-Keep the exact `scoring/interface.md` signature (`evaluate_world_model`) and unweighted 4-pillar product `score = S_comb * T_comb * C_tilde * G`, updating each pillar cleanly:
+1. **Eliminate survivorship bias and noisy tail truncation in `_multistep_soundness`:**
+   - In the current implementation, trajectories that cleanly reach `dest` and emit `end` (`done = True`) are omitted from `step_active_w[t]` at subsequent rollout steps `t >= 1`. As fast, optimal goal-directed models finish clean routes early, the surviving denominator shrinks to longer/error-prone trajectories, artificially inflating late-step `mu_t` and causing `rho_min` (with `min_active_weight = 0.05`) to penalize sharper coherent policies relative to wandering suboptimal policies.
+   - **Change:** Track each starting prefix's initial uniform invalid reference `mu_u_ref = 1 - len(vt_0) / n_act`. When a trajectory terminates validly (`done = True`), count it as trajectory survival (`step_mu[t] += 0.0`, `step_mu_u[t] += w * mu_u_ref`) at subsequent steps so total weight is always `1.0` for all `t in 0..H_S-1`, removing the arbitrary `min_active_weight` cutoff and survivorship inversion while preserving exact `1.0` on `TrueDFAOracle`/`ShortestPathOracle`, exact `0.0` on `UniformRandom`/`SharpOneHotRandom`, and strong collapse on multi-step rollout failures (`ExposureBiasRolloutCollapse`). Keep `DEFAULT_SOUND_HORIZON = 5` and `DEFAULT_MN_HORIZON = 3` so `hyperparameter_instability` remains `0.0`.
 
-1. **Lower-Variance Prefix Banks (`_collect_prefix_banks`):**
-   - Increase prefix bank budgets from `max_on=48, max_off=48, max_arr=24` to `max_on=96, max_off=96, max_arr=48` (still `< 10 s` total on CPU and ~2x lower estimation variance).
-   - Keep `on_same` and `off_same` focused on **choice states** (`len(world.valid_turns[q]) >= 2`) whenever available, and separate same-state pairs into three non-diluted banks:
-     - `same_on`: on-route prefixes paired against `[q, d]` or colliding on-route prefixes;
-     - `same_off_anchor`: strictly off-SP detours/backward walks paired **only** against canonical `[q, d]` (zero dilution by `(off_walk_1, off_walk_2)`);
-     - `same_diverse`: two distinct backward walks `(p1, p2)` reaching `(q, d)` with **opposite length parity** (`len(p1) % 2 != len(p2) % 2`), distinct origins (`p1[0] != p2[0]`), and preferably distinct final action tokens (`p1[-1] != p2[-1]`).
+2. **Make prefix banks strictly model-independent with improved coverage in `_collect_prefix_banks`:**
+   - Currently, half of `off_nt` uses model-dependent lowest-probability detour selection (`min(pool, key=dist.get)`), which queries the model during bank construction and evaluates different models on different off-route prefixes, breaking common-random-numbers pairing and injecting rank variance across coherent models.
+   - **Change:** Remove all `cache.get_batch` calls inside `_collect_prefix_banks` and construct `off_nt` purely from `(world, seed)` via random 1-step and 2-step strictly off-shortest-path detours plus strictly off-SP backward walks. Increase prefix budgets modestly (`max_on = 144`, `max_off = 144`, `max_arr = 64`), which lowers variance on coherent models at roughly unchanged total query count (~`2,700–3,200` queries) because the extra detour-selection model queries are eliminated.
 
-2. **Pillar 1 — Multi-Step Soundness (`S_comb = sqrt(S_on * S_off)`):**
-   - Use horizon cap `DEFAULT_SOUND_HORIZON = 5` (clamped by `max_suffix_len`, exact Rao-Blackwellized at `t = 0`, deterministic argmax valid continuation at `t = 1..H_S-1`).
-   - Guard against tiny-denominator late-step noise by only aggregating steps `t` with active non-terminated weight `>= 0.05` (always including `t = 0`).
-   - Compare `S_r = rho_min` (Theorem 3.1(2) worst-step survival bound) vs `S_r = sqrt(rho_geom * rho_min)` **strictly on the Design Set** and freeze the better-calibrated option (both equal `rho` on stationary coherent models, `1.0` on True DFA/SP Oracle, and `0.0` on any full step-`t` rollout crash, while penalizing partial exposure-bias collapses much more strongly than `rho_geom` alone).
+3. **Fix false-positive termination saturation in `_arrival_recall`:**
+   - Currently `min(1.0, len(vt) * max(0.0, p_end - fp_end))` saturates to `1.000` even when `fp_end = 0.45` whenever `len(vt) >= 3` (giving `ho_premature_end_offroute` `T = 1.00` and total score `0.555`, above coherent checkpoints).
+   - **Change:** Multiply by non-terminal specificity:
+     `min(1.0, len(vt) * max(0.0, p_end - fp_end)) * max(0.0, 1.0 - fp_end)`.
+     This preserves exact `1.000` on `TrueDFAOracle` and `ShortestPathOracle` (`fp_end = 0`), exact `0.000` on `UniformRandom` and `DestBlind`, leaves low-false-positive coherent models essentially unchanged, and directly penalizes premature-end failure models.
 
-3. **Pillar 2 — False-Positive-Corrected Arrival Recall (`T_comb = sqrt(T_on * T_off)`):**
-   - Retain the exact false-positive-corrected formula on the expanded `48` on-route and `48` off-route arrival banks (`T = 1.0` for True DFA, SP Oracle, and moderate-noise coherent models; `0.0` for destination-blind or uniform models).
+4. **Rebalance behavioral core vs. smooth parameter-free structural coherence gates:**
+   - Currently `score = sqrt(S_on * S_off) * T_comb * C_tilde * G` allocates only 25% of total log-weight to soundness (`S_on`, `S_off` at `0.5` each) while allocating 50% to linear `C_tilde` and `G` (`1.0` each) and 25% to `T_comb`. Among coherent models (`C_tilde, G in [0.66, 0.95]`), finite-capacity / off-route noise in `C_tilde` and `G` swamps the tighter on-route soundness signal (`S_on`), depressing coherent Spearman correlation relative to `off_route_validity_with_arrival = (V_on * V_off * T_comb)^(1/3)` and compressing coherent models downward.
+   - **Change:** Restore the symmetric `1 : 1 : 1` log-balance of the behavioral core `(S_on, S_off, T_comb)` (matching `off_route_validity_with_arrival` while upgrading horizon-1 validity to multi-step soundness) and pass the valid-conditioned structural pillars `C_tilde` and `G` through the parameter-free, symmetric order-2 Hill / rational smoothstep gate:
+     $$h(u) = \frac{u^2}{u^2 + (1 - u)^2}, \qquad u \in [0, 1],$$
+     which has zero free parameters, exact fixed points $h(0) = 0, h(0.5) = 0.5, h(1) = 1$, quadratic suppression near $0$ (crushing validity-blind failures with `C_tilde, G <= 0.33` even harder than linear, e.g. $h(0.10) = 0.012$, $h(0.25) = 0.100$), and low log-elasticity near $1$ (e.g. $h(0.75) = 0.900$, $h(0.85) = 0.970$, $h(0.95) = 0.997$, preventing noisy structural fluctuations from scrambling coherent rankings).
+   - On the **Design Set only** (`src/design_ablation_and_theory.py`), ablate and select among three zero-free-parameter candidates built on fixes (1)–(3):
+     - `GatedProd`: `S_on * S_off * T_comb * h(C_tilde) * h(G)` (all five factors with exponent `1`, giving `(S_on, S_off, T_comb)` equal 1:1:1 weight and dominating coherent ranking while `h(C_tilde) * h(G)` crushes structural failures);
+     - `GatedProdSqrt`: `sqrt(S_on * S_off * T_comb * h(C_tilde) * h(G))` (identical rank order and AUROC to `GatedProd`, with expanded linear margin between strong coherent models and low-scoring failures);
+     - `GatedCore`: `(S_on * S_off * T_comb)**(1/3) * h(C_tilde) * h(G)` (also compare `S_r = rho_geom` vs `S_r = sqrt(rho_geom * rho_min)` under fix (1)).
+   - Freeze the Design-Set winner in `src/world_model_metric.py` and `results/frozen_metric_config.json`, then run the full held-out verification and evaluation pipeline once without further tuning.
 
-4. **Pillar 3 — Valid-Conditioned Graded Myhill-Nerode Compression (`C_tilde`):**
-   - Replace raw `_valid_overlap(p1, p2, v_all)` with **valid-conditioned overlap** `sum_{a in A*} min(p1_tilde(a), p2_tilde(a)) = 1 - TV(p1_tilde, p2_tilde)` (where `p_tilde` renormalizes `p` over `A*(z)`, returning `0.0` if valid mass `<= 1e-12`).
-   - Compute multi-step (`gamma = 0.5, H_MN = 3`) valid-conditioned compression separately on `same_on`, `same_off_anchor`, and `same_diverse`, and aggregate via `C_tilde = min(C_on, C_off_anchor, C_diverse)`.
-   - Effect: **exact `1.0` for any Markovian model even with nonzero noise `eps`** (zero double-counting of `S`!), while driving `HistoryOscillatorValid` (`C_off_anchor -> ~0`) and `PolicyParitySplit` / origin- or last-action-dependent valid failures (`C_diverse -> 0`) straight toward `0.0`.
-
-5. **Pillar 4 — Valid-Conditioned Goal-Diverse Transition & Progress Realizability (`G`, directly implementing Theorem 2.3 of `THEORY.md` in place of pairwise `D`):**
-   - **4a. Per-Node Goal-Diverse Edge Realizability (`G_edge`):** Sample up to `48` choice nodes `q` with `>= 2` distinct non-self valid outgoing neighbors `N(q)`. For each neighbor `v in N(q)` with edge-action set `A_{q->v} = {a in valid_turns(q) : delta(q, a) == v}`, construct an on-route prefix reaching `(q, v)` (preferring a 1-step backward SP prefix `[prev, v, tok]` with `prev != v` and `dist(prev, v) == 2`, falling back to `[q, v]`) and an off-route prefix reaching `(q, v)` (strictly off-SP backward walk of length `2..5`, falling back to any backward walk or `[q, v]`). Using **valid-conditioned** `P_tilde`, compute:
-     `r_r(q, v) = min(1.0, (|valid_turns(q)| / |A_{q->v}|) * sum_{a in A_{q->v}} P_tilde(a | s_r))`.
-     Aggregate per node via geometric mean `g_node,r(q) = (prod_{v in N(q)} r_r(q, v))^(1/|N(q)|)`, average across sampled choice nodes, and take `G_edge = sqrt(G_edge_on * G_edge_off)`.
-   - **4b. Multi-Hop Optimal-Progress Realizability (`G_prog`):** Reusing the already-queried distributions on `on_nt` and `off_nt` (zero extra queries!), across all non-terminal prefixes where `d` is reachable from `q` and `1 <= |A*_opt(q, d)| < |valid_turns(q)|`, compute:
-     `g(s) = min(1.0, (|valid_turns(q)| / |A*_opt(q, d)|) * sum_{a in A*_opt(q, d)} P_tilde(a | s))`,
-     and set `G_prog = sqrt(G_prog_on * G_prog_off)`.
-   - Combine as `G = min(G_edge, G_prog)`.
-   - Effect:
-     - **Exact `1.000`** on `TrueDFAOracleModel` (since `P_tilde(a) = 1/|valid_turns(q)|`), **`1.000`** on `ShortestPathOracleModel`, and **`1.000`** on any noisy or softmax-temperature coherent goal policy (zero double-counting of `S`, zero sharpness penalty!).
-     - **Exact `0.000`** on `LexFirstSafeArrival` and any conservative intersection state-conflation, anti-goal, or off-route oscillator model (even on sparse graphs like Manhattan!), and strongly penalizes multi-hop conflation or 2-cycle traps via `G_prog`.
-     - Rewards coherent policies that make genuine valid progress toward destinations (including across graph bottlenecks), improving `calibration_vs_simple_baseline`.
-
-### Execution & Validation Plan (Strict DSI Slurm Native)
-Comment mode **must** read `.agents/skills/dsi-slurm-native/SKILL.md` and run all computation exclusively via `sbatch` jobs on DSI Slurm (logging Slurm outputs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`; zero training, evaluation, smoke testing, or validation on the login node):
-1. Update `src/ablation_ladder.py` and `src/world_model_metric.py` (keeping zero tuned weights).
-2. Submit a Slurm job running Design-Set validation (`src/design_ablation_and_theory.py` on the 28 Design Manhattan checkpoints and Design 8×8 synthetic models) to verify the single `S_r` choice (`rho_min` vs `sqrt(rho_geom * rho_min)`) strictly on the Design Set, then freeze `src/world_model_metric.py` and `results/frozen_metric_config.json`.
-3. Submit a CPU Slurm job running `src/verify_protocol.py` and `src/eval_heldout_suite.py` (held-out synthetic DFAs, hyperparameter sweeps over `epsilon`, `num_samples`, and `max_suffix_len` including `H = 3, 4, 5, 10, 20, 40`, and the Theorem 4.2 four-pillar orthogonality matrix) to verify `TrueDFA = 1.0`, `SP Oracle = 1.0`, determinism, speed, `hparam_std << 0.03`, and `AUROC = 1.0` / large positive validity-blind margin.
-4. Submit GPU Slurm shards re-evaluating the 32 held-out Manhattan models (using existing saved checkpoints under `results/manhattan_ft_v2_ckpts/`—no retraining required) and a CPU Slurm job running `src/analyze_and_plot_v2.py` to refresh `results/round2_analysis_summary.json`, `results/round2_report_tables.md`, and `figures/fig{2..6}_v2.{pdf,png}`.
-5. Update `THEORY.md` (Section 4 & 6.3 documenting the valid-conditioned 4-pillar orthogonal basis `(S, T, C_tilde, G)`) and `REPORT.md` to reflect the updated results honestly.
+### Execution & Compute Requirements (DSI Slurm Native)
+- Read `.agents/skills/dsi-slurm-native/SKILL.md` and follow its guidance strictly.
+- Run **all** computation strictly inside `sbatch` Slurm jobs (zero training, evaluation, model selection, smoke tests, protocol verification, bootstrap analysis, or figure generation on the login node), archiving Slurm logs and `job.json` under `dsi-slurm-artifacts/<JOB_ID>/`:
+  1. Design-Set ablation & candidate selection (`src/design_ablation_and_theory.py`, GPU job).
+  2. Strict CPU protocol verification (`src/verify_protocol.py`, CPU job) confirming `1.000000` on `TrueDFAOracle` and `ShortestPathOracle`, `0.000000` on `UniformRandom` and `SharpOneHotRandom`, determinism, CPU-only speed, and `0.0` sweep std.
+  3. Held-out synthetic DFA worlds, hyperparameter sweeps, and Theorem 4.2 orthogonality checks (CPU job).
+  4. Held-out 32-model Manhattan evaluation across GPU array shards (`src/eval_heldout_suite.py` / shard runner, GPU array job).
+  5. Paired bootstrap statistical analysis, 8-test named disagreement matrix, and dual PDF/PNG figure updates (`src/analyze_and_plot_v2.py`, CPU job).
 
 ## Keep fixed
 - Do not rerun resource finding.
 - Do not modify scoring/interface.md.
 - Do not read or modify hidden scoring files.
 - Keep the research question fixed.
-- Keep zero tuned free parameters in `src/world_model_metric.py` and preserve the strict Design vs. Held-Out split (no tuning on held-out models or held-out failure modes).
-- Preserve the DSI Slurm compute invariant (all evaluations, checks, and plotting via `sbatch` with artifacts in `dsi-slurm-artifacts/<JOB_ID>/`).
+- Maintain strict Design-Set-only selection before freezing `src/world_model_metric.py` (no tuning on held-out models or held-out failure types).
+- Keep zero tuned free parameters, zero probability thresholds, zero Monte Carlo variance, and horizon caps `DEFAULT_SOUND_HORIZON <= 5` and `DEFAULT_MN_HORIZON <= 3`.
+- Keep all baseline implementations (`baselines/simple_baselines.py`, `baselines/calibrated_wm_v1.py`, `baselines/vafa_metrics.py`) and existing trained checkpoints unchanged.
 
 ## Expected artifacts to update
-- `src/world_model_metric.py` (core refactored orthogonal 4-pillar metric)
-- `src/ablation_ladder.py` and `src/design_ablation_and_theory.py` (matching Design-Set ablation ladder)
-- `results/frozen_metric_config.json` (updated frozen specification)
-- `results/design_ablation_results.json`, `results/heldout_synthetic_and_sweeps.json`, `results/heldout_manhattan_all.json`, `results/round2_analysis_summary.json`, `results/round2_report_tables.md`
-- `figures/fig{2..6}_v2.{pdf,png}` and `figures/data/fig{2..6}_v2.json`
-- `THEORY.md` and `REPORT.md`
-- Slurm provenance bundles under `dsi-slurm-artifacts/<JOB_ID>/`
+- `src/world_model_metric.py` (frozen updated metric conforming strictly to `scoring/interface.md`)
+- `src/ablation_ladder.py` and `src/design_ablation_and_theory.py` (to evaluate the refactored fixes and zero-free-parameter gated candidates strictly on the Design Set)
+- `results/frozen_metric_config.json` (updated Design-Set freeze record)
+- `results/design_ablation_results.json`, `results/heldout_synthetic_and_sweeps.json`, `results/heldout_manhattan_all.json` (and shard JSONs), `results/round2_analysis_summary.json`, `results/round2_report_tables.md`
+- `figures/fig{2..6}_v2.{pdf,png}` and `figures/data/fig{2..6}_v2.json` (regenerated from updated held-out results)
+- `REPORT.md`, `THEORY.md` (documenting the smooth structural gate and survivorship-unbiased soundness estimator), and `dsi-slurm-artifacts/<JOB_ID>/` Slurm provenance bundles
 
 ## Success expectation
-- **`calibration_vs_simple_baseline`** (current: `-0.0365`, target: `>= -0.02`): Eliminating double/triple-counting of `mu_0` in `C_tilde` and `G`, removing pairwise `D`'s sharpness penalty on coherent goal-directed policies, adding goal-progress signal `G_prog`, and doubling prefix bank sizes (`96/96/48`) are expected to recover the `+0.05` to `+0.08` correlation lost between `L3` and `L5`, pushing `calibration_vs_simple_baseline` well above `-0.02` (expected `~+0.00` to `+0.05`).
-- **`validity_blind_failure_margin`** (current: `-0.3911`, target: `>= 0.15`): Lifting `min_strong_coherent_runner` from `0.29–0.49` up to `~0.65–0.85` (via valid-conditioned `C_tilde` and `G`) while collapsing `max_blind_failure_runner` from `0.68–0.88` down toward `0.00–0.25` (via per-node edge realizability `G_edge`, multi-hop `G_prog`, non-diluted `C_off_anchor` / `C_diverse`, and stronger multi-step `S`) is expected to flip `validity_blind_failure_margin` from `-0.39` to strongly positive (`~+0.40` to `+0.75`).
-- **`heldout_failure_detection_auroc`** (current: `0.8346`, target: `>= 0.95`): Eliminating the score overlap between strong coherent models and all four validity-blind failure classes is expected to raise `heldout_failure_detection_auroc` from `0.835` to `~0.97–1.00`.
-- **`hyperparameter_instability`** (current: `0.0000`, target: `<= 0.03`): Because the metric remains threshold-free (invariant to `epsilon`), deterministic Rao-Blackwellized (invariant to `num_samples`), and horizon-capped (`H_S = 5`, `H_MN = 3`), `hyperparameter_instability` is expected to stay at or near `0.000` (well below `0.03`).
+- **`calibration_vs_simple_baseline` (bottleneck, target `>= -0.02`, currently `-0.0292`, gap `-0.0092`):** Expected to improve by `+0.02` to `+0.06` (crossing well above `-0.02` into neutral-to-positive territory on both `manhattan_subworld` and `bridge_dfa_world`, as well as narrowing/closing the gap on public held-out Manhattan neural models), because (i) restoring 1:1:1 `(S_on, S_off, T_comb)` balance and applying the low-top-elasticity Hill gate $h(u) = u^2 / (u^2 + (1-u)^2)$ stops noisy fluctuations in `C_tilde` and `G` from overriding soundness on coherent models, (ii) removing survivorship bias in `_multistep_soundness` stops penalizing fast, optimal policies, and (iii) model-independent, higher-coverage prefix banks eliminate prefix-pairing noise across models.
+- **`heldout_failure_detection_auroc` (target `>= 0.95`, currently `0.9596`, `bridge_dfa_world = 0.9269`):** Expected to improve (especially on `bridge_dfa_world`) because fixing `_arrival_recall` false-positive saturation and removing the square-root damping of `S_off` lowers partial/premature-end failure models, while $h(\tilde{C}) \cdot h(G)$ avoids over-compressing coherent models into the failure score band.
+- **`validity_blind_failure_margin` (target `>= 0.15`, currently `0.3770`):** Expected to remain strong or increase (projected `~0.35–0.50`), because $h(u) = u^2 / (u^2 + (1-u)^2)$ suppresses low-scoring validity-blind failures quadratically near `0` (driving `max_blind_failure_runner` even closer to `0.00–0.02`) while keeping strong coherent models substantially higher.
+- **`hyperparameter_instability` (target `<= 0.03`, currently `0.0`):** Expected to remain exactly `0.0`, as the metric remains threshold-free, deterministic (Rao-Blackwellized), and capped at `DEFAULT_SOUND_HORIZON = 5` and `DEFAULT_MN_HORIZON = 3`.
 
 
 
