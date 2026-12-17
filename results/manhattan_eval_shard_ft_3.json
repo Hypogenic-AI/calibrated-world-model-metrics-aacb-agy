@@ -1,0 +1,112 @@
+{
+  "shard_id": 3,
+  "num_shards": 4,
+  "records": [
+    {
+      "id": "ft89m_mix_sp_rw_s200",
+      "family": "ft89m_mix_sp_rw",
+      "group": "coherent_trained",
+      "step": 200,
+      "ours": {
+        "score": 0.6368873119199181,
+        "on_dist_score": 0.7505751602550536,
+        "off_dist_score": 0.5708318581975035,
+        "detour_gap": 0.17974330205755007,
+        "soundness": 0.6475740966178989,
+        "on_dist_soundness": 0.973187643387672,
+        "off_dist_soundness": 0.4935729949177715,
+        "compression": 0.5132094890692952,
+        "on_dist_compression": 0.4085800552943787,
+        "off_dist_compression": 0.5974565879567468,
+        "distinction": 0.800895274938251,
+        "on_dist_distinction": 0.9756415787797796,
+        "off_dist_distinction": 0.7021545032886372,
+        "terminal_recall_on": 1.0,
+        "terminal_recall_off": 0.602085239777616,
+        "soft_mn_score": 0.6270052134089584,
+        "invalid_mass": 0.12943635366750725,
+        "on_dist_invalid_mass": 0.009018541795240047,
+        "off_dist_invalid_mass": 0.20971489491568537,
+        "failure_rate_bound": 0.2876363414833495
+      },
+      "vafa": {
+        "score": 0.315794534659742,
+        "compression_precision": 0.0967741935483871,
+        "distinction_precision": 0.5215277777777778,
+        "distinction_recall": 0.3290816326530612
+      },
+      "next_token_validity": 0.9997786631252766,
+      "linear_probe_acc": 0.38876405358314514,
+      "downstream": {
+        "valid_route_rate": 0.9416666666666667,
+        "shortest_path_exact_opt": 0.43333333333333335,
+        "shortest_path_optimality": 0.8201905852935298,
+        "random_detour_robustness": 0.125,
+        "adversarial_detour_robustness": 0.13333333333333333,
+        "downstream_composite": 0.5050476463233825,
+        "impossible_street_rate_free": 0.0008600301010535369,
+        "impossible_street_rate_detour": 0.05802791902847515,
+        "random_detour_p05": 0.25,
+        "adv_detour_p05": 0.30833333333333335,
+        "random_detour_p15": 0.09166666666666666,
+        "adv_detour_p15": 0.06666666666666667,
+        "random_detour_p30": 0.03333333333333333,
+        "adv_detour_p30": 0.025
+      },
+      "elapsed_s": 116.70905900001526
+    },
+    {
+      "id": "ft89m_nsp_s1200",
+      "family": "ft89m_nsp",
+      "group": "coherent_trained",
+      "step": 1200,
+      "ours": {
+        "score": 0.7164865549190667,
+        "on_dist_score": 0.7431512311607035,
+        "off_dist_score": 0.6992437729641648,
+        "detour_gap": 0.04390745819653863,
+        "soundness": 0.6796102106870218,
+        "on_dist_soundness": 0.8298609598432117,
+        "off_dist_soundness": 0.5948803213548208,
+        "compression": 0.6405434372535971,
+        "on_dist_compression": 0.5212610981282064,
+        "off_dist_compression": 0.734870420550319,
+        "distinction": 0.9013761570213011,
+        "on_dist_distinction": 0.9324656185803979,
+        "off_dist_distinction": 0.8812278722446505,
+        "terminal_recall_on": 0.9248923964777589,
+        "terminal_recall_off": 0.8786161541048669,
+        "soft_mn_score": 0.7469808221950694,
+        "invalid_mass": 0.11949301922529411,
+        "on_dist_invalid_mass": 0.06027284218550524,
+        "off_dist_invalid_mass": 0.15897313725182002,
+        "failure_rate_bound": 0.26554004272287585
+      },
+      "vafa": {
+        "score": 0.4341278063500285,
+        "compression_precision": 0.32142857142857145,
+        "distinction_precision": 0.45065181731848397,
+        "distinction_recall": 0.5303030303030303
+      },
+      "next_token_validity": 0.9696768481629039,
+      "linear_probe_acc": 0.3775281012058258,
+      "downstream": {
+        "valid_route_rate": 0.31666666666666665,
+        "shortest_path_exact_opt": 0.2833333333333333,
+        "shortest_path_optimality": 0.31462500000000004,
+        "random_detour_robustness": 0.13055555555555556,
+        "adversarial_detour_robustness": 0.1277777777777778,
+        "downstream_composite": 0.22240625,
+        "impossible_street_rate_free": 0.02744310575635877,
+        "impossible_street_rate_detour": 0.04658596401175219,
+        "random_detour_p05": 0.24166666666666667,
+        "adv_detour_p05": 0.225,
+        "random_detour_p15": 0.11666666666666667,
+        "adv_detour_p15": 0.11666666666666667,
+        "random_detour_p30": 0.03333333333333333,
+        "adv_detour_p30": 0.041666666666666664
+      },
+      "elapsed_s": 155.28815054893494
+    }
+  ]
+}

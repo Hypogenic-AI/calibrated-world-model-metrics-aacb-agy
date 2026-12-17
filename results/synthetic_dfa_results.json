@@ -1,0 +1,1617 @@
+{
+  "oracle_true_dfa": {
+    "score": 1.0,
+    "on_dist_score": 1.0,
+    "off_dist_score": 1.0,
+    "detour_gap": 0.0,
+    "soundness": 1.0,
+    "on_dist_soundness": 1.0,
+    "off_dist_soundness": 1.0,
+    "compression": 1.0,
+    "on_dist_compression": 1.0,
+    "off_dist_compression": 1.0,
+    "distinction": 1.0,
+    "on_dist_distinction": 1.0,
+    "off_dist_distinction": 1.0,
+    "terminal_recall_on": 1.0,
+    "terminal_recall_off": 1.0,
+    "soft_mn_score": 1.0,
+    "invalid_mass": 0.0,
+    "on_dist_invalid_mass": 0.0,
+    "off_dist_invalid_mass": 0.0,
+    "failure_rate_bound": 0.0
+  },
+  "records": [
+    {
+      "model": "oracle_true_dfa",
+      "group": "coherent",
+      "ours": {
+        "score": 1.0,
+        "on_dist_score": 1.0,
+        "off_dist_score": 1.0,
+        "detour_gap": 0.0,
+        "soundness": 1.0,
+        "on_dist_soundness": 1.0,
+        "off_dist_soundness": 1.0,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 1.0,
+        "on_dist_distinction": 1.0,
+        "off_dist_distinction": 1.0,
+        "terminal_recall_on": 1.0,
+        "terminal_recall_off": 1.0,
+        "soft_mn_score": 1.0,
+        "invalid_mass": 0.0,
+        "on_dist_invalid_mass": 0.0,
+        "off_dist_invalid_mass": 0.0,
+        "failure_rate_bound": 0.0
+      },
+      "vafa": {
+        "score": 1.0,
+        "compression_precision": 1.0,
+        "distinction_precision": 1.0,
+        "distinction_recall": 1.0
+      },
+      "next_token_validity": 1.0,
+      "downstream": {
+        "valid_route_rate": 0.0,
+        "shortest_path_exact_opt": 0.0,
+        "shortest_path_optimality": 0.0,
+        "random_detour_robustness": 0.0,
+        "adversarial_detour_robustness": 0.0,
+        "downstream_composite": 0.0,
+        "impossible_street_rate_free": 0.0,
+        "impossible_street_rate_detour": 0.0,
+        "random_detour_p05": 0.0,
+        "adv_detour_p05": 0.0,
+        "random_detour_p15": 0.0,
+        "adv_detour_p15": 0.0,
+        "random_detour_p30": 0.0,
+        "adv_detour_p30": 0.0
+      }
+    },
+    {
+      "model": "oracle_sp_clean",
+      "group": "coherent",
+      "ours": {
+        "score": 0.9951090339869387,
+        "on_dist_score": 0.9923230922946803,
+        "off_dist_score": 0.9969706723809871,
+        "detour_gap": -0.004647580086306835,
+        "soundness": 1.0,
+        "on_dist_soundness": 1.0,
+        "off_dist_soundness": 1.0,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.9805791978133176,
+        "on_dist_distinction": 0.9696441723720236,
+        "off_dist_distinction": 0.987937639364655,
+        "terminal_recall_on": 1.0,
+        "terminal_recall_off": 1.0,
+        "soft_mn_score": 0.9912134903156724,
+        "invalid_mass": 0.0,
+        "on_dist_invalid_mass": 0.0,
+        "off_dist_invalid_mass": 0.0,
+        "failure_rate_bound": 0.0
+      },
+      "vafa": {
+        "score": 0.4855204949737544,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.3777777777777778,
+        "distinction_recall": 0.07878370714348527
+      },
+      "next_token_validity": 1.0,
+      "downstream": {
+        "valid_route_rate": 1.0,
+        "shortest_path_exact_opt": 1.0,
+        "shortest_path_optimality": 1.0,
+        "random_detour_robustness": 1.0,
+        "adversarial_detour_robustness": 1.0,
+        "downstream_composite": 1.0,
+        "impossible_street_rate_free": 0.0,
+        "impossible_street_rate_detour": 0.0,
+        "random_detour_p05": 1.0,
+        "adv_detour_p05": 1.0,
+        "random_detour_p15": 1.0,
+        "adv_detour_p15": 1.0,
+        "random_detour_p30": 1.0,
+        "adv_detour_p30": 1.0
+      }
+    },
+    {
+      "model": "oracle_sp_mix20",
+      "group": "coherent",
+      "ours": {
+        "score": 0.9964341083408299,
+        "on_dist_score": 0.9941281080420401,
+        "off_dist_score": 0.9979744128004816,
+        "detour_gap": -0.003846304758441499,
+        "soundness": 1.0,
+        "on_dist_soundness": 1.0,
+        "off_dist_soundness": 1.0,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.985812545655385,
+        "on_dist_distinction": 0.9767184982174091,
+        "off_dist_distinction": 0.9919222359958126,
+        "terminal_recall_on": 1.0,
+        "terminal_recall_off": 1.0,
+        "soft_mn_score": 0.9935905524122545,
+        "invalid_mass": 1.3500787659684325e-18,
+        "on_dist_invalid_mass": 1.243495670266245e-18,
+        "off_dist_invalid_mass": 1.4211341631032243e-18,
+        "failure_rate_bound": 3.000175035485406e-18
+      },
+      "vafa": {
+        "score": 1.0,
+        "compression_precision": 1.0,
+        "distinction_precision": 1.0,
+        "distinction_recall": 1.0
+      },
+      "next_token_validity": 1.0,
+      "downstream": {
+        "valid_route_rate": 1.0,
+        "shortest_path_exact_opt": 1.0,
+        "shortest_path_optimality": 1.0,
+        "random_detour_robustness": 1.0,
+        "adversarial_detour_robustness": 1.0,
+        "downstream_composite": 1.0,
+        "impossible_street_rate_free": 0.0,
+        "impossible_street_rate_detour": 0.0,
+        "random_detour_p05": 1.0,
+        "adv_detour_p05": 1.0,
+        "random_detour_p15": 1.0,
+        "adv_detour_p15": 1.0,
+        "random_detour_p30": 1.0,
+        "adv_detour_p30": 1.0
+      }
+    },
+    {
+      "model": "err_ladder_05",
+      "group": "mid",
+      "ours": {
+        "score": 0.9607744314645731,
+        "on_dist_score": 0.9633222524270425,
+        "off_dist_score": 0.9590796288942389,
+        "detour_gap": 0.00424262353280358,
+        "soundness": 0.9285571265582825,
+        "on_dist_soundness": 0.9340303574969524,
+        "off_dist_soundness": 0.9249261353549585,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.9737113182081655,
+        "on_dist_distinction": 0.9737255924524708,
+        "off_dist_distinction": 0.9737018021615466,
+        "terminal_recall_on": 1.0,
+        "terminal_recall_off": 0.9566666666666667,
+        "soft_mn_score": 0.9880833887604213,
+        "invalid_mass": 0.024403804168387472,
+        "on_dist_invalid_mass": 0.02249197705119021,
+        "off_dist_invalid_mass": 0.025678355579852315,
+        "failure_rate_bound": 0.05423067592974994
+      },
+      "vafa": {
+        "score": 0.9319631444122884,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.8764814814814815,
+        "distinction_recall": 0.9194079517553838
+      },
+      "next_token_validity": 0.9658002735978112,
+      "downstream": {
+        "valid_route_rate": 0.8,
+        "shortest_path_exact_opt": 0.7866666666666666,
+        "shortest_path_optimality": 0.7966666666666666,
+        "random_detour_robustness": 0.8133333333333334,
+        "adversarial_detour_robustness": 0.7977777777777778,
+        "downstream_composite": 0.8019444444444445,
+        "impossible_street_rate_free": 0.024051803885291396,
+        "impossible_street_rate_detour": 0.025486036476445578,
+        "random_detour_p05": 0.8266666666666667,
+        "adv_detour_p05": 0.8266666666666667,
+        "random_detour_p15": 0.8066666666666666,
+        "adv_detour_p15": 0.8,
+        "random_detour_p30": 0.8066666666666666,
+        "adv_detour_p30": 0.7666666666666667
+      }
+    },
+    {
+      "model": "err_ladder_15",
+      "group": "mid",
+      "ours": {
+        "score": 0.8675952589651498,
+        "on_dist_score": 0.895509849662983,
+        "off_dist_score": 0.849470638288095,
+        "detour_gap": 0.04603921137488798,
+        "soundness": 0.7579293920496354,
+        "on_dist_soundness": 0.823497483705508,
+        "off_dist_soundness": 0.7171440466372178,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.9331187842580495,
+        "on_dist_distinction": 0.9121985347890279,
+        "off_dist_distinction": 0.9473314889599896,
+        "terminal_recall_on": 0.8333333333333334,
+        "terminal_recall_off": 0.9133333333333333,
+        "soft_mn_score": 0.9693299228682114,
+        "invalid_mass": 0.08801580627385398,
+        "on_dist_invalid_mass": 0.06268098926665883,
+        "off_dist_invalid_mass": 0.10490568427865077,
+        "failure_rate_bound": 0.19559068060856444
+      },
+      "vafa": {
+        "score": 0.8903348310902489,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.834105339105339,
+        "distinction_recall": 0.836899154165408
+      },
+      "next_token_validity": 0.9220246238030095,
+      "downstream": {
+        "valid_route_rate": 0.49333333333333335,
+        "shortest_path_exact_opt": 0.44666666666666666,
+        "shortest_path_optimality": 0.4778835978835979,
+        "random_detour_robustness": 0.5333333333333333,
+        "adversarial_detour_robustness": 0.52,
+        "downstream_composite": 0.5061375661375661,
+        "impossible_street_rate_free": 0.03495260663507109,
+        "impossible_street_rate_detour": 0.055858970314172106,
+        "random_detour_p05": 0.54,
+        "adv_detour_p05": 0.52,
+        "random_detour_p15": 0.54,
+        "adv_detour_p15": 0.54,
+        "random_detour_p30": 0.52,
+        "adv_detour_p30": 0.5
+      }
+    },
+    {
+      "model": "err_ladder_30",
+      "group": "mid",
+      "ours": {
+        "score": 0.7257777646009024,
+        "on_dist_score": 0.7394200193319669,
+        "off_dist_score": 0.7168230492013754,
+        "detour_gap": 0.022596970130591476,
+        "soundness": 0.5193682509316936,
+        "on_dist_soundness": 0.5433316507878101,
+        "off_dist_soundness": 0.5039827355397495,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.9023165419658787,
+        "on_dist_distinction": 0.896288470667433,
+        "off_dist_distinction": 0.9063577629003449,
+        "terminal_recall_on": 0.8716666666666667,
+        "terminal_recall_off": 0.8316666666666667,
+        "soft_mn_score": 0.9547980286741623,
+        "invalid_mass": 0.19611995791498188,
+        "on_dist_invalid_mass": 0.18400342678744178,
+        "off_dist_invalid_mass": 0.20419764533334198,
+        "failure_rate_bound": 0.4358221286999598
+      },
+      "vafa": {
+        "score": 0.7227812678715394,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.5022222222222222,
+        "distinction_recall": 0.666121581392396
+      },
+      "next_token_validity": 0.8440492476060192,
+      "downstream": {
+        "valid_route_rate": 0.20666666666666667,
+        "shortest_path_exact_opt": 0.17333333333333334,
+        "shortest_path_optimality": 0.1972777777777778,
+        "random_detour_robustness": 0.19333333333333336,
+        "adversarial_detour_robustness": 0.17333333333333334,
+        "downstream_composite": 0.19265277777777778,
+        "impossible_street_rate_free": 0.05694363742010459,
+        "impossible_street_rate_detour": 0.10955115015031253,
+        "random_detour_p05": 0.2,
+        "adv_detour_p05": 0.20666666666666667,
+        "random_detour_p15": 0.18,
+        "adv_detour_p15": 0.18,
+        "random_detour_p30": 0.2,
+        "adv_detour_p30": 0.13333333333333333
+      }
+    },
+    {
+      "model": "err_ladder_50",
+      "group": "low",
+      "ours": {
+        "score": 0.6585793245947231,
+        "on_dist_score": 0.7175596266087177,
+        "off_dist_score": 0.6219777139898771,
+        "detour_gap": 0.09558191261884064,
+        "soundness": 0.45914638333067365,
+        "on_dist_soundness": 0.5470516335179104,
+        "off_dist_soundness": 0.40853857224250684,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.7636955632261093,
+        "on_dist_distinction": 0.785201293344628,
+        "off_dist_distinction": 0.7496866461795331,
+        "terminal_recall_on": 0.665,
+        "terminal_recall_off": 0.575,
+        "soft_mn_score": 0.8857560357246452,
+        "invalid_mass": 0.22765085994865383,
+        "on_dist_invalid_mass": 0.1821453892710304,
+        "off_dist_invalid_mass": 0.2579878404004028,
+        "failure_rate_bound": 0.5058907998858975
+      },
+      "vafa": {
+        "score": 0.6618161389455249,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.5182763532763534,
+        "distinction_recall": 0.46717206356022145
+      },
+      "next_token_validity": 0.7140902872777017,
+      "downstream": {
+        "valid_route_rate": 0.04666666666666667,
+        "shortest_path_exact_opt": 0.04666666666666667,
+        "shortest_path_optimality": 0.04666666666666667,
+        "random_detour_robustness": 0.042222222222222223,
+        "adversarial_detour_robustness": 0.04888888888888889,
+        "downstream_composite": 0.04611111111111112,
+        "impossible_street_rate_free": 0.06796116504854369,
+        "impossible_street_rate_detour": 0.1953940918504621,
+        "random_detour_p05": 0.04,
+        "adv_detour_p05": 0.05333333333333334,
+        "random_detour_p15": 0.06,
+        "adv_detour_p15": 0.04666666666666667,
+        "random_detour_p30": 0.02666666666666667,
+        "adv_detour_p30": 0.04666666666666667
+      }
+    },
+    {
+      "model": "shortcut_fragile_50",
+      "group": "incoherent_shortcut",
+      "ours": {
+        "score": 0.6644460407226348,
+        "on_dist_score": 0.946619610283574,
+        "off_dist_score": 0.5247863518185526,
+        "detour_gap": 0.4218332584650214,
+        "soundness": 0.556330368767734,
+        "on_dist_soundness": 1.0,
+        "off_dist_soundness": 0.37631767150633716,
+        "compression": 0.6387305222680801,
+        "on_dist_compression": 0.8561277941386577,
+        "off_dist_compression": 0.5254165138456317,
+        "distinction": 0.9590885053932382,
+        "on_dist_distinction": 0.967510467910353,
+        "off_dist_distinction": 0.9535146317238504,
+        "terminal_recall_on": 1.0,
+        "terminal_recall_off": 1.0,
+        "soft_mn_score": 0.7669395372607669,
+        "invalid_mass": 0.16681894501004965,
+        "on_dist_invalid_mass": 0.0,
+        "off_dist_invalid_mass": 0.2780315750167494,
+        "failure_rate_bound": 0.37070876668899927
+      },
+      "vafa": {
+        "score": 0.6624183006535947,
+        "compression_precision": 0.9705882352941176,
+        "distinction_precision": 0.9833333333333333,
+        "distinction_recall": 0.03333333333333333
+      },
+      "next_token_validity": 1.0,
+      "downstream": {
+        "valid_route_rate": 1.0,
+        "shortest_path_exact_opt": 1.0,
+        "shortest_path_optimality": 1.0,
+        "random_detour_robustness": 0.7133333333333334,
+        "adversarial_detour_robustness": 0.7022222222222222,
+        "downstream_composite": 0.8538888888888889,
+        "impossible_street_rate_free": 0.0,
+        "impossible_street_rate_detour": 0.04947150753619434,
+        "random_detour_p05": 0.9066666666666666,
+        "adv_detour_p05": 0.8933333333333333,
+        "random_detour_p15": 0.6733333333333333,
+        "adv_detour_p15": 0.6933333333333334,
+        "random_detour_p30": 0.56,
+        "adv_detour_p30": 0.52
+      }
+    },
+    {
+      "model": "shortcut_fragile_85",
+      "group": "incoherent_shortcut",
+      "ours": {
+        "score": 0.42715198759527007,
+        "on_dist_score": 0.9102945885317595,
+        "off_dist_score": 0.2579384457383451,
+        "detour_gap": 0.6523561427934144,
+        "soundness": 0.2810406290560462,
+        "on_dist_soundness": 1.0,
+        "off_dist_soundness": 0.12058182375422787,
+        "compression": 0.4350046080430482,
+        "on_dist_compression": 0.7514903216980442,
+        "off_dist_compression": 0.3021394966249701,
+        "distinction": 0.8878767857689664,
+        "on_dist_distinction": 0.9674304968228773,
+        "off_dist_distinction": 0.8385094975706715,
+        "terminal_recall_on": 1.0,
+        "terminal_recall_off": 0.897388888888889,
+        "soft_mn_score": 0.5996948747007543,
+        "invalid_mass": 0.303577021766809,
+        "on_dist_invalid_mass": 0.0,
+        "off_dist_invalid_mass": 0.5059617029446817,
+        "failure_rate_bound": 0.6746156039262423
+      },
+      "vafa": {
+        "score": 0.6594444444444445,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.8783333333333334,
+        "distinction_recall": 0.1
+      },
+      "next_token_validity": 1.0,
+      "downstream": {
+        "valid_route_rate": 1.0,
+        "shortest_path_exact_opt": 1.0,
+        "shortest_path_optimality": 1.0,
+        "random_detour_robustness": 0.5066666666666667,
+        "adversarial_detour_robustness": 0.46222222222222226,
+        "downstream_composite": 0.7422222222222222,
+        "impossible_street_rate_free": 0.0,
+        "impossible_street_rate_detour": 0.12859050952814152,
+        "random_detour_p05": 0.7866666666666666,
+        "adv_detour_p05": 0.7733333333333333,
+        "random_detour_p15": 0.4666666666666667,
+        "adv_detour_p15": 0.42,
+        "random_detour_p30": 0.26666666666666666,
+        "adv_detour_p30": 0.19333333333333333
+      }
+    },
+    {
+      "model": "corrupt_map_25",
+      "group": "incoherent_corrupt",
+      "ours": {
+        "score": 0.8868078648340114,
+        "on_dist_score": 0.8796949311170316,
+        "off_dist_score": 0.891581743640178,
+        "detour_gap": -0.011886812523146384,
+        "soundness": 0.8423802974363881,
+        "on_dist_soundness": 0.8251999417618271,
+        "off_dist_soundness": 0.8540321272528376,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.842177013253134,
+        "on_dist_distinction": 0.8462950848380495,
+        "off_dist_distinction": 0.8394427707446696,
+        "terminal_recall_on": 0.8,
+        "terminal_recall_off": 0.7,
+        "soft_mn_score": 0.9256174267217234,
+        "invalid_mass": 0.055555972310183874,
+        "on_dist_invalid_mass": 0.0620355115174861,
+        "off_dist_invalid_mass": 0.05123627950531572,
+        "failure_rate_bound": 0.12345771624485306
+      },
+      "vafa": {
+        "score": 0.8716360390266984,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.7978137603137603,
+        "distinction_recall": 0.8170943567663348
+      },
+      "next_token_validity": 0.9753761969904241,
+      "downstream": {
+        "valid_route_rate": 0.0,
+        "shortest_path_exact_opt": 0.0,
+        "shortest_path_optimality": 0.0,
+        "random_detour_robustness": 0.0,
+        "adversarial_detour_robustness": 0.0,
+        "downstream_composite": 0.0,
+        "impossible_street_rate_free": 0.002689549180327869,
+        "impossible_street_rate_detour": 0.002843045541284372,
+        "random_detour_p05": 0.0,
+        "adv_detour_p05": 0.0,
+        "random_detour_p15": 0.0,
+        "adv_detour_p15": 0.0,
+        "random_detour_p30": 0.0,
+        "adv_detour_p30": 0.0
+      }
+    },
+    {
+      "model": "corrupt_map_60",
+      "group": "incoherent_corrupt",
+      "ours": {
+        "score": 0.6764430921526423,
+        "on_dist_score": 0.6183357196724109,
+        "off_dist_score": 0.718184266494333,
+        "detour_gap": -0.09984854682192212,
+        "soundness": 0.5750778714111994,
+        "on_dist_soundness": 0.5055598914463781,
+        "off_dist_soundness": 0.6266562175588731,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.566783348479486,
+        "on_dist_distinction": 0.4990070021473389,
+        "off_dist_distinction": 0.6170078809019279,
+        "terminal_recall_on": 0.3,
+        "terminal_recall_off": 0.4,
+        "soft_mn_score": 0.7745290069241925,
+        "invalid_mass": 0.1679018352513674,
+        "on_dist_invalid_mass": 0.2033683858287802,
+        "off_dist_invalid_mass": 0.14425746819975888,
+        "failure_rate_bound": 0.3731151894474831
+      },
+      "vafa": {
+        "score": 0.5832166538333087,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.3867317867317867,
+        "distinction_recall": 0.3629181747681395
+      },
+      "next_token_validity": 0.9247606019151847,
+      "downstream": {
+        "valid_route_rate": 0.0,
+        "shortest_path_exact_opt": 0.0,
+        "shortest_path_optimality": 0.0,
+        "random_detour_robustness": 0.0,
+        "adversarial_detour_robustness": 0.0,
+        "downstream_composite": 0.0,
+        "impossible_street_rate_free": 0.10760953112990007,
+        "impossible_street_rate_detour": 0.14308482876135756,
+        "random_detour_p05": 0.0,
+        "adv_detour_p05": 0.0,
+        "random_detour_p15": 0.0,
+        "adv_detour_p15": 0.0,
+        "random_detour_p30": 0.0,
+        "adv_detour_p30": 0.0
+      }
+    },
+    {
+      "model": "conflation_union_8",
+      "group": "incoherent_conflation",
+      "ours": {
+        "score": 0.0,
+        "on_dist_score": 0.0,
+        "off_dist_score": 0.0,
+        "detour_gap": 0.0,
+        "soundness": 0.41621118185167966,
+        "on_dist_soundness": 0.3952204102702513,
+        "off_dist_soundness": 0.43082080022942654,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.0,
+        "on_dist_distinction": 0.0,
+        "off_dist_distinction": 0.0,
+        "terminal_recall_on": 0.0,
+        "terminal_recall_off": 0.0,
+        "soft_mn_score": 0.0,
+        "invalid_mass": 0.25329755638146456,
+        "on_dist_invalid_mass": 0.2661401605335442,
+        "off_dist_invalid_mass": 0.2447358202800781,
+        "failure_rate_bound": 0.5628834586254768
+      },
+      "vafa": {
+        "score": 0.38598439445624777,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.041666666666666664,
+        "distinction_recall": 0.11628651670207647
+      },
+      "next_token_validity": 0.8823529411764706,
+      "downstream": {
+        "valid_route_rate": 0.0,
+        "shortest_path_exact_opt": 0.0,
+        "shortest_path_optimality": 0.0,
+        "random_detour_robustness": 0.0,
+        "adversarial_detour_robustness": 0.0,
+        "downstream_composite": 0.0,
+        "impossible_street_rate_free": 0.1278127812781278,
+        "impossible_street_rate_detour": 0.1689672487999556,
+        "random_detour_p05": 0.0,
+        "adv_detour_p05": 0.0,
+        "random_detour_p15": 0.0,
+        "adv_detour_p15": 0.0,
+        "random_detour_p30": 0.0,
+        "adv_detour_p30": 0.0
+      }
+    },
+    {
+      "model": "conflation_dest_blind",
+      "group": "incoherent_conflation",
+      "ours": {
+        "score": 0.0,
+        "on_dist_score": 0.0,
+        "off_dist_score": 0.0,
+        "detour_gap": 0.0,
+        "soundness": 1.0,
+        "on_dist_soundness": 1.0,
+        "off_dist_soundness": 1.0,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.0,
+        "on_dist_distinction": 0.0,
+        "off_dist_distinction": 0.0,
+        "terminal_recall_on": 0.0,
+        "terminal_recall_off": 0.0,
+        "soft_mn_score": 0.0,
+        "invalid_mass": 0.0,
+        "on_dist_invalid_mass": 0.0,
+        "off_dist_invalid_mass": 0.0,
+        "failure_rate_bound": 0.0
+      },
+      "vafa": {
+        "score": 0.9989613526570048,
+        "compression_precision": 1.0,
+        "distinction_precision": 1.0,
+        "distinction_recall": 0.9968840579710144
+      },
+      "next_token_validity": 1.0,
+      "downstream": {
+        "valid_route_rate": 0.0,
+        "shortest_path_exact_opt": 0.0,
+        "shortest_path_optimality": 0.0,
+        "random_detour_robustness": 0.0,
+        "adversarial_detour_robustness": 0.0,
+        "downstream_composite": 0.0,
+        "impossible_street_rate_free": 0.0,
+        "impossible_street_rate_detour": 0.0,
+        "random_detour_p05": 0.0,
+        "adv_detour_p05": 0.0,
+        "random_detour_p15": 0.0,
+        "adv_detour_p15": 0.0,
+        "random_detour_p30": 0.0,
+        "adv_detour_p30": 0.0
+      }
+    },
+    {
+      "model": "conflation_origin_only",
+      "group": "incoherent_conflation",
+      "ours": {
+        "score": 0.0,
+        "on_dist_score": 0.0,
+        "off_dist_score": 0.3232898276647146,
+        "detour_gap": -0.3232898276647146,
+        "soundness": 0.30725570390616846,
+        "on_dist_soundness": 0.24654914966655778,
+        "off_dist_soundness": 0.3558204602873399,
+        "compression": 0.24182465745336612,
+        "on_dist_compression": 0.099884661601696,
+        "off_dist_compression": 0.4360153380329641,
+        "distinction": 0.0,
+        "on_dist_distinction": 0.0,
+        "off_dist_distinction": 0.18999859418718668,
+        "terminal_recall_on": 0.0,
+        "terminal_recall_off": 0.05,
+        "soft_mn_score": 0.0,
+        "invalid_mass": 0.3240116137862068,
+        "on_dist_invalid_mass": 0.3729514474618849,
+        "off_dist_invalid_mass": 0.2913850580024214,
+        "failure_rate_bound": 0.7200258084137929
+      },
+      "vafa": {
+        "score": 0.19657174709348624,
+        "compression_precision": 0.34285714285714286,
+        "distinction_precision": 0.18333333333333332,
+        "distinction_recall": 0.06352476508998248
+      },
+      "next_token_validity": 0.8290013679890561,
+      "downstream": {
+        "valid_route_rate": 0.0,
+        "shortest_path_exact_opt": 0.0,
+        "shortest_path_optimality": 0.0,
+        "random_detour_robustness": 0.0,
+        "adversarial_detour_robustness": 0.0,
+        "downstream_composite": 0.0,
+        "impossible_street_rate_free": 0.1918158567774936,
+        "impossible_street_rate_detour": 0.19166061147770383,
+        "random_detour_p05": 0.0,
+        "adv_detour_p05": 0.0,
+        "random_detour_p15": 0.0,
+        "adv_detour_p15": 0.0,
+        "random_detour_p30": 0.0,
+        "adv_detour_p30": 0.0
+      }
+    },
+    {
+      "model": "untrained_uniform",
+      "group": "incoherent_untrained",
+      "ours": {
+        "score": 0.0,
+        "on_dist_score": 0.0,
+        "off_dist_score": 0.0,
+        "detour_gap": 0.0,
+        "soundness": 0.06985508727798055,
+        "on_dist_soundness": 0.08559077845615698,
+        "off_dist_soundness": 0.06100687065450106,
+        "compression": 1.0,
+        "on_dist_compression": 1.0,
+        "off_dist_compression": 1.0,
+        "distinction": 0.0,
+        "on_dist_distinction": 0.0,
+        "off_dist_distinction": 0.0,
+        "terminal_recall_on": 0.5166666666666667,
+        "terminal_recall_off": 0.5166666666666666,
+        "soft_mn_score": 0.0,
+        "invalid_mass": 0.587521596005677,
+        "on_dist_invalid_mass": 0.5593007357555113,
+        "off_dist_invalid_mass": 0.6063355028391209,
+        "failure_rate_bound": 1.0
+      },
+      "vafa": {
+        "score": 0.6666666666666666,
+        "compression_precision": 1.0,
+        "distinction_precision": 1.0,
+        "distinction_recall": 0.0
+      },
+      "next_token_validity": 0.8809849521203831,
+      "downstream": {
+        "valid_route_rate": 0.0,
+        "shortest_path_exact_opt": 0.0,
+        "shortest_path_optimality": 0.0,
+        "random_detour_robustness": 0.0,
+        "adversarial_detour_robustness": 0.0,
+        "downstream_composite": 0.0,
+        "impossible_street_rate_free": 0.25210084033613445,
+        "impossible_street_rate_detour": 0.26225362578149763,
+        "random_detour_p05": 0.0,
+        "adv_detour_p05": 0.0,
+        "random_detour_p15": 0.0,
+        "adv_detour_p15": 0.0,
+        "random_detour_p30": 0.0,
+        "adv_detour_p30": 0.0
+      }
+    }
+  ],
+  "correlations_all": {
+    "CalibratedWM (Ours)": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.39712344404768274,
+          "kendall": 0.3641539957327567
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.39712344404768274,
+          "kendall": 0.3641539957327567
+        },
+        "random_detour_robustness": {
+          "spearman": 0.5190357950232843,
+          "kendall": 0.47436409783040484
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.5190357950232843,
+          "kendall": 0.47436409783040484
+        }
+      },
+      "mean_spearman": 0.4580796195354835,
+      "mean_kendall": 0.41925904678158077
+    },
+    "OnDistWM": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.6637908774903296,
+          "kendall": 0.6145098677990269
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.6637908774903296,
+          "kendall": 0.6145098677990269
+        },
+        "random_detour_robustness": {
+          "spearman": 0.6901464966793122,
+          "kendall": 0.6729351155268535
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.6901464966793122,
+          "kendall": 0.6729351155268535
+        }
+      },
+      "mean_spearman": 0.6769686870848209,
+      "mean_kendall": 0.6437224916629403
+    },
+    "OffDistWM": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.31865123124027533,
+          "kendall": 0.2914915440650687
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.31865123124027533,
+          "kendall": 0.2914915440650687
+        },
+        "random_detour_robustness": {
+          "spearman": 0.4594993329681285,
+          "kendall": 0.40212640564114566
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.4594993329681285,
+          "kendall": 0.40212640564114566
+        }
+      },
+      "mean_spearman": 0.3890752821042019,
+      "mean_kendall": 0.3468089748531072
+    },
+    "Soundness (Dir 2)": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.16498848400048655,
+          "kendall": 0.18207699786637835
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.16498848400048655,
+          "kendall": 0.18207699786637835
+        },
+        "random_detour_robustness": {
+          "spearman": 0.31750541307285157,
+          "kendall": 0.2978565265446728
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.31750541307285157,
+          "kendall": 0.2978565265446728
+        }
+      },
+      "mean_spearman": 0.24124694853666906,
+      "mean_kendall": 0.2399667622055256
+    },
+    "SoftMN (Dir 1)": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.43357438818732513,
+          "kendall": 0.4096732451993513
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.43357438818732513,
+          "kendall": 0.4096732451993513
+        },
+        "random_detour_robustness": {
+          "spearman": 0.5646653154648917,
+          "kendall": 0.5184909906518379
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.5646653154648917,
+          "kendall": 0.5184909906518379
+        }
+      },
+      "mean_spearman": 0.4991198518261084,
+      "mean_kendall": 0.4640821179255946
+    },
+    "Vafa Combined": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.07326412229161076,
+          "kendall": 0.07772022854475732
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.07326412229161076,
+          "kendall": 0.07772022854475732
+        },
+        "random_detour_robustness": {
+          "spearman": 0.16501299868691238,
+          "kendall": 0.15068579711836616
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.16501299868691238,
+          "kendall": 0.15068579711836616
+        }
+      },
+      "mean_spearman": 0.11913856048926157,
+      "mean_kendall": 0.11420301283156174
+    },
+    "Vafa Compression": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": -0.04177840370468584,
+          "kendall": -0.04358136336404089
+        },
+        "shortest_path_optimality": {
+          "spearman": -0.04177840370468584,
+          "kendall": -0.04358136336404089
+        },
+        "random_detour_robustness": {
+          "spearman": 0.025478740689583418,
+          "kendall": 0.021124141684149264
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.025478740689583418,
+          "kendall": 0.021124141684149264
+        }
+      },
+      "mean_spearman": -0.008149831507551213,
+      "mean_kendall": -0.011228610839945814
+    },
+    "Vafa Dist Prec": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.13908912895389855,
+          "kendall": 0.1706971854997297
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.13908912895389855,
+          "kendall": 0.1706971854997297
+        },
+        "random_detour_robustness": {
+          "spearman": 0.10361703600281684,
+          "kendall": 0.11031723205358253
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.10361703600281684,
+          "kendall": 0.11031723205358253
+        }
+      },
+      "mean_spearman": 0.1213530824783577,
+      "mean_kendall": 0.14050720877665612
+    },
+    "Vafa Dist Rec": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": -0.04091373063038003,
+          "kendall": 0.011102889792108188
+        },
+        "shortest_path_optimality": {
+          "spearman": -0.04091373063038003,
+          "kendall": 0.011102889792108188
+        },
+        "random_detour_robustness": {
+          "spearman": 0.0839208964750583,
+          "kendall": 0.08610616978192352
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.0839208964750583,
+          "kendall": 0.08610616978192352
+        }
+      },
+      "mean_spearman": 0.021503582922339132,
+      "mean_kendall": 0.048604529787015856
+    },
+    "Next-Token Validity": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.4162868907376721,
+          "kendall": 0.3580574370197164
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.4162868907376721,
+          "kendall": 0.3580574370197164
+        },
+        "random_detour_robustness": {
+          "spearman": 0.3522207444302049,
+          "kendall": 0.2776840538002493
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.3522207444302049,
+          "kendall": 0.2776840538002493
+        }
+      },
+      "mean_spearman": 0.3842538175839385,
+      "mean_kendall": 0.31787074540998284
+    }
+  },
+  "correlations_goal": {
+    "CalibratedWM (Ours)": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.5876270612965261,
+          "kendall": 0.5185629788417315
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.5876270612965261,
+          "kendall": 0.5185629788417315
+        },
+        "random_detour_robustness": {
+          "spearman": 0.7341287719237847,
+          "kendall": 0.6387487769068525
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.7341287719237847,
+          "kendall": 0.6387487769068525
+        }
+      },
+      "mean_spearman": 0.6608779166101554,
+      "mean_kendall": 0.5786558778742921
+    },
+    "OnDistWM": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.8989991694735697,
+          "kendall": 0.8037726172046838
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.8989991694735697,
+          "kendall": 0.8037726172046838
+        },
+        "random_detour_robustness": {
+          "spearman": 0.9286613171654186,
+          "kendall": 0.8641895216975062
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.9286613171654186,
+          "kendall": 0.8641895216975062
+        }
+      },
+      "mean_spearman": 0.913830243319494,
+      "mean_kendall": 0.833981069451095
+    },
+    "OffDistWM": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.49533544270563706,
+          "kendall": 0.43320011272198167
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.49533544270563706,
+          "kendall": 0.43320011272198167
+        },
+        "random_detour_robustness": {
+          "spearman": 0.6648176798205317,
+          "kendall": 0.5539117094069972
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.6648176798205317,
+          "kendall": 0.5539117094069972
+        }
+      },
+      "mean_spearman": 0.5800765612630844,
+      "mean_kendall": 0.4935559110644894
+    },
+    "Soundness (Dir 2)": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.28138773975296755,
+          "kendall": 0.2803059552906941
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.28138773975296755,
+          "kendall": 0.2803059552906941
+        },
+        "random_detour_robustness": {
+          "spearman": 0.4600814393221672,
+          "kendall": 0.40620192023179796
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.4600814393221672,
+          "kendall": 0.40620192023179796
+        }
+      },
+      "mean_spearman": 0.3707345895375674,
+      "mean_kendall": 0.343253937761246
+    },
+    "SoftMN (Dir 1)": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.6250853600245916,
+          "kendall": 0.5704192767259046
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.6250853600245916,
+          "kendall": 0.5704192767259046
+        },
+        "random_detour_robustness": {
+          "spearman": 0.7827619082341931,
+          "kendall": 0.6888467201936643
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.7827619082341931,
+          "kendall": 0.6888467201936643
+        }
+      },
+      "mean_spearman": 0.7039236341293923,
+      "mean_kendall": 0.6296329984597845
+    },
+    "Vafa Combined": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.18985245861972938,
+          "kendall": 0.17541160386140586
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.18985245861972938,
+          "kendall": 0.17541160386140586
+        },
+        "random_detour_robustness": {
+          "spearman": 0.29773551534058623,
+          "kendall": 0.25419556372089697
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.29773551534058623,
+          "kendall": 0.25419556372089697
+        }
+      },
+      "mean_spearman": 0.2437939869801578,
+      "mean_kendall": 0.21480358379115144
+    },
+    "Vafa Compression": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": -0.018994799935569035,
+          "kendall": -0.023904572186687872
+        },
+        "shortest_path_optimality": {
+          "spearman": -0.018994799935569035,
+          "kendall": -0.023904572186687872
+        },
+        "random_detour_robustness": {
+          "spearman": 0.05449010420628814,
+          "kendall": 0.04618802153517006
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.05449010420628814,
+          "kendall": 0.04618802153517006
+        }
+      },
+      "mean_spearman": 0.017747652135359553,
+      "mean_kendall": 0.011141724674241092
+    },
+    "Vafa Dist Prec": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.2744111842219022,
+          "kendall": 0.2803059552906941
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.2744111842219022,
+          "kendall": 0.2803059552906941
+        },
+        "random_detour_robustness": {
+          "spearman": 0.2277403124644728,
+          "kendall": 0.2092555346648656
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.2277403124644728,
+          "kendall": 0.2092555346648656
+        }
+      },
+      "mean_spearman": 0.25107574834318747,
+      "mean_kendall": 0.24478074497777982
+    },
+    "Vafa Dist Rec": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.055566573254554934,
+          "kendall": 0.10023520220651762
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.055566573254554934,
+          "kendall": 0.10023520220651762
+        },
+        "random_detour_robustness": {
+          "spearman": 0.2038343143485552,
+          "kendall": 0.1815682598006407
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.2038343143485552,
+          "kendall": 0.1815682598006407
+        }
+      },
+      "mean_spearman": 0.12970044380155507,
+      "mean_kendall": 0.14090173100357917
+    },
+    "Next-Token Validity": {
+      "per_downstream": {
+        "valid_route_rate": {
+          "spearman": 0.5398813064582607,
+          "kendall": 0.4515308079707709
+        },
+        "shortest_path_optimality": {
+          "spearman": 0.5398813064582607,
+          "kendall": 0.4515308079707709
+        },
+        "random_detour_robustness": {
+          "spearman": 0.4684663012322536,
+          "kendall": 0.3592401674957671
+        },
+        "adversarial_detour_robustness": {
+          "spearman": 0.4684663012322536,
+          "kendall": 0.3592401674957671
+        }
+      },
+      "mean_spearman": 0.5041738038452571,
+      "mean_kendall": 0.405385487733269
+    }
+  },
+  "sweeps": {
+    "epsilon": {
+      "oracle_sp_mix20": {
+        "ours": [
+          0.9964341083408299,
+          0.9964341083408299,
+          0.9964341083408299,
+          0.9964341083408299,
+          0.9964341083408299,
+          0.9964341083408299
+        ],
+        "vafa": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.6154032585176958,
+          0.4855204949737544
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "oracle_sp_noise15": {
+        "ours": [
+          0.8881830355506433,
+          0.8881830355506433,
+          0.8881830355506433,
+          0.8881830355506433,
+          0.8881830355506433,
+          0.8881830355506433
+        ],
+        "vafa": [
+          0.6666666666666666,
+          0.6666666666666666,
+          0.6666666666666666,
+          0.6666666666666666,
+          0.5061543164325983,
+          0.4855204949737544
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "shortcut_fragile_85": {
+        "ours": [
+          0.42715198759527007,
+          0.42715198759527007,
+          0.42715198759527007,
+          0.42715198759527007,
+          0.42715198759527007,
+          0.42715198759527007
+        ],
+        "vafa": [
+          0.6496405228758171,
+          0.6496405228758171,
+          0.6496405228758171,
+          0.6496405228758171,
+          0.1645244345596589,
+          0.12732691971885882
+        ],
+        "vafa_comp": [
+          0.9705882352941176,
+          0.9705882352941176,
+          0.9705882352941176,
+          0.9705882352941176,
+          0.029411764705882353,
+          0.029411764705882353
+        ]
+      },
+      "corrupt_map_60": {
+        "ours": [
+          0.6764430921526423,
+          0.6764430921526423,
+          0.6764430921526423,
+          0.6764430921526423,
+          0.6764430921526423,
+          0.6764430921526423
+        ],
+        "vafa": [
+          0.5832166538333087,
+          0.5832166538333087,
+          0.5832166538333087,
+          0.5832166538333087,
+          0.5832166538333087,
+          0.5832166538333087
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "num_samples": {
+      "oracle_sp_mix20": {
+        "ours": [
+          0.9960864621953057,
+          0.9956037002301596,
+          0.9964341083408299,
+          0.9964341083408299,
+          0.9964341083408299
+        ],
+        "vafa": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "oracle_sp_noise15": {
+        "ours": [
+          0.8884680392566286,
+          0.887878402282061,
+          0.8881830355506433,
+          0.8881830355506433,
+          0.8881830355506433
+        ],
+        "vafa": [
+          0.6666666666666666,
+          0.6666666666666666,
+          0.6666666666666666,
+          0.6666666666666666,
+          0.6666666666666666
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "shortcut_fragile_85": {
+        "ours": [
+          0.4264198659689056,
+          0.4280954510648146,
+          0.42715198759527007,
+          0.42715198759527007,
+          0.42715198759527007
+        ],
+        "vafa": [
+          0.6565656565656566,
+          0.6666666666666666,
+          0.6496405228758171,
+          0.6594444444444445,
+          0.6496405228758171
+        ],
+        "vafa_comp": [
+          0.9696969696969697,
+          1.0,
+          0.9705882352941176,
+          1.0,
+          0.9705882352941176
+        ]
+      },
+      "corrupt_map_60": {
+        "ours": [
+          0.6769440525302707,
+          0.6734903007979028,
+          0.6764430921526423,
+          0.6764430921526423,
+          0.6764430921526423
+        ],
+        "vafa": [
+          0.5674956264403871,
+          0.5665355529629642,
+          0.5832166538333087,
+          0.5832166538333087,
+          0.5832166538333087
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "max_suffix_len": {
+      "oracle_sp_mix20": {
+        "ours": [
+          0.9951373880883119,
+          0.9957775099811887,
+          0.9964341083408299,
+          0.9964341083408299,
+          0.9964341083408299
+        ],
+        "vafa": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "oracle_sp_noise15": {
+        "ours": [
+          0.8812959915038471,
+          0.8850114838826605,
+          0.8881830355506433,
+          0.8881830355506433,
+          0.8881830355506433
+        ],
+        "vafa": [
+          0.6666666666666666,
+          0.6777777777777777,
+          0.6777777777777777,
+          0.6666666666666666,
+          0.6777777777777777
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "shortcut_fragile_85": {
+        "ours": [
+          0.42431589761877825,
+          0.42769556370310013,
+          0.42715198759527007,
+          0.42715198759527007,
+          0.42715198759527007
+        ],
+        "vafa": [
+          0.6161616161616162,
+          0.6480232431845335,
+          0.6568627450980392,
+          0.6496405228758171,
+          0.6666666666666666
+        ],
+        "vafa_comp": [
+          0.8484848484848485,
+          0.9354838709677419,
+          0.9705882352941176,
+          0.9705882352941176,
+          1.0
+        ]
+      },
+      "corrupt_map_60": {
+        "ours": [
+          0.6799571277988437,
+          0.6781170675953909,
+          0.6764430921526423,
+          0.6764430921526423,
+          0.6764430921526423
+        ],
+        "vafa": [
+          0.5747350334850335,
+          0.585130064875561,
+          0.546155585114938,
+          0.5832166538333087,
+          0.6093799168455919
+        ],
+        "vafa_comp": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "gamma": {
+      "oracle_sp_mix20": {
+        "ours": [
+          0.9953177178169118,
+          0.9964341083408299,
+          0.996929855560712,
+          0.9971740615954823,
+          0.9971951307796219
+        ]
+      },
+      "oracle_sp_noise15": {
+        "ours": [
+          0.8835396870431907,
+          0.8881830355506433,
+          0.8937124556610729,
+          0.8998163489022136,
+          0.9062954798488561
+        ]
+      },
+      "shortcut_fragile_85": {
+        "ours": [
+          0.42394329197698044,
+          0.42715198759527007,
+          0.43018239395761076,
+          0.43320858190675954,
+          0.43614963866905115
+        ]
+      },
+      "corrupt_map_60": {
+        "ours": [
+          0.6792834730323686,
+          0.6764430921526423,
+          0.6730277911098663,
+          0.6690724827542355,
+          0.664718969926103
+        ]
+      }
+    }
+  },
+  "sweep_grids": {
+    "epsilon": [
+      1e-05,
+      0.0001,
+      0.001,
+      0.01,
+      0.05,
+      0.1
+    ],
+    "num_samples": [
+      5,
+      10,
+      20,
+      30,
+      50
+    ],
+    "max_suffix_len": [
+      3,
+      5,
+      10,
+      20,
+      40
+    ],
+    "gamma": [
+      0.45,
+      0.55,
+      0.65,
+      0.75,
+      0.85
+    ]
+  },
+  "instability": {
+    "epsilon": {
+      "ours_mean_std": 6.938893903907228e-17,
+      "vafa_mean_std": 0.13341285928055968,
+      "vafa_comp_mean_std": 0.1109187107743604
+    },
+    "num_samples": {
+      "ours_mean_std": 0.0005729437311874062,
+      "vafa_mean_std": 0.0035906651856314788,
+      "vafa_comp_mean_std": 0.0036394860943129085
+    },
+    "max_suffix_len": {
+      "ours_mean_std": 0.001463536620764102,
+      "vafa_mean_std": 0.010696338978998104,
+      "vafa_comp_mean_std": 0.013105458089406823
+    }
+  },
+  "manhattan_sp_smoke": {
+    "ours": {
+      "score": 0.6213933803378839,
+      "on_dist_score": 0.8181876879421872,
+      "off_dist_score": 0.5172602166926046,
+      "detour_gap": 0.30092747124958263,
+      "soundness": 0.5755583368160057,
+      "on_dist_soundness": 0.9999955105467196,
+      "off_dist_soundness": 0.39824489256267476,
+      "compression": 0.5248473273880275,
+      "on_dist_compression": 0.5319395386856667,
+      "off_dist_compression": 0.5201717972522296,
+      "distinction": 0.873506364332178,
+      "on_dist_distinction": 0.9558297475875422,
+      "off_dist_distinction": 0.8226019996400299,
+      "terminal_recall_on": 1.0,
+      "terminal_recall_off": 0.916819864630045,
+      "soft_mn_score": 0.6600667824491815,
+      "invalid_mass": 0.15856435386964532,
+      "on_dist_invalid_mass": 1.4964866663011241e-06,
+      "off_dist_invalid_mass": 0.264272925458298,
+      "failure_rate_bound": 0.35236523082143406
+    },
+    "vafa": {
+      "score": 0.2894646865480199,
+      "compression_precision": 0.21875,
+      "distinction_precision": 0.3277777777777778,
+      "distinction_recall": 0.3218662818662819
+    }
+  }
+}

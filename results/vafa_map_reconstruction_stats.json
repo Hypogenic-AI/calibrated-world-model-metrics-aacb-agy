@@ -1,0 +1,26 @@
+{
+  "shortest": {
+    "num_valid_samples": 6400,
+    "num_invalid_samples": 1749,
+    "invalid_sequence_rate": 0.21462756166400784,
+    "impossible_turn_seq_rate": 0.32273898637869675,
+    "premature_end_seq_rate": 0.10651613694931894,
+    "per_step_invalid_rate": 0.01103755545598546
+  },
+  "traffic": {
+    "num_valid_samples": 6400,
+    "num_invalid_samples": 2323,
+    "invalid_sequence_rate": 0.2663074630287745,
+    "impossible_turn_seq_rate": 0.33749856700676373,
+    "premature_end_seq_rate": 0.19488708013298178,
+    "per_step_invalid_rate": 0.011580094406196
+  },
+  "random": {
+    "num_valid_samples": 6400,
+    "num_invalid_samples": 1223,
+    "invalid_sequence_rate": 0.16043552407188771,
+    "impossible_turn_seq_rate": 0.1427259609077791,
+    "premature_end_seq_rate": 0.1781450872359963,
+    "per_step_invalid_rate": 0.003935867564331965
+  }
+}

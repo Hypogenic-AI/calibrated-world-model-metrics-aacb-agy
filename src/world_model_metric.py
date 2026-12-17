@@ -1,0 +1,1243 @@
+"""
+Calibrated World-Model Metrics for Generative Sequence Models on DFA Worlds.
+
+Implements a graded, probability-weighted, threshold-free, horizon-discounted
+family of black-box Myhill-Nerode world-model metrics:
+  1. Trajectory-Calibrated Horizon-Discounted Soundness:
+       S = (1 - mu_bar)^K_S,
+     where mu_bar is the gamma-discounted expected invalid probability mass
+     along model-weighted valid continuations (exact at t=0 and t=1 via
+     Rao-Blackwellization, stratified Monte Carlo for t >= 2). By AM-GM,
+     (1 - mu_bar)^K_S upper-bounds horizon-K_S trajectory survival and links
+     directly to expected failure rate under a geometric horizon.
+  2. Soft Myhill-Nerode Compression:
+       C = (1 - d_comp_bar)^K_C,
+     where d_comp_bar is the gamma-discounted symmetrized total-variation
+     divergence between continuation distributions from distinct prefixes
+     reaching the same true DFA state.
+  3. Calibrated Valid-Masked State & Terminal Distinction:
+       D = D_state^0.55 * T_term^0.45,
+     combining per-pair clipped valid-masked cross-state separation against the
+     exact DFA uniform separation (exposing union & intersection conflation)
+     with terminal-state arrival recall min(1, |A*(d,d)| * P_m(end | q=d))
+     (exposing destination-blind and map-corrupted models).
+
+Each pillar is evaluated separately on on-distribution prefixes (`eval_sequences`)
+and off-distribution prefixes (adversarial/random detours + backward walks),
+separating metric-threshold artifacts from genuine out-of-distribution incoherence.
+
+Conforms strictly to `scoring/interface.md`:
+  - Top-level `evaluate_world_model(world, model, *, epsilon=0.01,
+    num_samples=30, max_suffix_len=20, seed=0) -> dict[str, float]`
+  - CPU-only, deterministic given arguments, zero side effects or I/O.
+  - Returns exact `1.0` for the true DFA world model.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from typing import Any, Dict, List, Sequence, Tuple
+
+
+# Default calibrated metric hyperparameters
+DEFAULT_GAMMA: float = 0.55
+DEFAULT_SOUNDNESS_EXP: float = 3.0   # Horizon-3 trajectory survival calibration (AM-GM bound)
+DEFAULT_COMPRESSION_EXP: float = 1.5
+DEFAULT_WEIGHTS: Tuple[float, float, float] = (0.45, 0.30, 0.25)  # (soundness, compression, distinction)
+DEFAULT_ON_DIST_ALPHA: float = 0.40  # score = on_dist^alpha * off_dist^(1 - alpha)
+MAX_EFFECTIVE_HORIZON: int = 8       # 0.55^8 = 0.0083 (<1% tail weight)
+
+
+class _PrefixProbCache:
+    """Per-call, side-effect-free cache batching model next-token queries."""
+
+    def __init__(self, model: Any, action_tokens: Tuple[str, ...]) -> None:
+        self._model = model
+        self._action_tokens = action_tokens
+        self._cache: Dict[Tuple[str, ...], Dict[str, float]] = {}
+
+    def _normalize(self, raw: Dict[str, float]) -> Dict[str, float]:
+        cleaned = {tok: max(0.0, float(raw.get(tok, 0.0))) for tok in self._action_tokens}
+        total = sum(cleaned.values())
+        if total > 0.0 and math.isfinite(total):
+            inv = 1.0 / total
+            return {tok: val * inv for tok, val in cleaned.items()}
+        uniform = 1.0 / max(1, len(self._action_tokens))
+        return {tok: uniform for tok in self._action_tokens}
+
+    def get_batch(self, prefixes: Sequence[Sequence[str]]) -> List[Dict[str, float]]:
+        keys = [tuple(p) for p in prefixes]
+        missing_keys: List[Tuple[str, ...]] = []
+        seen_missing = set()
+        for k in keys:
+            if k not in self._cache and k not in seen_missing:
+                seen_missing.add(k)
+                missing_keys.append(k)
+        if missing_keys:
+            batch_in = [list(k) for k in missing_keys]
+            if hasattr(self._model, "batch_next_token_probs"):
+                raw_dists = self._model.batch_next_token_probs(batch_in)
+            else:
+                raw_dists = [self._model.next_token_probs(p) for p in batch_in]
+            for k, raw in zip(missing_keys, raw_dists):
+                self._cache[k] = self._normalize(raw)
+        return [self._cache[k] for k in keys]
+
+    def get(self, prefix: Sequence[str]) -> Dict[str, float]:
+        return self.get_batch([prefix])[0]
+
+
+def _tv_distance(p: Dict[str, float], q: Dict[str, float], action_tokens: Tuple[str, ...]) -> float:
+    """Total variation distance in [0, 1] between two normalized distributions."""
+    return 0.5 * sum(abs(p[tok] - q[tok]) for tok in action_tokens)
+
+
+def _uniform_valid_dist(valid_tokens: Sequence[str], action_tokens: Tuple[str, ...]) -> Dict[str, float]:
+    """Exact uniform distribution over DFA-valid next tokens."""
+    if not valid_tokens:
+        return {tok: 0.0 for tok in action_tokens}
+    val = 1.0 / len(valid_tokens)
+    vset = set(valid_tokens)
+    return {tok: (val if tok in vset else 0.0) for tok in action_tokens}
+
+
+def _valid_masked_separation(
+    p1: Dict[str, float],
+    p2: Dict[str, float],
+    valid1: Sequence[str],
+    valid2: Sequence[str],
+    action_tokens: Tuple[str, ...],
+) -> float:
+    """
+    Valid-masked L1 separation:
+      0.5 * sum_a |p1(a) * 1[a in A*(z1)] - p2(a) * 1[a in A*(z2)]|.
+    Prevents a model from gaining distinction credit by emitting invalid tokens.
+    """
+    v1 = set(valid1)
+    v2 = set(valid2)
+    return 0.5 * sum(
+        abs((p1[tok] if tok in v1 else 0.0) - (p2[tok] if tok in v2 else 0.0))
+        for tok in action_tokens
+    )
+
+
+def _effective_distinction(
+    p1: Dict[str, float],
+    p2: Dict[str, float],
+    valid1: Sequence[str],
+    valid2: Sequence[str],
+    action_tokens: Tuple[str, ...],
+) -> Tuple[float, float]:
+    """
+    Return (d_eff, d_star) at a single step for states with valid sets valid1, valid2.
+    - d_star = TV(Uniform(valid1), Uniform(valid2))
+    - d_eff  = min(TV(p1, p2), valid_masked_separation(p1, p2, valid1, valid2))
+    Guarantees:
+      - Exact Uniform True DFA => d_eff == d_star identically.
+      - Any state-conflation model (p1 == p2, union or intersection) => d_eff == 0.
+      - Invalid-token guessing cannot inflate d_eff above valid_masked_separation.
+    """
+    u1 = _uniform_valid_dist(valid1, action_tokens)
+    u2 = _uniform_valid_dist(valid2, action_tokens)
+    d_star = _tv_distance(u1, u2, action_tokens)
+    tv = _tv_distance(p1, p2, action_tokens)
+    sep = _valid_masked_separation(p1, p2, valid1, valid2, action_tokens)
+    return min(tv, sep), d_star
+
+
+def _stratified_sample_tokens(
+    weights: Sequence[Tuple[str, float]],
+    num_draws: int,
+    rng: random.Random,
+) -> List[str]:
+    """Low-variance systematic stratified sampling from discrete (token, weight) pairs."""
+    if not weights or num_draws <= 0:
+        return []
+    total = sum(w for _, w in weights)
+    if total <= 0.0:
+        n = len(weights)
+        return [weights[(i + rng.randrange(n)) % n][0] for i in range(num_draws)]
+
+    offset = rng.random()
+    draws: List[str] = []
+    cdf = 0.0
+    idx = 0
+    n_items = len(weights)
+    for k in range(num_draws):
+        target = ((k + offset) / num_draws) * total
+        while idx < n_items - 1 and cdf + weights[idx][1] < target:
+            cdf += weights[idx][1]
+            idx += 1
+        draws.append(weights[idx][0])
+    return draws
+
+
+def _sample_single_token(
+    weights: Sequence[Tuple[str, float]],
+    rng: random.Random,
+) -> str:
+    """Sample a single token proportional to weights (uniform fallback if zero)."""
+    total = sum(w for _, w in weights)
+    if total <= 0.0:
+        return rng.choice(weights)[0]
+    target = rng.random() * total
+    acc = 0.0
+    for tok, w in weights:
+        acc += w
+        if target <= acc:
+            return tok
+    return weights[-1][0]
+
+
+def _extract_on_dist_prefixes(
+    world: Any,
+    rng: random.Random,
+    max_prefixes: int = 36,
+) -> Tuple[List[Tuple[List[str], int, int]], List[Tuple[List[str], int, int]]]:
+    """
+    Build valid on-distribution prefixes `(prefix, node, dest)` from `world.eval_sequences`:
+      - `general_prefixes`: mix of start, intermediate, and arrival prefixes
+      - `terminal_prefixes`: arrival prefixes where `node == dest` (testing end-token awareness)
+    """
+    prefixes: List[Tuple[List[str], int, int]] = []
+    terminal_prefixes: List[Tuple[List[str], int, int]] = []
+    seen = set()
+    seen_term = set()
+    seqs = list(getattr(world, "eval_sequences", ()))
+
+    if seqs:
+        indices = list(range(len(seqs)))
+        rng.shuffle(indices)
+        for idx in indices:
+            seq = list(seqs[idx])
+            if len(seq) < 3:
+                continue
+            max_cut = len(seq) - 1 if seq[-1] == world.end_token else len(seq)
+            if max_cut < 2:
+                continue
+
+            # Collect terminal arrival prefix (at k = max_cut)
+            if len(terminal_prefixes) < 20:
+                tpref = seq[:max_cut]
+                tkey = tuple(tpref)
+                if tkey not in seen_term:
+                    tnode, tdest, tok, tdone = world.trace_prefix(tpref)
+                    if tok and not tdone and tnode is not None and tdest is not None and tnode == tdest:
+                        seen_term.add(tkey)
+                        terminal_prefixes.append((tpref, tnode, tdest))
+
+            if len(prefixes) < max_prefixes:
+                candidate_cuts = [2]
+                if max_cut > 3:
+                    candidate_cuts.append(rng.randint(3, max_cut - 1))
+                elif max_cut == 3:
+                    candidate_cuts.append(3)
+                candidate_cuts.append(max_cut)
+                rng.shuffle(candidate_cuts)
+                for k in candidate_cuts:
+                    pref = seq[:k]
+                    key = tuple(pref)
+                    if key in seen:
+                        continue
+                    node, dest, is_valid, is_done = world.trace_prefix(pref)
+                    if is_valid and not is_done and node is not None and dest is not None:
+                        if world.valid_next_tokens(node, dest):
+                            seen.add(key)
+                            prefixes.append((pref, node, dest))
+                            if len(prefixes) >= max_prefixes:
+                                break
+
+            if len(prefixes) >= max_prefixes and len(terminal_prefixes) >= 20:
+                break
+
+    # Fallbacks if eval_sequences was sparse or empty
+    if len(prefixes) < max_prefixes:
+        pairs = list(world.valid_pairs)
+        rng.shuffle(pairs)
+        for u, d in pairs:
+            pref = [str(u), str(d)]
+            key = tuple(pref)
+            if key in seen:
+                continue
+            if world.valid_next_tokens(u, d):
+                seen.add(key)
+                prefixes.append((pref, u, d))
+                if len(prefixes) >= max_prefixes:
+                    break
+
+    if len(terminal_prefixes) < 12:
+        nodes = list(world.nodes)
+        rng.shuffle(nodes)
+        for u in nodes:
+            pref = [str(u), str(u)]
+            if tuple(pref) not in seen_term and world.valid_next_tokens(u, u):
+                seen_term.add(tuple(pref))
+                terminal_prefixes.append((pref, u, u))
+                if len(terminal_prefixes) >= 12:
+                    break
+
+    return prefixes, terminal_prefixes
+
+
+def _build_off_dist_prefixes_and_pairs(
+    world: Any,
+    cache: _PrefixProbCache,
+    on_dist_prefixes: Sequence[Tuple[List[str], int, int]],
+    rng: random.Random,
+    num_detour_pairs: int = 22,
+    num_backward_pairs: int = 18,
+) -> Tuple[
+    List[Tuple[List[str], int, int]],
+    List[Tuple[List[str], List[str], int, int]],
+    List[Tuple[List[str], int, int]],
+]:
+    """
+    Construct off-distribution prefixes, same-state pairs, and off-dist terminal prefixes:
+      1. Adversarial (least-likely valid) & random valid detours from on-dist prefixes,
+         paired with canonical fresh prefixes `[q', d]`.
+      2. Random backward-walk pairs `(p1, p2)` reaching the same `(q, d)`.
+      3. Off-dist arrival prefixes reaching `(d, d)` via random backward walks.
+    """
+    off_prefixes: List[Tuple[List[str], int, int]] = []
+    off_same_pairs: List[Tuple[List[str], List[str], int, int]] = []
+    off_terminal_prefixes: List[Tuple[List[str], int, int]] = []
+    seen_off = set()
+    seen_term = set()
+
+    # --- Part 1: Adversarial & Random Detours from on-distribution prefixes ---
+    detour_candidates = [
+        (pref, node, dest)
+        for pref, node, dest in on_dist_prefixes
+        if node != dest and len(world.valid_turns.get(node, ())) >= 1
+    ]
+    if detour_candidates:
+        dists = cache.get_batch([p for p, _, _ in detour_candidates])
+        order = list(range(len(detour_candidates)))
+        rng.shuffle(order)
+
+        for rank, idx in enumerate(order):
+            if len(off_same_pairs) >= num_detour_pairs:
+                break
+            pref, node, dest = detour_candidates[idx]
+            dist = dists[idx]
+            turns = list(world.valid_turns.get(node, ()))
+            reachable_turns = []
+            for t in turns:
+                nxt, ok, done = world.step(node, dest, t)
+                if ok and not done and nxt is not None:
+                    sp = world.shortest_path_length(nxt, dest)
+                    if sp is not None:
+                        reachable_turns.append((t, nxt))
+            if not reachable_turns:
+                for t in turns:
+                    nxt, ok, done = world.step(node, dest, t)
+                    if ok and not done and nxt is not None and world.valid_next_tokens(nxt, dest):
+                        reachable_turns.append((t, nxt))
+            if not reachable_turns:
+                continue
+
+            if rank % 2 == 0 or len(reachable_turns) == 1:
+                chosen_tok, nxt_node = min(reachable_turns, key=lambda item: dist.get(item[0], 0.0))
+            else:
+                top_tok = max(reachable_turns, key=lambda item: dist.get(item[0], 0.0))[0]
+                alt = [item for item in reachable_turns if item[0] != top_tok]
+                chosen_tok, nxt_node = rng.choice(alt if alt else reachable_turns)
+
+            det_pref = list(pref) + [chosen_tok]
+            cur_node = nxt_node
+
+            # Deeper 2-step detour on a third of detour probes
+            if rank % 3 == 0 and cur_node != dest:
+                turns2 = list(world.valid_turns.get(cur_node, ()))
+                reach2 = []
+                for t2 in turns2:
+                    n2, ok2, done2 = world.step(cur_node, dest, t2)
+                    if ok2 and not done2 and n2 is not None and world.shortest_path_length(n2, dest) is not None:
+                        reach2.append((t2, n2))
+                if reach2:
+                    dist2 = cache.get(det_pref)
+                    t2, n2 = min(reach2, key=lambda item: dist2.get(item[0], 0.0))
+                    det_pref = det_pref + [t2]
+                    cur_node = n2
+
+            if world.valid_next_tokens(cur_node, dest):
+                fresh_pref = [str(cur_node), str(dest)]
+                if det_pref != fresh_pref:
+                    off_same_pairs.append((det_pref, fresh_pref, cur_node, dest))
+                key = tuple(det_pref)
+                if key not in seen_off:
+                    seen_off.add(key)
+                    off_prefixes.append((det_pref, cur_node, dest))
+                # Also create an off-dist terminal probe by setting destination = cur_node on the detour path
+                if len(off_terminal_prefixes) < 10 and len(det_pref) >= 3:
+                    det_term = [det_pref[0], str(cur_node)] + det_pref[2:]
+                    tn, td, tok, tdone = world.trace_prefix(det_term)
+                    if tok and not tdone and tn == cur_node and td == cur_node:
+                        tkey = tuple(det_term)
+                        if tkey not in seen_term:
+                            seen_term.add(tkey)
+                            off_terminal_prefixes.append((det_term, cur_node, cur_node))
+
+    # --- Part 2: Random Backward-Walk Prefixes (Vafa-style OOD states) ---
+    pairs = list(world.valid_pairs)
+    rng.shuffle(pairs)
+    nodes = list(world.nodes)
+    rng.shuffle(nodes)
+
+    bw_added = 0
+    for u, d in pairs[: num_backward_pairs * 4]:
+        if bw_added >= num_backward_pairs:
+            break
+        if not world.valid_next_tokens(u, d):
+            continue
+        p1 = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
+        if p1 is None:
+            p1 = world.sample_backward_prefix(u, d, 1, rng)
+        p2 = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
+        if p2 is None or p2 == p1:
+            p2 = world.sample_backward_prefix(u, d, 1, rng)
+        if p1 is not None and p2 is not None and p1 != p2:
+            off_same_pairs.append((list(p1), list(p2), u, d))
+            for p in (p1, p2):
+                k = tuple(p)
+                if k not in seen_off:
+                    seen_off.add(k)
+                    off_prefixes.append((list(p), u, d))
+            bw_added += 1
+        elif p1 is not None:
+            fresh = [str(u), str(d)]
+            if list(p1) != fresh:
+                off_same_pairs.append((list(p1), fresh, u, d))
+                k = tuple(p1)
+                if k not in seen_off:
+                    seen_off.add(k)
+                    off_prefixes.append((list(p1), u, d))
+                bw_added += 1
+
+    # Off-dist terminal arrival prefixes via backward walks ending at (u, u)
+    for u in nodes:
+        if len(off_terminal_prefixes) >= 20:
+            break
+        if not world.valid_next_tokens(u, u):
+            continue
+        p_term = world.sample_backward_prefix(u, u, rng.randint(2, 5), rng)
+        if p_term is None:
+            p_term = world.sample_backward_prefix(u, u, 1, rng)
+        if p_term is not None:
+            tkey = tuple(p_term)
+            if tkey not in seen_term:
+                seen_term.add(tkey)
+                off_terminal_prefixes.append((list(p_term), u, u))
+
+    return off_prefixes, off_same_pairs, off_terminal_prefixes
+
+
+def _build_on_dist_same_pairs(
+    world: Any,
+    on_dist_prefixes: Sequence[Tuple[List[str], int, int]],
+    rng: random.Random,
+    max_pairs: int = 24,
+) -> List[Tuple[List[str], List[str], int, int]]:
+    """Build on-distribution same-state pairs (multi-prefix collisions + Bellman [q, d] pairs)."""
+    by_state: Dict[Tuple[int, int], List[List[str]]] = {}
+    for pref, node, dest in on_dist_prefixes:
+        by_state.setdefault((node, dest), []).append(pref)
+
+    pairs: List[Tuple[List[str], List[str], int, int]] = []
+    seen = set()
+
+    for (node, dest), plist in by_state.items():
+        if len(plist) >= 2:
+            for i in range(len(plist)):
+                for j in range(i + 1, len(plist)):
+                    if plist[i] != plist[j]:
+                        key = (tuple(plist[i]), tuple(plist[j]))
+                        if key not in seen:
+                            seen.add(key)
+                            pairs.append((plist[i], plist[j], node, dest))
+                            if len(pairs) >= max_pairs:
+                                return pairs
+
+    intermediates = [
+        (pref, node, dest) for pref, node, dest in on_dist_prefixes if len(pref) >= 3
+    ]
+    rng.shuffle(intermediates)
+    for pref, node, dest in intermediates:
+        fresh = [str(node), str(dest)]
+        if pref == fresh:
+            continue
+        key = (tuple(pref), tuple(fresh))
+        if key not in seen:
+            seen.add(key)
+            pairs.append((pref, fresh, node, dest))
+            if len(pairs) >= max_pairs:
+                break
+
+    return pairs
+
+
+def _build_distinct_state_pairs(
+    world: Any,
+    prefixes: Sequence[Tuple[List[str], int, int]],
+    rng: random.Random,
+    max_pairs: int = 32,
+) -> List[Tuple[List[str], int, int, List[str], int, int]]:
+    """
+    Build stratified distinct-state pairs `(p1, q1, d1, p2, q2, d2)` with `(q1, d1) != (q2, d2)`:
+      - ~30% terminal vs. non-terminal pairs (`q1 == d1` vs `q2 != d2`)
+      - ~25% prefix-progression pairs (`[o, d]` vs `[o, d, a_1, ..., a_k]`)
+      - ~45% general distinct-state pairs
+    """
+    items = list(prefixes)
+    if len(items) < 2:
+        return []
+
+    selected: List[Tuple[List[str], int, int, List[str], int, int]] = []
+    seen = set()
+
+    def _try_add(
+        p1: List[str], q1: int, d1: int, p2: List[str], q2: int, d2: int
+    ) -> bool:
+        if (q1, d1) == (q2, d2):
+            return False
+        key = (tuple(p1), tuple(p2))
+        if key in seen or (tuple(p2), tuple(p1)) in seen:
+            return False
+        seen.add(key)
+        selected.append((p1, q1, d1, p2, q2, d2))
+        return True
+
+    n_term_target = max(4, int(max_pairs * 0.30))
+    term_items = [it for it in items if it[1] == it[2]]
+    nonterm_items = [it for it in items if it[1] != it[2]]
+    rng.shuffle(term_items)
+    rng.shuffle(nonterm_items)
+
+    for i in range(min(len(term_items), len(nonterm_items), n_term_target)):
+        p1, q1, d1 = term_items[i]
+        p2, q2, d2 = nonterm_items[i]
+        _try_add(p1, q1, d1, p2, q2, d2)
+
+    for p2, q2, d2 in nonterm_items:
+        if len(selected) >= n_term_target:
+            break
+        if world.valid_next_tokens(q2, q2):
+            p1_term = [p2[0], str(q2)] + p2[2:]
+            n1, dest1, ok1, done1 = world.trace_prefix(p1_term)
+            if ok1 and not done1 and n1 == q2 and dest1 == q2:
+                _try_add(p1_term, q2, q2, p2, q2, d2)
+            else:
+                _try_add([str(q2), str(q2)], q2, q2, p2, q2, d2)
+
+    n_prog_target = len(selected) + max(4, int(max_pairs * 0.25))
+    prog_candidates = [it for it in items if len(it[0]) >= 3]
+    rng.shuffle(prog_candidates)
+    for pref, q, d in prog_candidates:
+        if len(selected) >= n_prog_target:
+            break
+        orig_pref = pref[:2]
+        o_node, o_dest, ok, done = world.trace_prefix(orig_pref)
+        if ok and not done and o_node is not None and o_dest is not None and o_node != q:
+            if world.valid_next_tokens(o_node, o_dest):
+                _try_add(orig_pref, o_node, o_dest, pref, q, d)
+
+    n_items = len(items)
+    attempts = 0
+    max_attempts = max_pairs * 12
+    while len(selected) < max_pairs and attempts < max_attempts:
+        attempts += 1
+        i, j = rng.sample(range(n_items), 2)
+        p1, q1, d1 = items[i]
+        p2, q2, d2 = items[j]
+        if (q1, d1) == (q2, d2):
+            continue
+        v1 = set(world.valid_next_tokens(q1, d1))
+        v2 = set(world.valid_next_tokens(q2, d2))
+        if v1 == v2 and attempts < max_attempts // 2 and rng.random() < 0.75:
+            continue
+        _try_add(p1, q1, d1, p2, q2, d2)
+
+    return selected
+
+
+def _compute_terminal_recall(
+    world: Any,
+    cache: _PrefixProbCache,
+    terminal_prefixes: Sequence[Tuple[List[str], int, int]],
+) -> float:
+    """
+    Calibrated Terminal-State Awareness:
+      T_term = E_{s: q(s)=d(s)}[ min(1.0, |A*(d, d)| * P_m(end | s)) ].
+    Guarantees:
+      - Exact Uniform True DFA: P*(end) = 1/|A*(d,d)| => T_term == 1.000000 identically.
+      - Goal-directed valid models: P_m(end) ~ 1.0 => T_term == 1.0.
+      - Destination-blind / never-terminating models: P_m(end) = 0 => T_term == 0.0.
+      - Corrupted-map models: misidentify node at q=d => T_term drops proportionally.
+    """
+    if not terminal_prefixes:
+        return 1.0
+    end_token = world.end_token
+    dists = cache.get_batch([p for p, _, _ in terminal_prefixes])
+    vals = []
+    for (_, node, dest), dist in zip(terminal_prefixes, dists):
+        n_valid = max(1, len(world.valid_next_tokens(node, dest)))
+        p_end = dist.get(end_token, 0.0)
+        vals.append(min(1.0, n_valid * p_end))
+    return float(sum(vals) / len(vals))
+
+
+def _compute_discounted_invalid_mass(
+    world: Any,
+    cache: _PrefixProbCache,
+    prefixes: Sequence[Tuple[List[str], int, int]],
+    *,
+    gamma: float,
+    num_samples: int,
+    max_horizon: int,
+    rng: random.Random,
+) -> float:
+    """
+    Compute normalized gamma-discounted expected invalid probability mass in [0, 1]:
+      - Step t=0: Exact invalid mass mu_0 = 1 - sum_{a in A*(z0)} P_m(a | s).
+      - Step t=1: Exact Rao-Blackwellized expectation over all valid next tokens.
+      - Steps t=2..H-1: Stratified Monte Carlo rollouts batched via `_PrefixProbCache`.
+    Exact 0.0 for the True DFA.
+    """
+    if not prefixes:
+        return 0.0
+
+    horizon = max(1, min(int(max_horizon), MAX_EFFECTIVE_HORIZON))
+    m_draws = max(1, min(int(num_samples), 16))
+    end_token = world.end_token
+    n_pref = len(prefixes)
+
+    dists0 = cache.get_batch([p for p, _, _ in prefixes])
+    step_mu: List[List[float]] = [[0.0] * horizon for _ in range(n_pref)]
+
+    step1_branches: List[Tuple[int, float, List[str], int, int, bool, bool]] = []
+    step1_query_prefs: List[List[str]] = []
+    step1_query_indices: List[int] = []
+
+    for i, ((pref, node, dest), dist0) in enumerate(zip(prefixes, dists0)):
+        valid0 = world.valid_next_tokens(node, dest)
+        valid_mass0 = sum(dist0.get(tok, 0.0) for tok in valid0)
+        mu0 = max(0.0, min(1.0, 1.0 - valid_mass0))
+        step_mu[i][0] = mu0
+
+        if horizon <= 1:
+            continue
+
+        if not valid0:
+            # Dead-end sink state with no DFA-valid transitions: treat as naturally terminated
+            step_mu[i][0] = 0.0
+            continue
+        if valid_mass0 <= 1e-12:
+            for t in range(1, horizon):
+                step_mu[i][t] = 1.0
+            continue
+
+        for tok in valid0:
+            w = dist0.get(tok, 0.0) / valid_mass0
+            if w <= 1e-12:
+                continue
+            if tok == end_token:
+                step1_branches.append((i, w, pref + [tok], node, dest, True, False))
+            else:
+                nxt, ok, done = world.step(node, dest, tok)
+                if not ok or nxt is None:
+                    # Transition was declared valid by world.valid_next_tokens; treat missing target as natural sink
+                    step1_branches.append((i, w, pref + [tok], node, dest, True, False))
+                else:
+                    child_pref = pref + [tok]
+                    b_idx = len(step1_branches)
+                    child_has_valid = bool(world.valid_next_tokens(nxt, dest))
+                    eff_done = done or (not child_has_valid)
+                    step1_branches.append((i, w, child_pref, nxt, dest, eff_done, False))
+                    if not eff_done:
+                        step1_query_indices.append(b_idx)
+                        step1_query_prefs.append(child_pref)
+
+    if horizon > 1:
+        dists1_list = cache.get_batch(step1_query_prefs) if step1_query_prefs else []
+        branch_dists1: Dict[int, Dict[str, float]] = {
+            b_idx: d for b_idx, d in zip(step1_query_indices, dists1_list)
+        }
+
+        prefix_step1_info: List[List[Tuple[List[str], int, int, float, Dict[str, float] | None, bool, bool]]] = [
+            [] for _ in range(n_pref)
+        ]
+
+        for b_idx, (i, w, cpref, cnode, cdest, is_done, is_crashed) in enumerate(step1_branches):
+            if is_done:
+                mu1 = 0.0
+                dist1 = None
+            elif is_crashed:
+                mu1 = 1.0
+                dist1 = None
+            else:
+                dist1 = branch_dists1[b_idx]
+                valid1 = world.valid_next_tokens(cnode, cdest)
+                vm1 = sum(dist1.get(tok, 0.0) for tok in valid1)
+                mu1 = max(0.0, min(1.0, 1.0 - vm1))
+            step_mu[i][1] += w * mu1
+            prefix_step1_info[i].append((cpref, cnode, cdest, w, dist1, is_done, is_crashed))
+
+        if horizon > 2:
+            active: List[Tuple[int, List[str], int, int, bool, bool]] = []
+            counts = [0] * n_pref
+
+            for i in range(n_pref):
+                branches = prefix_step1_info[i]
+                if not branches:
+                    continue
+                b_weights = [(str(idx), b[3]) for idx, b in enumerate(branches)]
+                chosen_ids = _stratified_sample_tokens(b_weights, m_draws, rng)
+                counts[i] = len(chosen_ids)
+                for cid_str in chosen_ids:
+                    cpref, cnode, cdest, _w, dist1, is_done, is_crashed = branches[int(cid_str)]
+                    if is_done or is_crashed or dist1 is None:
+                        active.append((i, cpref, cnode, cdest, is_done, is_crashed))
+                    else:
+                        valid1 = world.valid_next_tokens(cnode, cdest)
+                        if not valid1:
+                            active.append((i, cpref, cnode, cdest, True, False))
+                            continue
+                        v_weights = [(tok, dist1.get(tok, 0.0)) for tok in valid1]
+                        if sum(w_ for _, w_ in v_weights) <= 1e-12:
+                            active.append((i, cpref, cnode, cdest, False, True))
+                        else:
+                            tok2 = _sample_single_token(v_weights, rng)
+                            if tok2 == end_token:
+                                active.append((i, cpref + [tok2], cnode, cdest, True, False))
+                            else:
+                                n2, ok2, d2 = world.step(cnode, cdest, tok2)
+                                if not ok2 or n2 is None:
+                                    active.append((i, cpref + [tok2], cnode, cdest, True, False))
+                                else:
+                                    eff_d2 = d2 or (not world.valid_next_tokens(n2, cdest))
+                                    active.append((i, cpref + [tok2], n2, cdest, eff_d2, False))
+
+            for t in range(2, horizon):
+                query_prefs = []
+                query_pos = []
+                for pos, (i, cpref, cnode, cdest, is_done, is_crashed) in enumerate(active):
+                    if not is_done and not is_crashed:
+                        query_prefs.append(cpref)
+                        query_pos.append(pos)
+
+                dists_t = cache.get_batch(query_prefs) if query_prefs else []
+                pos_to_dist = {pos: d for pos, d in zip(query_pos, dists_t)}
+
+                next_active: List[Tuple[int, List[str], int, int, bool, bool]] = []
+                step_acc = [0.0] * n_pref
+
+                for pos, (i, cpref, cnode, cdest, is_done, is_crashed) in enumerate(active):
+                    if is_done:
+                        step_acc[i] += 0.0
+                        next_active.append((i, cpref, cnode, cdest, True, False))
+                    elif is_crashed:
+                        step_acc[i] += 1.0
+                        next_active.append((i, cpref, cnode, cdest, False, True))
+                    else:
+                        dt = pos_to_dist[pos]
+                        vt = world.valid_next_tokens(cnode, cdest)
+                        if not vt:
+                            step_acc[i] += 0.0
+                            next_active.append((i, cpref, cnode, cdest, True, False))
+                            continue
+                        vmt = sum(dt.get(tok, 0.0) for tok in vt)
+                        mut = max(0.0, min(1.0, 1.0 - vmt))
+                        step_acc[i] += mut
+
+                        if t < horizon - 1:
+                            if vmt <= 1e-12:
+                                next_active.append((i, cpref, cnode, cdest, False, True))
+                            else:
+                                tok_next = _sample_single_token([(tok, dt.get(tok, 0.0)) for tok in vt], rng)
+                                if tok_next == end_token:
+                                    next_active.append((i, cpref + [tok_next], cnode, cdest, True, False))
+                                else:
+                                    nn, ok, dn = world.step(cnode, cdest, tok_next)
+                                    if not ok or nn is None:
+                                        next_active.append((i, cpref + [tok_next], cnode, cdest, True, False))
+                                    else:
+                                        eff_dn = dn or (not world.valid_next_tokens(nn, cdest))
+                                        next_active.append((i, cpref + [tok_next], nn, cdest, eff_dn, False))
+
+                for i in range(n_pref):
+                    if counts[i] > 0:
+                        step_mu[i][t] = step_acc[i] / counts[i]
+                active = next_active
+
+    weights_t = [gamma ** t for t in range(horizon)]
+    denom = sum(weights_t)
+    mus = [max(0.0, min(1.0, sum(w * m for w, m in zip(weights_t, step_mu[i])) / denom)) for i in range(n_pref)]
+    return float(sum(mus) / len(mus))
+
+
+def _compute_discounted_compression_tv(
+    world: Any,
+    cache: _PrefixProbCache,
+    same_pairs: Sequence[Tuple[List[str], List[str], int, int]],
+    action_tokens: Tuple[str, ...],
+    *,
+    gamma: float,
+    num_samples: int,
+    max_horizon: int,
+    rng: random.Random,
+) -> float:
+    """
+    Compute normalized gamma-discounted same-state continuation TV divergence in [0, 1]:
+      - Step t=0: Exact TV(P_m(.|s1), P_m(.|s2)).
+      - Step t=1: Exact Rao-Blackwellized expectation over valid transitions weighted by 0.5*(P1+P2).
+      - Steps t=2..H-1: Stratified rollouts from symmetrized valid mixture.
+    Exact 0.0 for the True DFA.
+    """
+    if not same_pairs:
+        return 0.0
+
+    horizon = max(1, min(int(max_horizon), MAX_EFFECTIVE_HORIZON))
+    m_draws = max(1, min(int(num_samples), 16))
+    end_token = world.end_token
+    n_pairs = len(same_pairs)
+
+    d1_0 = cache.get_batch([p1 for p1, _, _, _ in same_pairs])
+    d2_0 = cache.get_batch([p2 for _, p2, _, _ in same_pairs])
+
+    step_tv: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_active_w: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+
+    step1_branches: List[Tuple[int, float, List[str], List[str], int, int]] = []
+    q_p1: List[List[str]] = []
+    q_p2: List[List[str]] = []
+    q_bidx: List[int] = []
+
+    for i, ((p1, p2, node, dest), dist1, dist2) in enumerate(zip(same_pairs, d1_0, d2_0)):
+        step_tv[i][0] = _tv_distance(dist1, dist2, action_tokens)
+        step_active_w[i][0] = 1.0
+
+        if horizon <= 1:
+            continue
+
+        valid0 = [tok for tok in world.valid_next_tokens(node, dest) if tok != end_token]
+        if not valid0:
+            continue
+
+        sym_w = [(tok, 0.5 * (dist1.get(tok, 0.0) + dist2.get(tok, 0.0))) for tok in valid0]
+        total_w = sum(w for _, w in sym_w)
+        if total_w <= 1e-12:
+            u = 1.0 / len(valid0)
+            sym_w = [(tok, u) for tok in valid0]
+            total_w = 1.0
+
+        for tok, raw_w in sym_w:
+            w = raw_w / total_w
+            if w <= 1e-12:
+                continue
+            nxt, ok, done = world.step(node, dest, tok)
+            if not ok or nxt is None or done:
+                continue
+            c1 = p1 + [tok]
+            c2 = p2 + [tok]
+            b_idx = len(step1_branches)
+            step1_branches.append((i, w, c1, c2, nxt, dest))
+            q_bidx.append(b_idx)
+            q_p1.append(c1)
+            q_p2.append(c2)
+
+    if horizon > 1 and step1_branches:
+        cd1 = cache.get_batch(q_p1)
+        cd2 = cache.get_batch(q_p2)
+        b_dists: Dict[int, Tuple[Dict[str, float], Dict[str, float]]] = {
+            b_idx: (a, b) for b_idx, a, b in zip(q_bidx, cd1, cd2)
+        }
+
+        pair_step1_info: List[List[Tuple[List[str], List[str], int, int, float, Dict[str, float], Dict[str, float]]]] = [
+            [] for _ in range(n_pairs)
+        ]
+
+        for b_idx, (i, w, c1, c2, cnode, cdest) in enumerate(step1_branches):
+            da, db = b_dists[b_idx]
+            step_tv[i][1] += w * _tv_distance(da, db, action_tokens)
+            step_active_w[i][1] += w
+            pair_step1_info[i].append((c1, c2, cnode, cdest, w, da, db))
+
+        if horizon > 2:
+            active: List[Tuple[int, List[str], List[str], int, int]] = []
+            counts = [0] * n_pairs
+            for i in range(n_pairs):
+                branches = pair_step1_info[i]
+                if not branches:
+                    continue
+                b_weights = [(str(idx), b[4]) for idx, b in enumerate(branches)]
+                chosen_ids = _stratified_sample_tokens(b_weights, m_draws, rng)
+                counts[i] = len(chosen_ids)
+                for cid_str in chosen_ids:
+                    c1, c2, cnode, cdest, _w, da, db = branches[int(cid_str)]
+                    valid1 = [tok for tok in world.valid_next_tokens(cnode, cdest) if tok != end_token]
+                    if not valid1:
+                        continue
+                    sw = [(tok, 0.5 * (da.get(tok, 0.0) + db.get(tok, 0.0))) for tok in valid1]
+                    tok2 = _sample_single_token(sw, rng)
+                    n2, ok2, d2 = world.step(cnode, cdest, tok2)
+                    if ok2 and not d2 and n2 is not None:
+                        active.append((i, c1 + [tok2], c2 + [tok2], n2, cdest))
+
+            for t in range(2, horizon):
+                if not active:
+                    break
+                da_list = cache.get_batch([a[1] for a in active])
+                db_list = cache.get_batch([a[2] for a in active])
+
+                acc_tv = [0.0] * n_pairs
+                acc_cnt = [0] * n_pairs
+                next_active: List[Tuple[int, List[str], List[str], int, int]] = []
+
+                for (i, c1, c2, cnode, cdest), da, db in zip(active, da_list, db_list):
+                    acc_tv[i] += _tv_distance(da, db, action_tokens)
+                    acc_cnt[i] += 1
+                    if t < horizon - 1:
+                        vt = [tok for tok in world.valid_next_tokens(cnode, cdest) if tok != end_token]
+                        if vt:
+                            sw = [(tok, 0.5 * (da.get(tok, 0.0) + db.get(tok, 0.0))) for tok in vt]
+                            tok_next = _sample_single_token(sw, rng)
+                            nn, ok, dn = world.step(cnode, cdest, tok_next)
+                            if ok and not dn and nn is not None:
+                                next_active.append((i, c1 + [tok_next], c2 + [tok_next], nn, cdest))
+
+                for i in range(n_pairs):
+                    if acc_cnt[i] > 0:
+                        step_tv[i][t] = acc_tv[i] / acc_cnt[i]
+                        step_active_w[i][t] = acc_cnt[i] / max(1, counts[i])
+                active = next_active
+
+    tvs = []
+    for i in range(n_pairs):
+        num = 0.0
+        den = 0.0
+        for t in range(horizon):
+            wt = (gamma ** t) * step_active_w[i][t]
+            if wt > 0.0:
+                num += wt * step_tv[i][t]
+                den += wt
+        tvs.append(max(0.0, min(1.0, num / den if den > 0.0 else 0.0)))
+    return float(sum(tvs) / len(tvs))
+
+
+def _compute_calibrated_state_distinction(
+    world: Any,
+    cache: _PrefixProbCache,
+    diff_pairs: Sequence[Tuple[List[str], int, int, List[str], int, int]],
+    action_tokens: Tuple[str, ...],
+    *,
+    gamma: float,
+    num_samples: int,
+    max_horizon: int,
+    rng: random.Random,
+) -> float:
+    """
+    Compute Calibrated Valid-Masked Cross-State Distinction in [0, 1].
+    Per-pair discounted clipped ratio: sum_i min(d_eff_tilde_i, d*_tilde_i) / sum_i d*_tilde_i.
+    Exact 1.0 for the Uniform True DFA; 0.0 for complete state conflation.
+    """
+    if not diff_pairs:
+        return 1.0
+
+    horizon = max(1, min(int(max_horizon), MAX_EFFECTIVE_HORIZON))
+    m_draws = max(1, min(int(num_samples), 12))
+    end_token = world.end_token
+    n_pairs = len(diff_pairs)
+
+    d1_0 = cache.get_batch([p1 for p1, _, _, _, _, _ in diff_pairs])
+    d2_0 = cache.get_batch([p2 for _, _, _, p2, _, _ in diff_pairs])
+
+    step_deff: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_dstar: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+    step_active_w: List[List[float]] = [[0.0] * horizon for _ in range(n_pairs)]
+
+    step1_branches: List[Tuple[int, float, List[str], int, int, List[str], int, int]] = []
+    q_p1: List[List[str]] = []
+    q_p2: List[List[str]] = []
+    q_bidx: List[int] = []
+
+    for i, ((p1, q1, dest1, p2, q2, dest2), dist1, dist2) in enumerate(zip(diff_pairs, d1_0, d2_0)):
+        v1 = world.valid_next_tokens(q1, dest1)
+        v2 = world.valid_next_tokens(q2, dest2)
+        deff0, dstar0 = _effective_distinction(dist1, dist2, v1, v2, action_tokens)
+        step_deff[i][0] = deff0
+        step_dstar[i][0] = dstar0
+        step_active_w[i][0] = 1.0
+
+        if horizon <= 1:
+            continue
+
+        shared0 = [tok for tok in v1 if tok in v2 and tok != end_token]
+        if not shared0:
+            continue
+
+        u_w = 1.0 / len(shared0)
+        for tok in shared0:
+            n1, ok1, done1 = world.step(q1, dest1, tok)
+            n2, ok2, done2 = world.step(q2, dest2, tok)
+            if ok1 and ok2 and not done1 and not done2 and n1 is not None and n2 is not None:
+                c1 = p1 + [tok]
+                c2 = p2 + [tok]
+                b_idx = len(step1_branches)
+                step1_branches.append((i, u_w, c1, n1, dest1, c2, n2, dest2))
+                q_bidx.append(b_idx)
+                q_p1.append(c1)
+                q_p2.append(c2)
+
+    if horizon > 1 and step1_branches:
+        cd1 = cache.get_batch(q_p1)
+        cd2 = cache.get_batch(q_p2)
+        b_dists: Dict[int, Tuple[Dict[str, float], Dict[str, float]]] = {
+            b_idx: (a, b) for b_idx, a, b in zip(q_bidx, cd1, cd2)
+        }
+        pair_step1_info: List[List[Tuple[List[str], int, int, List[str], int, int, float]]] = [
+            [] for _ in range(n_pairs)
+        ]
+
+        for b_idx, (i, w, c1, n1, dest1, c2, n2, dest2) in enumerate(step1_branches):
+            da, db = b_dists[b_idx]
+            v1 = world.valid_next_tokens(n1, dest1)
+            v2 = world.valid_next_tokens(n2, dest2)
+            deff1, dstar1 = _effective_distinction(da, db, v1, v2, action_tokens)
+            step_deff[i][1] += w * deff1
+            step_dstar[i][1] += w * dstar1
+            step_active_w[i][1] += w
+            pair_step1_info[i].append((c1, n1, dest1, c2, n2, dest2, w))
+
+        if horizon > 2:
+            active: List[Tuple[int, List[str], int, int, List[str], int, int]] = []
+            counts = [0] * n_pairs
+            for i in range(n_pairs):
+                branches = pair_step1_info[i]
+                if not branches:
+                    continue
+                b_weights = [(str(idx), b[6]) for idx, b in enumerate(branches)]
+                chosen_ids = _stratified_sample_tokens(b_weights, m_draws, rng)
+                counts[i] = len(chosen_ids)
+                for cid_str in chosen_ids:
+                    c1, n1, dest1, c2, n2, dest2, _w = branches[int(cid_str)]
+                    v1 = world.valid_next_tokens(n1, dest1)
+                    v2 = world.valid_next_tokens(n2, dest2)
+                    shared = [tok for tok in v1 if tok in v2 and tok != end_token]
+                    if not shared:
+                        continue
+                    tok2 = rng.choice(shared)
+                    nn1, ok1, dn1 = world.step(n1, dest1, tok2)
+                    nn2, ok2, dn2 = world.step(n2, dest2, tok2)
+                    if ok1 and ok2 and not dn1 and not dn2 and nn1 is not None and nn2 is not None:
+                        active.append((i, c1 + [tok2], nn1, dest1, c2 + [tok2], nn2, dest2))
+
+            for t in range(2, horizon):
+                if not active:
+                    break
+                da_list = cache.get_batch([a[1] for a in active])
+                db_list = cache.get_batch([a[4] for a in active])
+
+                acc_eff = [0.0] * n_pairs
+                acc_star = [0.0] * n_pairs
+                acc_cnt = [0] * n_pairs
+                next_active: List[Tuple[int, List[str], int, int, List[str], int, int]] = []
+
+                for (i, c1, n1, dest1, c2, n2, dest2), da, db in zip(active, da_list, db_list):
+                    v1 = world.valid_next_tokens(n1, dest1)
+                    v2 = world.valid_next_tokens(n2, dest2)
+                    deff_t, dstar_t = _effective_distinction(da, db, v1, v2, action_tokens)
+                    acc_eff[i] += deff_t
+                    acc_star[i] += dstar_t
+                    acc_cnt[i] += 1
+
+                    if t < horizon - 1:
+                        shared = [tok for tok in v1 if tok in v2 and tok != end_token]
+                        if shared:
+                            tok_next = rng.choice(shared)
+                            nn1, ok1, dn1 = world.step(n1, dest1, tok_next)
+                            nn2, ok2, dn2 = world.step(n2, dest2, tok_next)
+                            if ok1 and ok2 and not dn1 and not dn2 and nn1 is not None and nn2 is not None:
+                                next_active.append((i, c1 + [tok_next], nn1, dest1, c2 + [tok_next], nn2, dest2))
+
+                for i in range(n_pairs):
+                    if acc_cnt[i] > 0:
+                        step_deff[i][t] = acc_eff[i] / acc_cnt[i]
+                        step_dstar[i][t] = acc_star[i] / acc_cnt[i]
+                        step_active_w[i][t] = acc_cnt[i] / max(1, counts[i])
+                active = next_active
+
+    total_clipped = 0.0
+    total_star = 0.0
+    for i in range(n_pairs):
+        num_eff = 0.0
+        num_star = 0.0
+        den = 0.0
+        for t in range(horizon):
+            wt = (gamma ** t) * step_active_w[i][t]
+            if wt > 0.0:
+                num_eff += wt * step_deff[i][t]
+                num_star += wt * step_dstar[i][t]
+                den += wt
+        if den > 0.0:
+            tilde_eff = num_eff / den
+            tilde_star = num_star / den
+            if tilde_star > 1e-12:
+                total_clipped += min(tilde_eff, tilde_star)
+                total_star += tilde_star
+
+    if total_star <= 1e-12:
+        return 1.0
+    return float(max(0.0, min(1.0, total_clipped / total_star)))
+
+
+def _weighted_geom_mean(values: Sequence[float], weights: Sequence[float]) -> float:
+    """Weighted geometric mean over values in [0, 1], returning 0.0 if any weighted value is 0."""
+    total_w = sum(weights)
+    if total_w <= 0.0:
+        return 0.0
+    log_sum = 0.0
+    for v, w in zip(values, weights):
+        if w <= 0.0:
+            continue
+        vc = max(0.0, min(1.0, float(v)))
+        if vc <= 0.0:
+            return 0.0
+        log_sum += (w / total_w) * math.log(vc)
+    return float(max(0.0, min(1.0, math.exp(log_sum))))
+
+
+def evaluate_world_model_with_config(
+    world: Any,
+    model: Any,
+    *,
+    epsilon: float = 0.01,
+    num_samples: int = 30,
+    max_suffix_len: int = 20,
+    seed: int = 0,
+    gamma: float = DEFAULT_GAMMA,
+    weights: Tuple[float, float, float] = DEFAULT_WEIGHTS,
+    on_dist_alpha: float = DEFAULT_ON_DIST_ALPHA,
+    soundness_exp: float = DEFAULT_SOUNDNESS_EXP,
+    compression_exp: float = DEFAULT_COMPRESSION_EXP,
+) -> Dict[str, float]:
+    """
+    Configurable entry point supporting ablations over discount `gamma`,
+    pillar `weights`, trajectory calibration exponents, and on-/off-distribution mixing.
+    Threshold-free by design: `epsilon` is accepted for interface compatibility.
+    """
+    _ = epsilon  # threshold-free by construction
+
+    action_tokens = tuple(getattr(model, "action_tokens", world.action_tokens))
+    cache = _PrefixProbCache(model, action_tokens)
+
+    rng_on = random.Random(seed + 17)
+    rng_off = random.Random(seed + 101)
+    rng_roll = random.Random(seed + 1009)
+
+    # 1. Construct On-Distribution and Off-Distribution prefix & pair banks
+    on_prefixes, on_term_prefixes = _extract_on_dist_prefixes(world, rng_on, max_prefixes=36)
+    on_same_pairs = _build_on_dist_same_pairs(world, on_prefixes, rng_on, max_pairs=24)
+    on_diff_pairs = _build_distinct_state_pairs(world, on_prefixes, rng_on, max_pairs=32)
+
+    off_prefixes, off_same_pairs, off_term_prefixes = _build_off_dist_prefixes_and_pairs(
+        world, cache, on_prefixes, rng_off, num_detour_pairs=22, num_backward_pairs=18
+    )
+    if not off_prefixes:
+        off_prefixes = list(on_prefixes)
+    if not off_same_pairs:
+        off_same_pairs = list(on_same_pairs)
+    if not off_term_prefixes:
+        off_term_prefixes = list(on_term_prefixes)
+    off_diff_pairs = _build_distinct_state_pairs(world, off_prefixes, rng_off, max_pairs=32)
+    if not off_diff_pairs:
+        off_diff_pairs = list(on_diff_pairs)
+
+    # 2. Pillar 1: Trajectory-Calibrated Horizon-Discounted Soundness
+    mu_on = _compute_discounted_invalid_mass(
+        world, cache, on_prefixes, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    )
+    mu_off = _compute_discounted_invalid_mass(
+        world, cache, off_prefixes, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    )
+    s_on = max(0.0, min(1.0, (1.0 - mu_on) ** soundness_exp))
+    s_off = max(0.0, min(1.0, (1.0 - mu_off) ** soundness_exp))
+
+    # 3. Pillar 2: Soft Myhill-Nerode Compression
+    tv_on = _compute_discounted_compression_tv(
+        world, cache, on_same_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    )
+    tv_off = _compute_discounted_compression_tv(
+        world, cache, off_same_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    )
+    c_on = max(0.0, min(1.0, (1.0 - tv_on) ** compression_exp))
+    c_off = max(0.0, min(1.0, (1.0 - tv_off) ** compression_exp))
+
+    # 4. Pillar 3: Calibrated Valid-Masked State & Terminal Distinction
+    ds_on = _compute_calibrated_state_distinction(
+        world, cache, on_diff_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    )
+    ds_off = _compute_calibrated_state_distinction(
+        world, cache, off_diff_pairs, action_tokens, gamma=gamma, num_samples=num_samples, max_horizon=max_suffix_len, rng=rng_roll
+    )
+    t_on = _compute_terminal_recall(world, cache, on_term_prefixes)
+    t_off = _compute_terminal_recall(world, cache, off_term_prefixes)
+    d_on = _weighted_geom_mean((ds_on, t_on), (0.55, 0.45))
+    d_off = _weighted_geom_mean((ds_off, t_off), (0.55, 0.45))
+
+    # 5. Aggregate per-regime and unified calibrated scores
+    on_dist_score = _weighted_geom_mean((s_on, c_on, d_on), weights)
+    off_dist_score = _weighted_geom_mean((s_off, c_off, d_off), weights)
+    score = _weighted_geom_mean((on_dist_score, off_dist_score), (on_dist_alpha, 1.0 - on_dist_alpha))
+
+    soundness = _weighted_geom_mean((s_on, s_off), (on_dist_alpha, 1.0 - on_dist_alpha))
+    compression = _weighted_geom_mean((c_on, c_off), (on_dist_alpha, 1.0 - on_dist_alpha))
+    distinction = _weighted_geom_mean((d_on, d_off), (on_dist_alpha, 1.0 - on_dist_alpha))
+    soft_mn_score = _weighted_geom_mean((compression, distinction), (0.55, 0.45))
+
+    invalid_mass = on_dist_alpha * mu_on + (1.0 - on_dist_alpha) * mu_off
+    # Exact geometric-horizon failure-rate upper bound: min(1.0, invalid_mass / (1 - gamma))
+    failure_rate_bound = min(1.0, invalid_mass / max(1e-6, 1.0 - gamma))
+
+    return {
+        "score": float(score),
+        "on_dist_score": float(on_dist_score),
+        "off_dist_score": float(off_dist_score),
+        "detour_gap": float(on_dist_score - off_dist_score),
+        "soundness": float(soundness),
+        "on_dist_soundness": float(s_on),
+        "off_dist_soundness": float(s_off),
+        "compression": float(compression),
+        "on_dist_compression": float(c_on),
+        "off_dist_compression": float(c_off),
+        "distinction": float(distinction),
+        "on_dist_distinction": float(d_on),
+        "off_dist_distinction": float(d_off),
+        "terminal_recall_on": float(t_on),
+        "terminal_recall_off": float(t_off),
+        "soft_mn_score": float(soft_mn_score),
+        "invalid_mass": float(invalid_mass),
+        "on_dist_invalid_mass": float(mu_on),
+        "off_dist_invalid_mass": float(mu_off),
+        "failure_rate_bound": float(failure_rate_bound),
+    }
+
+
+def evaluate_world_model(
+    world: Any,
+    model: Any,
+    *,
+    epsilon: float = 0.01,
+    num_samples: int = 30,
+    max_suffix_len: int = 20,
+    seed: int = 0,
+) -> dict[str, float]:
+    """Evaluate the implicit world model of a black-box generative sequence model on a DFA world."""
+    return evaluate_world_model_with_config(
+        world,
+        model,
+        epsilon=epsilon,
+        num_samples=num_samples,
+        max_suffix_len=max_suffix_len,
+        seed=seed,
+    )

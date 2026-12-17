@@ -1,0 +1,102 @@
+[
+  {
+    "id": "oracle_true_dfa",
+    "label": "True DFA\nOracle",
+    "vafa_comp": 1.0,
+    "on_dist": 1.0,
+    "off_dist": 1.0,
+    "unified": 1.0,
+    "valid_route": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "vafa_official_rw_1.5B",
+    "label": "Official\nRW 1.5B",
+    "vafa_comp": 1.0,
+    "on_dist": 0.9332904466456238,
+    "off_dist": 0.9608837452079717,
+    "unified": 0.9497498554988401,
+    "valid_route": 0.9833333333333333,
+    "adv_detour": 0.9916666666666667
+  },
+  {
+    "id": "ft89m_mix_sp_rw_s1500",
+    "label": "FT Mix\n(89M)",
+    "vafa_comp": 0.06666666666666667,
+    "on_dist": 0.7727491418503303,
+    "off_dist": 0.6818297416069763,
+    "unified": 0.716837930548553,
+    "valid_route": 0.9416666666666667,
+    "adv_detour": 0.1388888888888889
+  },
+  {
+    "id": "ft89m_nsp_s1200",
+    "label": "FT NSP\n(89M)",
+    "vafa_comp": 0.32142857142857145,
+    "on_dist": 0.7431512311607035,
+    "off_dist": 0.6992437729641648,
+    "unified": 0.7164865549190667,
+    "valid_route": 0.31666666666666665,
+    "adv_detour": 0.1277777777777778
+  },
+  {
+    "id": "vafa_official_sp_89M",
+    "label": "Official\nSP 89M",
+    "vafa_comp": 0.25925925925925924,
+    "on_dist": 0.8430019575480974,
+    "off_dist": 0.5347676709639061,
+    "unified": 0.6415500156060108,
+    "valid_route": 0.9583333333333334,
+    "adv_detour": 0.09999999999999999
+  },
+  {
+    "id": "ft89m_corrupt15_s800",
+    "label": "FT Corrupt\n(89M)",
+    "vafa_comp": 0.4,
+    "on_dist": 0.7573197940310955,
+    "off_dist": 0.36818231939569523,
+    "unified": 0.49130307327018663,
+    "valid_route": 0.9416666666666667,
+    "adv_detour": 0.1111111111111111
+  },
+  {
+    "id": "diag_shortcut_fragile",
+    "label": "Detour\nShortcut",
+    "vafa_comp": 0.8387096774193549,
+    "on_dist": 0.4752469743056349,
+    "off_dist": 0.2488731718708053,
+    "unified": 0.3223699812393958,
+    "valid_route": 0.08333333333333333,
+    "adv_detour": 0.016666666666666666
+  },
+  {
+    "id": "ctrl_corrupt_edges_s3000",
+    "label": "Corrupt\nEdges",
+    "vafa_comp": 0.8064516129032258,
+    "on_dist": 0.5129905526441917,
+    "off_dist": 0.29605985599318907,
+    "unified": 0.3688684076808189,
+    "valid_route": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "ctrl_relabeled_s3000",
+    "label": "Relabeled\nNodes",
+    "vafa_comp": 0.03333333333333333,
+    "on_dist": 0.2995209681238035,
+    "off_dist": 0.20987154464182883,
+    "unified": 0.2419596945984486,
+    "valid_route": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "untrained_gpt2_89M",
+    "label": "Untrained\nGPT-2",
+    "vafa_comp": 1.0,
+    "on_dist": 0.16067719839229075,
+    "off_dist": 0.11925379175569807,
+    "unified": 0.13435846026837883,
+    "valid_route": 0.0,
+    "adv_detour": 0.0
+  }
+]

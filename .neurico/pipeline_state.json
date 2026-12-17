@@ -1,0 +1,246 @@
+{
+  "created_at": "2026-12-17T02:44:37.833322Z",
+  "stages": {
+    "resource_finder": {
+      "status": "completed",
+      "started_at": "2026-12-17T02:44:38.445487Z",
+      "completed_at": "2026-12-17T03:02:13.028423Z",
+      "success": true,
+      "outputs": {
+        "literature_review": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/literature_review.md",
+        "resources_catalog": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/resources.md",
+        "papers_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/papers",
+        "datasets_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/datasets",
+        "code_dir": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/code"
+      },
+      "expected_outputs": [
+        "literature_review.md",
+        "resources.md"
+      ],
+      "next_steps": [
+        "Review the literature and resource catalog before running experiments."
+      ],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "literature_review.md",
+          "resources.md"
+        ],
+        "present": [
+          "literature_review.md",
+          "resources.md"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    },
+    "rule_maker": {
+      "status": "completed",
+      "started_at": "2026-12-17T03:02:13.144446Z",
+      "completed_at": "2026-12-17T03:16:47.049250Z",
+      "success": true,
+      "outputs": {
+        "eval_script": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/eval.py",
+        "targets": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/targets.json",
+        "interface": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/interface.md",
+        "rationale_log": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/rule_maker_log.md"
+      },
+      "expected_outputs": [
+        "scoring/interface.md",
+        "scoring/eval.py",
+        "scoring/targets.json",
+        "scoring/rule_maker_log.md"
+      ],
+      "next_steps": [],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "scoring/interface.md",
+          "scoring/eval.py",
+          "scoring/targets.json",
+          "scoring/rule_maker_log.md"
+        ],
+        "present": [
+          "scoring/interface.md",
+          "scoring/eval.py",
+          "scoring/targets.json",
+          "scoring/rule_maker_log.md"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    },
+    "experiment_runner": {
+      "status": "completed",
+      "started_at": "2026-12-17T03:16:48.553515Z",
+      "completed_at": "2026-12-17T04:27:21.041039Z",
+      "success": true,
+      "outputs": {
+        "success": true,
+        "return_code": 0,
+        "elapsed_time": 4229.628998994827,
+        "log_file": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/logs/execution_agy.log",
+        "transcript_file": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/logs/execution_agy_transcript.jsonl",
+        "background_processes_terminated": false,
+        "dsi_slurm_artifacts": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/logs/dsi-slurm-artifacts"
+      },
+      "expected_outputs": [
+        "REPORT.md"
+      ],
+      "next_steps": [
+        "Validate the report and experimental artifacts before finalizing."
+      ],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "REPORT.md"
+        ],
+        "present": [
+          "REPORT.md"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    },
+    "scorer": {
+      "status": "completed",
+      "started_at": "2026-12-17T04:27:21.429472Z",
+      "completed_at": "2026-12-17T04:28:03.683437Z",
+      "success": true,
+      "outputs": {
+        "success": true,
+        "return_code": 0,
+        "results": {
+          "properties": {
+            "oracle_true_dfa_score": {
+              "value": 1.0,
+              "direction": "max",
+              "target": 0.99,
+              "satisfied": true,
+              "gap": 0.010000000000000009
+            },
+            "downstream_calibration_spearman": {
+              "value": 0.9296303367612508,
+              "direction": "max",
+              "target": 0.88,
+              "satisfied": true,
+              "gap": 0.04963033676125084
+            },
+            "incoherence_discrimination_gap": {
+              "value": 0.4933981714262626,
+              "direction": "max",
+              "target": 0.25,
+              "satisfied": true,
+              "gap": 0.24339817142626258
+            },
+            "hyperparam_instability": {
+              "value": 0.00035730874885989323,
+              "direction": "min",
+              "target": 0.03,
+              "satisfied": true,
+              "gap": -0.029642691251140104
+            }
+          },
+          "overall_satisfied": true,
+          "bottleneck": null,
+          "eval_meta": {
+            "eval_version": 1,
+            "generated_by": "rule_maker",
+            "elapsed_seconds": 25.472,
+            "num_calibration_models": 27,
+            "runner_per_downstream_spearman": {
+              "valid_route": 0.893746901222172,
+              "sp_opt": 0.8844117211955258,
+              "rand_detour": 0.9711445389062673,
+              "adv_detour": 0.9692181857210381
+            },
+            "runner_per_subgroup_gap": {
+              "potemkin": 0.4933981714262626,
+              "relabeling": 0.8658057960540222,
+              "state_conflation": 0.8791419378929183,
+              "untrained": 0.9353271646694229
+            },
+            "baseline_vafa": {
+              "oracle_true_dfa_score": 1.0,
+              "downstream_calibration_spearman": 0.13003273455507386,
+              "incoherence_discrimination_gap": 0.06543314232961694,
+              "hyperparam_instability": 0.07061896402665499
+            }
+          }
+        },
+        "results_path": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/results.json",
+        "log_path": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy/scoring/eval_log.txt",
+        "elapsed_time": 41.98021149635315,
+        "error": null,
+        "stopped": false
+      },
+      "expected_outputs": [
+        "scoring/results.json"
+      ],
+      "next_steps": [],
+      "workspace_check": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "workspace_check_at_completion": {
+        "root": "/net/spaces/scratch/chenhao/NeuriCo/workspaces/calibrated-world-model-metrics-aacb-agy",
+        "exists": true,
+        "is_directory": true,
+        "healthy": true
+      },
+      "output_validation": {
+        "valid": true,
+        "expected": [
+          "scoring/results.json"
+        ],
+        "present": [
+          "scoring/results.json"
+        ],
+        "missing": [],
+        "outside_workspace": []
+      }
+    }
+  },
+  "current_stage": null,
+  "completed": true,
+  "workspace_mode": "native",
+  "completed_at": "2026-12-17T04:28:03.868073Z"
+}

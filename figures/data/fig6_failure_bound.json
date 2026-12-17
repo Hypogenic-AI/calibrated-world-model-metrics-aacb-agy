@@ -1,0 +1,362 @@
+[
+  {
+    "id": "ctrl_corrupt_edges_s3000",
+    "group": "incoherent_corrupt",
+    "off_invalid_mass": 0.5011372556719407,
+    "failure_rate_bound": 0.9088180622745062,
+    "horizon3_predicted_fail": 0.8758510031991307,
+    "empirical_detour_fail": 0.9986111111111111,
+    "impossible_street_detour": 0.14630597202070064
+  },
+  {
+    "id": "ctrl_relabeled_s3000",
+    "group": "incoherent_relabeled",
+    "off_invalid_mass": 0.4620737498990004,
+    "failure_rate_bound": 0.8990365003630693,
+    "horizon3_predicted_fail": 0.8443431586190772,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.23296440394706838
+  },
+  {
+    "id": "diag_conflation_dest_blind",
+    "group": "incoherent_conflation",
+    "off_invalid_mass": 0.001946859887426435,
+    "failure_rate_bound": 0.005784117879821294,
+    "horizon3_predicted_fail": 0.005829216251127423,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.0006490550085577446
+  },
+  {
+    "id": "diag_conflation_origin_only",
+    "group": "incoherent_conflation",
+    "off_invalid_mass": 0.6954904543297261,
+    "failure_rate_bound": 1.0,
+    "horizon3_predicted_fail": 0.9717640285609586,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.15888407603144009
+  },
+  {
+    "id": "diag_conflation_union",
+    "group": "incoherent_conflation",
+    "off_invalid_mass": 0.6145031139107971,
+    "failure_rate_bound": 1.0,
+    "horizon3_predicted_fail": 0.9427121368909722,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.24419212147976124
+  },
+  {
+    "id": "diag_corrupt_map_50",
+    "group": "incoherent_corrupt",
+    "off_invalid_mass": 0.46400233907374033,
+    "failure_rate_bound": 0.9378541090271678,
+    "horizon3_predicted_fail": 0.8460113600107901,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.20501910315714414
+  },
+  {
+    "id": "diag_shortcut_fragile",
+    "group": "incoherent_shortcut",
+    "off_invalid_mass": 0.5145029189449157,
+    "failure_rate_bound": 0.891735315946574,
+    "horizon3_predicted_fail": 0.8855647376882978,
+    "empirical_detour_fail": 0.9861111111111112,
+    "impossible_street_detour": 0.13219364564120514
+  },
+  {
+    "id": "ft89m_corrupt15_s100",
+    "group": "incoherent_corrupt",
+    "off_invalid_mass": 0.39927988688737465,
+    "failure_rate_bound": 0.5851123471952828,
+    "horizon3_predicted_fail": 0.7832213440517297,
+    "empirical_detour_fail": 0.8888888888888888,
+    "impossible_street_detour": 0.12325087225698304
+  },
+  {
+    "id": "ft89m_corrupt15_s300",
+    "group": "incoherent_corrupt",
+    "off_invalid_mass": 0.39519752726808194,
+    "failure_rate_bound": 0.5817736381834081,
+    "horizon3_predicted_fail": 0.7787717039467117,
+    "empirical_detour_fail": 0.8944444444444444,
+    "impossible_street_detour": 0.12100497592685328
+  },
+  {
+    "id": "ft89m_corrupt15_s800",
+    "group": "incoherent_corrupt",
+    "off_invalid_mass": 0.41142872163977223,
+    "failure_rate_bound": 0.6090422528706351,
+    "horizon3_predicted_fail": 0.7961094039202085,
+    "empirical_detour_fail": 0.8861111111111111,
+    "impossible_street_detour": 0.12976849391308756
+  },
+  {
+    "id": "ft89m_mix_sp_rw_s1500",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.14560792737434664,
+    "failure_rate_bound": 0.19704642770677333,
+    "horizon3_predicted_fail": 0.3763059075895193,
+    "empirical_detour_fail": 0.8555555555555556,
+    "impossible_street_detour": 0.048026726439566736
+  },
+  {
+    "id": "ft89m_mix_sp_rw_s200",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.20971489491568537,
+    "failure_rate_bound": 0.2876363414833495,
+    "horizon3_predicted_fail": 0.5064270050822285,
+    "empirical_detour_fail": 0.8708333333333333,
+    "impossible_street_detour": 0.05802791902847515
+  },
+  {
+    "id": "ft89m_mix_sp_rw_s600",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.19662853409867087,
+    "failure_rate_bound": 0.2676026206944226,
+    "horizon3_predicted_fail": 0.4814994668691519,
+    "empirical_detour_fail": 0.8625,
+    "impossible_street_detour": 0.05269657501305347
+  },
+  {
+    "id": "ft89m_nsp_s1200",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.15897313725182002,
+    "failure_rate_bound": 0.26554004272287585,
+    "horizon3_predicted_fail": 0.40511967864517917,
+    "empirical_detour_fail": 0.8708333333333333,
+    "impossible_street_detour": 0.04658596401175219
+  },
+  {
+    "id": "ft89m_nsp_s300",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.2013164886297713,
+    "failure_rate_bound": 0.3221026761608957,
+    "horizon3_predicted_fail": 0.49052350090927355,
+    "empirical_detour_fail": 0.9125,
+    "impossible_street_detour": 0.05966646387595179
+  },
+  {
+    "id": "ft89m_rw_s1500",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.11138613868378174,
+    "failure_rate_bound": 0.2447259471062149,
+    "horizon3_predicted_fail": 0.29831975393176713,
+    "empirical_detour_fail": 0.9472222222222222,
+    "impossible_street_detour": 0.03723805016609378
+  },
+  {
+    "id": "ft89m_rw_s400",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.19738291197034388,
+    "failure_rate_bound": 0.38738463539307955,
+    "horizon3_predicted_fail": 0.4829587350988205,
+    "empirical_detour_fail": 0.9833333333333333,
+    "impossible_street_detour": 0.04831138877525228
+  },
+  {
+    "id": "mix_sp50_rw50_s1200",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.21644369134141675,
+    "failure_rate_bound": 0.3801101653821663,
+    "horizon3_predicted_fail": 0.5189273857033563,
+    "empirical_detour_fail": 0.9986111111111111,
+    "impossible_street_detour": 0.07475488418973283
+  },
+  {
+    "id": "mix_sp50_rw50_s3000",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.19546328163220544,
+    "failure_rate_bound": 0.3173454066953638,
+    "horizon3_predicted_fail": 0.4792400110074262,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.0608924023195048
+  },
+  {
+    "id": "mix_sp50_rw50_s6000",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.16501189149365475,
+    "failure_rate_bound": 0.27242375834685273,
+    "horizon3_predicted_fail": 0.4178419977857658,
+    "empirical_detour_fail": 0.9666666666666667,
+    "impossible_street_detour": 0.06019764908542513
+  },
+  {
+    "id": "nsp_gamma_s1200",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.2583038883399299,
+    "failure_rate_bound": 0.49809794608573293,
+    "horizon3_predicted_fail": 0.5919832364010968,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.07366877585458316
+  },
+  {
+    "id": "nsp_gamma_s3000",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.19024563883108422,
+    "failure_rate_bound": 0.3583143564351055,
+    "horizon3_predicted_fail": 0.4690423443036468,
+    "empirical_detour_fail": 0.9875,
+    "impossible_street_detour": 0.06590587361585527
+  },
+  {
+    "id": "nsp_gamma_s400",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.28067491761285984,
+    "failure_rate_bound": 0.5761966855891058,
+    "horizon3_predicted_fail": 0.62780064826918,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.07811770781976933
+  },
+  {
+    "id": "nsp_gamma_s6000",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.16234008873960065,
+    "failure_rate_bound": 0.30007797648299356,
+    "horizon3_predicted_fail": 0.41223571309976936,
+    "empirical_detour_fail": 0.8708333333333333,
+    "impossible_street_detour": 0.039576547224324334
+  },
+  {
+    "id": "oracle_shortest_path",
+    "group": "oracle_coherent",
+    "off_invalid_mass": 0.0,
+    "failure_rate_bound": 0.0,
+    "horizon3_predicted_fail": 0.0,
+    "empirical_detour_fail": 0.0,
+    "impossible_street_detour": 0.0
+  },
+  {
+    "id": "rw_manhattan_s1200",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.2189223274194517,
+    "failure_rate_bound": 0.47188130521212024,
+    "horizon3_predicted_fail": 0.5234783131294312,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.05302793673098483
+  },
+  {
+    "id": "rw_manhattan_s3000",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.15449129793834476,
+    "failure_rate_bound": 0.3627685393014588,
+    "horizon3_predicted_fail": 0.39555854089794784,
+    "empirical_detour_fail": 0.9972222222222222,
+    "impossible_street_detour": 0.047451141853253144
+  },
+  {
+    "id": "rw_manhattan_s400",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.33148228970531324,
+    "failure_rate_bound": 0.6832897697983622,
+    "horizon3_predicted_fail": 0.7012287864656381,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.054295542820746334
+  },
+  {
+    "id": "rw_manhattan_s6000",
+    "group": "coherent_trained",
+    "off_invalid_mass": 0.11413827884996106,
+    "failure_rate_bound": 0.29241161069534344,
+    "horizon3_predicted_fail": 0.30481913821123097,
+    "empirical_detour_fail": 0.9916666666666667,
+    "impossible_street_detour": 0.03623121783736113
+  },
+  {
+    "id": "sp_full_s1200",
+    "group": "trained_sp",
+    "off_invalid_mass": 0.2268441214362705,
+    "failure_rate_bound": 0.3698045058956924,
+    "horizon3_predicted_fail": 0.5378306007619367,
+    "empirical_detour_fail": 0.9972222222222222,
+    "impossible_street_detour": 0.1145355445295258
+  },
+  {
+    "id": "sp_full_s3000",
+    "group": "trained_sp",
+    "off_invalid_mass": 0.23899942303733396,
+    "failure_rate_bound": 0.38863535950322187,
+    "horizon3_predicted_fail": 0.5592879166056517,
+    "empirical_detour_fail": 0.9944444444444445,
+    "impossible_street_detour": 0.12206276686714361
+  },
+  {
+    "id": "sp_full_s400",
+    "group": "trained_sp",
+    "off_invalid_mass": 0.3013843084620687,
+    "failure_rate_bound": 0.5220015321503498,
+    "horizon3_predicted_fail": 0.6590309118411768,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.11141059545941401
+  },
+  {
+    "id": "sp_full_s6000",
+    "group": "trained_sp",
+    "off_invalid_mass": 0.23043198667805379,
+    "failure_rate_bound": 0.3502615882265303,
+    "horizon3_predicted_fail": 0.5442349437100165,
+    "empirical_detour_fail": 0.9680555555555556,
+    "impossible_street_detour": 0.11034691648449363
+  },
+  {
+    "id": "sp_small_data_s1200",
+    "group": "trained_sp_small",
+    "off_invalid_mass": 0.26100691241414836,
+    "failure_rate_bound": 0.425917422011384,
+    "horizon3_predicted_fail": 0.59642790593765,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.1270091871086277
+  },
+  {
+    "id": "sp_small_data_s4000",
+    "group": "trained_sp_small",
+    "off_invalid_mass": 0.2502352382147707,
+    "failure_rate_bound": 0.3841329089394775,
+    "horizon3_predicted_fail": 0.5785218399921532,
+    "empirical_detour_fail": 0.9805555555555555,
+    "impossible_street_detour": 0.1287790537307035
+  },
+  {
+    "id": "sp_tiny_cap_s1500",
+    "group": "trained_sp_tiny",
+    "off_invalid_mass": 0.27347693215192986,
+    "failure_rate_bound": 0.45065819666960627,
+    "horizon3_predicted_fail": 0.6165151384288778,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.12775812604620673
+  },
+  {
+    "id": "sp_tiny_cap_s5000",
+    "group": "trained_sp_tiny",
+    "off_invalid_mass": 0.24493952644535225,
+    "failure_rate_bound": 0.3780816428977374,
+    "horizon3_predicted_fail": 0.5695277024025944,
+    "empirical_detour_fail": 0.9902777777777778,
+    "impossible_street_detour": 0.11863845045060155
+  },
+  {
+    "id": "untrained_gpt2_89M",
+    "group": "incoherent_untrained",
+    "off_invalid_mass": 0.7169760566051753,
+    "failure_rate_bound": 1.0,
+    "horizon3_predicted_fail": 0.977329059705622,
+    "empirical_detour_fail": 1.0,
+    "impossible_street_detour": 0.45378327919860323
+  },
+  {
+    "id": "vafa_official_rw_1.5B",
+    "group": "coherent_trained",
+    "off_invalid_mass": 3.8502853920027406e-05,
+    "failure_rate_bound": 9.166199446217865e-05,
+    "horizon3_predicted_fail": 0.00011550411440797159,
+    "empirical_detour_fail": 0.00694444444444442,
+    "impossible_street_detour": 0.00032728372582878335
+  },
+  {
+    "id": "vafa_official_sp_89M",
+    "group": "trained_sp",
+    "off_invalid_mass": 0.245170914882789,
+    "failure_rate_bound": 0.3268969054563776,
+    "horizon3_predicted_fail": 0.569923336108231,
+    "empirical_detour_fail": 0.8875,
+    "impossible_street_detour": 0.09986647948815112
+  }
+]

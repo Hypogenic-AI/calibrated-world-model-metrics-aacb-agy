@@ -1,0 +1,10 @@
+PDF: papers/2606.03685_world_model_recovery_llm_planners.pdf
+Total pages: 17
+Pages per chunk: 4
+
+Chunks:
+  2606.03685_world_model_recovery_llm_planners_chunk_001.pdf: pages 1-4
+  2606.03685_world_model_recovery_llm_planners_chunk_002.pdf: pages 5-8
+  2606.03685_world_model_recovery_llm_planners_chunk_003.pdf: pages 9-12
+  2606.03685_world_model_recovery_llm_planners_chunk_004.pdf: pages 13-16
+  2606.03685_world_model_recovery_llm_planners_chunk_005.pdf: page 17

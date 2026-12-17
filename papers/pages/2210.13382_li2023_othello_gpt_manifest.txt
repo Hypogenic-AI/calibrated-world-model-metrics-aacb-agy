@@ -1,0 +1,9 @@
+PDF: papers/2210.13382_li2023_othello_gpt.pdf
+Total pages: 17
+Pages per chunk: 5
+
+Chunks:
+  2210.13382_li2023_othello_gpt_chunk_001.pdf: pages 1-5
+  2210.13382_li2023_othello_gpt_chunk_002.pdf: pages 6-10
+  2210.13382_li2023_othello_gpt_chunk_003.pdf: pages 11-15
+  2210.13382_li2023_othello_gpt_chunk_004.pdf: pages 16-17

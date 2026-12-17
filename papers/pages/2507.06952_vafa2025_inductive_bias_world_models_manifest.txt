@@ -1,0 +1,11 @@
+PDF: papers/2507.06952_vafa2025_inductive_bias_world_models.pdf
+Total pages: 21
+Pages per chunk: 4
+
+Chunks:
+  2507.06952_vafa2025_inductive_bias_world_models_chunk_001.pdf: pages 1-4
+  2507.06952_vafa2025_inductive_bias_world_models_chunk_002.pdf: pages 5-8
+  2507.06952_vafa2025_inductive_bias_world_models_chunk_003.pdf: pages 9-12
+  2507.06952_vafa2025_inductive_bias_world_models_chunk_004.pdf: pages 13-16
+  2507.06952_vafa2025_inductive_bias_world_models_chunk_005.pdf: pages 17-20
+  2507.06952_vafa2025_inductive_bias_world_models_chunk_006.pdf: page 21

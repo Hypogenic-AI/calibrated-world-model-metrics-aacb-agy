@@ -1,0 +1,16 @@
+# Exclude all data and checkpoint files (can be large)
+*
+
+# Allow directory traversal to reach documentation and samples
+!*/
+
+# Include documentation, scripts, and small samples
+!.gitignore
+!README.md
+!**/README.md
+!**/samples/
+!**/samples/*
+!**/samples.json
+!**/samples.txt
+!**/download.sh
+!**/download_instructions.txt

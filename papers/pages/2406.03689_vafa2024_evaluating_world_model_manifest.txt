@@ -1,0 +1,11 @@
+PDF: papers/2406.03689_vafa2024_evaluating_world_model.pdf
+Total pages: 29
+Pages per chunk: 5
+
+Chunks:
+  2406.03689_vafa2024_evaluating_world_model_chunk_001.pdf: pages 1-5
+  2406.03689_vafa2024_evaluating_world_model_chunk_002.pdf: pages 6-10
+  2406.03689_vafa2024_evaluating_world_model_chunk_003.pdf: pages 11-15
+  2406.03689_vafa2024_evaluating_world_model_chunk_004.pdf: pages 16-20
+  2406.03689_vafa2024_evaluating_world_model_chunk_005.pdf: pages 21-25
+  2406.03689_vafa2024_evaluating_world_model_chunk_006.pdf: pages 26-29

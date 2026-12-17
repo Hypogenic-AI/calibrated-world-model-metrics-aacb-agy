@@ -1,0 +1,362 @@
+[
+  {
+    "id": "ctrl_corrupt_edges_s3000",
+    "group": "incoherent_corrupt",
+    "ours": 0.3688684076808189,
+    "vafa_comp": 0.8064516129032258,
+    "vafa_comb": 0.4987022617723396,
+    "downstream_composite": 0.0006944444444444445,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "ctrl_relabeled_s3000",
+    "group": "incoherent_relabeled",
+    "ours": 0.2419596945984486,
+    "vafa_comp": 0.03333333333333333,
+    "vafa_comb": 0.29370619459905173,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "diag_conflation_dest_blind",
+    "group": "incoherent_conflation",
+    "ours": 0.0,
+    "vafa_comp": 1.0,
+    "vafa_comb": 1.0,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "diag_conflation_origin_only",
+    "group": "incoherent_conflation",
+    "ours": 0.0,
+    "vafa_comp": 0.25806451612903225,
+    "vafa_comb": 0.23912846785830655,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "diag_conflation_union",
+    "group": "incoherent_conflation",
+    "ours": 0.0,
+    "vafa_comp": 1.0,
+    "vafa_comb": 0.5444444444444444,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "diag_corrupt_map_50",
+    "group": "incoherent_corrupt",
+    "ours": 0.4222428175726333,
+    "vafa_comp": 1.0,
+    "vafa_comb": 0.5556194125159643,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "diag_shortcut_fragile",
+    "group": "incoherent_shortcut",
+    "ours": 0.3223699812393958,
+    "vafa_comp": 0.8387096774193549,
+    "vafa_comb": 0.6239349718381976,
+    "downstream_composite": 0.048611111111111105,
+    "adv_detour": 0.016666666666666666
+  },
+  {
+    "id": "ft89m_corrupt15_s100",
+    "group": "incoherent_corrupt",
+    "ours": 0.5059231216701912,
+    "vafa_comp": 0.3103448275862069,
+    "vafa_comb": 0.24412610112322755,
+    "downstream_composite": 0.49916563166548916,
+    "adv_detour": 0.09722222222222222
+  },
+  {
+    "id": "ft89m_corrupt15_s300",
+    "group": "incoherent_corrupt",
+    "ours": 0.5096210909728255,
+    "vafa_comp": 0.27586206896551724,
+    "vafa_comb": 0.24102300955749234,
+    "downstream_composite": 0.4855143775895324,
+    "adv_detour": 0.10833333333333334
+  },
+  {
+    "id": "ft89m_corrupt15_s800",
+    "group": "incoherent_corrupt",
+    "ours": 0.49130307327018663,
+    "vafa_comp": 0.4,
+    "vafa_comb": 0.2971560846560846,
+    "downstream_composite": 0.49677124424287594,
+    "adv_detour": 0.1111111111111111
+  },
+  {
+    "id": "ft89m_mix_sp_rw_s1500",
+    "group": "coherent_trained",
+    "ours": 0.716837930548553,
+    "vafa_comp": 0.06666666666666667,
+    "vafa_comb": 0.4069633408919124,
+    "downstream_composite": 0.5125124058590376,
+    "adv_detour": 0.1388888888888889
+  },
+  {
+    "id": "ft89m_mix_sp_rw_s200",
+    "group": "coherent_trained",
+    "ours": 0.6368873119199181,
+    "vafa_comp": 0.0967741935483871,
+    "vafa_comb": 0.315794534659742,
+    "downstream_composite": 0.5050476463233825,
+    "adv_detour": 0.13333333333333333
+  },
+  {
+    "id": "ft89m_mix_sp_rw_s600",
+    "group": "coherent_trained",
+    "ours": 0.6579714580521228,
+    "vafa_comp": 0.07407407407407407,
+    "vafa_comb": 0.3047556918390251,
+    "downstream_composite": 0.5090723727738431,
+    "adv_detour": 0.14166666666666666
+  },
+  {
+    "id": "ft89m_nsp_s1200",
+    "group": "coherent_trained",
+    "ours": 0.7164865549190667,
+    "vafa_comp": 0.32142857142857145,
+    "vafa_comb": 0.4341278063500285,
+    "downstream_composite": 0.22240625,
+    "adv_detour": 0.1277777777777778
+  },
+  {
+    "id": "ft89m_nsp_s300",
+    "group": "coherent_trained",
+    "ours": 0.6750233636446863,
+    "vafa_comp": 0.10344827586206896,
+    "vafa_comb": 0.23419172249632023,
+    "downstream_composite": 0.1832675825284688,
+    "adv_detour": 0.09166666666666666
+  },
+  {
+    "id": "ft89m_rw_s1500",
+    "group": "coherent_trained",
+    "ours": 0.7146285276845115,
+    "vafa_comp": 0.27586206896551724,
+    "vafa_comb": 0.4741227163640957,
+    "downstream_composite": 0.06990043507362784,
+    "adv_detour": 0.05555555555555555
+  },
+  {
+    "id": "ft89m_rw_s400",
+    "group": "coherent_trained",
+    "ours": 0.5841485726079245,
+    "vafa_comp": 0.2727272727272727,
+    "vafa_comb": 0.3177287272114859,
+    "downstream_composite": 0.02421875,
+    "adv_detour": 0.019444444444444445
+  },
+  {
+    "id": "mix_sp50_rw50_s1200",
+    "group": "coherent_trained",
+    "ours": 0.5707647879331926,
+    "vafa_comp": 0.15151515151515152,
+    "vafa_comb": 0.2409766797697832,
+    "downstream_composite": 0.0006944444444444445,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "mix_sp50_rw50_s3000",
+    "group": "coherent_trained",
+    "ours": 0.6200539604391233,
+    "vafa_comp": 0.25,
+    "vafa_comb": 0.31111442835580766,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "mix_sp50_rw50_s6000",
+    "group": "coherent_trained",
+    "ours": 0.6490716019242784,
+    "vafa_comp": 0.2413793103448276,
+    "vafa_comb": 0.39252055228221555,
+    "downstream_composite": 0.04557291666666667,
+    "adv_detour": 0.022222222222222223
+  },
+  {
+    "id": "nsp_gamma_s1200",
+    "group": "coherent_trained",
+    "ours": 0.4968860583384263,
+    "vafa_comp": 0.16,
+    "vafa_comb": 0.2361475178716558,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "nsp_gamma_s3000",
+    "group": "coherent_trained",
+    "ours": 0.6253590362110997,
+    "vafa_comp": 0.23333333333333334,
+    "vafa_comb": 0.3964791594101939,
+    "downstream_composite": 0.00625,
+    "adv_detour": 0.005555555555555556
+  },
+  {
+    "id": "nsp_gamma_s400",
+    "group": "coherent_trained",
+    "ours": 0.40398758930013456,
+    "vafa_comp": 0.25806451612903225,
+    "vafa_comb": 0.2542001020032166,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "nsp_gamma_s6000",
+    "group": "coherent_trained",
+    "ours": 0.6824658361665581,
+    "vafa_comp": 0.17857142857142858,
+    "vafa_comb": 0.37618316092694976,
+    "downstream_composite": 0.13813260548222403,
+    "adv_detour": 0.125
+  },
+  {
+    "id": "oracle_shortest_path",
+    "group": "oracle_coherent",
+    "ours": 0.9927390612311096,
+    "vafa_comp": 1.0,
+    "vafa_comb": 0.6742022275899088,
+    "downstream_composite": 1.0,
+    "adv_detour": 1.0
+  },
+  {
+    "id": "rw_manhattan_s1200",
+    "group": "coherent_trained",
+    "ours": 0.43799490199919944,
+    "vafa_comp": 0.2,
+    "vafa_comb": 0.29649551066217733,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "rw_manhattan_s3000",
+    "group": "coherent_trained",
+    "ours": 0.5331174281257697,
+    "vafa_comp": 0.15625,
+    "vafa_comb": 0.3825580912240576,
+    "downstream_composite": 0.001388888888888889,
+    "adv_detour": 0.005555555555555556
+  },
+  {
+    "id": "rw_manhattan_s400",
+    "group": "coherent_trained",
+    "ours": 0.3384546301108586,
+    "vafa_comp": 0.4827586206896552,
+    "vafa_comb": 0.3048303229337712,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "rw_manhattan_s6000",
+    "group": "coherent_trained",
+    "ours": 0.6159583348272492,
+    "vafa_comp": 0.14814814814814814,
+    "vafa_comb": 0.45567069064092874,
+    "downstream_composite": 0.004166666666666667,
+    "adv_detour": 0.008333333333333333
+  },
+  {
+    "id": "sp_full_s1200",
+    "group": "trained_sp",
+    "ours": 0.5978211544346029,
+    "vafa_comp": 0.2,
+    "vafa_comb": 0.3011640211640212,
+    "downstream_composite": 0.001388888888888889,
+    "adv_detour": 0.002777777777777778
+  },
+  {
+    "id": "sp_full_s3000",
+    "group": "trained_sp",
+    "ours": 0.5928090686698708,
+    "vafa_comp": 0.25806451612903225,
+    "vafa_comb": 0.33266853119003653,
+    "downstream_composite": 0.019444444444444445,
+    "adv_detour": 0.008333333333333333
+  },
+  {
+    "id": "sp_full_s400",
+    "group": "trained_sp",
+    "ours": 0.474691386781428,
+    "vafa_comp": 0.09375,
+    "vafa_comb": 0.2410485347985348,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "sp_full_s6000",
+    "group": "trained_sp",
+    "ours": 0.6205481794120565,
+    "vafa_comp": 0.2222222222222222,
+    "vafa_comb": 0.36339519533963976,
+    "downstream_composite": 0.11948190491171251,
+    "adv_detour": 0.027777777777777776
+  },
+  {
+    "id": "sp_small_data_s1200",
+    "group": "trained_sp_small",
+    "ours": 0.5561014450949425,
+    "vafa_comp": 0.25,
+    "vafa_comb": 0.2900736139866575,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "sp_small_data_s4000",
+    "group": "trained_sp_small",
+    "ours": 0.5822145873917935,
+    "vafa_comp": 0.2857142857142857,
+    "vafa_comb": 0.2961678452099908,
+    "downstream_composite": 0.05060032483758121,
+    "adv_detour": 0.01388888888888889
+  },
+  {
+    "id": "sp_tiny_cap_s1500",
+    "group": "trained_sp_tiny",
+    "ours": 0.535090118389383,
+    "vafa_comp": 0.2413793103448276,
+    "vafa_comb": 0.3447568874293012,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "sp_tiny_cap_s5000",
+    "group": "trained_sp_tiny",
+    "ours": 0.5977522340852257,
+    "vafa_comp": 0.26666666666666666,
+    "vafa_comb": 0.34164322267770547,
+    "downstream_composite": 0.033289930555555555,
+    "adv_detour": 0.008333333333333333
+  },
+  {
+    "id": "untrained_gpt2_89M",
+    "group": "incoherent_untrained",
+    "ours": 0.13435846026837883,
+    "vafa_comp": 1.0,
+    "vafa_comb": 0.6666666666666666,
+    "downstream_composite": 0.0,
+    "adv_detour": 0.0
+  },
+  {
+    "id": "vafa_official_rw_1.5B",
+    "group": "coherent_trained",
+    "ours": 0.9497498554988401,
+    "vafa_comp": 1.0,
+    "vafa_comb": 1.0,
+    "downstream_composite": 0.9648423773236655,
+    "adv_detour": 0.9916666666666667
+  },
+  {
+    "id": "vafa_official_sp_89M",
+    "group": "trained_sp",
+    "ours": 0.6415500156060108,
+    "vafa_comp": 0.25925925925925924,
+    "vafa_comb": 0.25421702296055293,
+    "downstream_composite": 0.5038735169701487,
+    "adv_detour": 0.09999999999999999
+  }
+]
