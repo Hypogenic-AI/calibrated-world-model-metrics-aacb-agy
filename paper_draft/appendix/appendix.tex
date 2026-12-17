@@ -1,0 +1,110 @@
+\section{Full Experimental Results and Diagnostic Audits}
+\label{app:full_results}
+
+This appendix provides the complete $41$-model \manhattan evaluation table (\tabref{tab:full_manhattan}), the complete $15$-model \syntheticdfa evaluation table (\tabref{tab:full_synthetic}), and our audit of \citet{vafa2024evaluating}'s bundled map-reconstruction sequence logs (\tabref{tab:map_recon}).
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Complete evaluation of all $41$ \manhattan models and checkpoints sorted by \calibratedwm score. Columns report our unified score, regime splits (\ondistwm, \offdistwm), detour gap, discounted invalid masses, \citet{vafa2024evaluating} baselines, \ntval, last-layer \linprobe accuracy (neural models only), and all four downstream behavioral tasks.}
+    \label{tab:full_manhattan}
+    \renewcommand{\arraystretch}{1.08}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llrrrrrrrrrrrrrr@{}}
+        \toprule
+        \textbf{Model} & \textbf{Group} & \textbf{Ours} & \textbf{On} & \textbf{Off} & \textbf{Gap} & \textbf{On Inv} & \textbf{Off Inv} & \textbf{V.\ Comp} & \textbf{V.\ Comb} & \textbf{NT Val} & \textbf{Probe} & \textbf{VR} & \textbf{SP Opt} & \textbf{R.\ Det} & \textbf{A.\ Det} \\
+        \midrule
+        \texttt{oracle\_true\_dfa} & oracle\_coh & $1.000$ & $1.000$ & $1.000$ & $+0.000$ & $0.000$ & $0.000$ & $1.000$ & $1.000$ & $1.000$ & --- & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{vafa\_official\_rw\_1.5B} & coh\_trained & $0.957$ & $0.964$ & $0.993$ & $-0.030$ & $0.000$ & $0.000$ & $1.000$ & $1.000$ & $1.000$ & $0.450$ & $0.983$ & $0.890$ & $0.994$ & $0.992$ \\
+        \texttt{oracle\_shortest\_path} & oracle\_coh & $0.951$ & $0.965$ & $0.986$ & $-0.021$ & $0.000$ & $0.000$ & $1.000$ & $0.674$ & $1.000$ & --- & $1.000$ & $1.000$ & $1.000$ & $1.000$ \\
+        \texttt{ft89m\_mix\_sp\_rw\_s1500} & coh\_trained & $0.387$ & $0.740$ & $0.522$ & $+0.218$ & $0.003$ & $0.175$ & $0.067$ & $0.407$ & $1.000$ & $0.398$ & $0.942$ & $0.819$ & $0.150$ & $0.139$ \\
+        \texttt{ft89m\_nsp\_s1200} & coh\_trained & $0.344$ & $0.651$ & $0.528$ & $+0.122$ & $0.057$ & $0.158$ & $0.321$ & $0.434$ & $0.970$ & $0.378$ & $0.317$ & $0.315$ & $0.131$ & $0.128$ \\
+        \texttt{nsp\_gamma\_s6000} & coh\_trained & $0.308$ & $0.588$ & $0.524$ & $+0.064$ & $0.091$ & $0.161$ & $0.179$ & $0.376$ & $0.893$ & $0.251$ & $0.150$ & $0.144$ & $0.133$ & $0.125$ \\
+        \texttt{ft89m\_mix\_sp\_rw\_s600} & coh\_trained & $0.286$ & $0.716$ & $0.400$ & $+0.316$ & $0.005$ & $0.226$ & $0.074$ & $0.305$ & $1.000$ & $0.406$ & $0.942$ & $0.820$ & $0.133$ & $0.142$ \\
+        \texttt{ft89m\_rw\_s1500} & coh\_trained & $0.278$ & $0.486$ & $0.572$ & $-0.085$ & $0.103$ & $0.114$ & $0.276$ & $0.474$ & $0.977$ & $0.360$ & $0.092$ & $0.082$ & $0.050$ & $0.056$ \\
+        \texttt{ft89m\_nsp\_s300} & coh\_trained & $0.259$ & $0.655$ & $0.395$ & $+0.260$ & $0.056$ & $0.222$ & $0.103$ & $0.234$ & $0.989$ & $0.411$ & $0.283$ & $0.275$ & $0.083$ & $0.092$ \\
+        \texttt{ft89m\_mix\_sp\_rw\_s200} & coh\_trained & $0.254$ & $0.698$ & $0.365$ & $+0.333$ & $0.009$ & $0.235$ & $0.097$ & $0.316$ & $1.000$ & $0.389$ & $0.942$ & $0.820$ & $0.125$ & $0.133$ \\
+        \texttt{mix\_sp50\_rw50\_s6000} & coh\_trained & $0.228$ & $0.623$ & $0.365$ & $+0.257$ & $0.053$ & $0.212$ & $0.241$ & $0.393$ & $0.981$ & $0.201$ & $0.058$ & $0.057$ & $0.044$ & $0.022$ \\
+        \texttt{nsp\_gamma\_s3000} & coh\_trained & $0.192$ & $0.519$ & $0.370$ & $+0.149$ & $0.114$ & $0.199$ & $0.233$ & $0.396$ & $0.894$ & $0.201$ & $0.000$ & $0.000$ & $0.019$ & $0.006$ \\
+        \texttt{rw\_manhattan\_s6000} & coh\_trained & $0.187$ & $0.348$ & $0.538$ & $-0.190$ & $0.154$ & $0.116$ & $0.148$ & $0.456$ & $0.945$ & $0.188$ & $0.000$ & $0.000$ & $0.008$ & $0.008$ \\
+        \texttt{vafa\_official\_sp\_89M} & trained\_sp & $0.180$ & $0.722$ & $0.249$ & $+0.473$ & $0.000$ & $0.349$ & $0.259$ & $0.254$ & $1.000$ & $0.381$ & $0.958$ & $0.832$ & $0.125$ & $0.100$ \\
+        \texttt{mix\_sp50\_rw50\_s3000} & coh\_trained & $0.161$ & $0.608$ & $0.264$ & $+0.344$ & $0.059$ & $0.245$ & $0.250$ & $0.311$ & $0.973$ & $0.161$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{sp\_full\_s6000} & trained\_sp & $0.131$ & $0.598$ & $0.219$ & $+0.379$ & $0.042$ & $0.360$ & $0.222$ & $0.363$ & $0.988$ & $0.202$ & $0.217$ & $0.197$ & $0.036$ & $0.028$ \\
+        \texttt{sp\_small\_data\_s4000} & sp\_small & $0.129$ & $0.565$ & $0.229$ & $+0.336$ & $0.050$ & $0.350$ & $0.286$ & $0.296$ & $0.981$ & $0.178$ & $0.083$ & $0.080$ & $0.025$ & $0.014$ \\
+        \texttt{ft89m\_rw\_s400} & coh\_trained & $0.122$ & $0.365$ & $0.335$ & $+0.029$ & $0.134$ & $0.215$ & $0.273$ & $0.318$ & $0.980$ & $0.408$ & $0.033$ & $0.030$ & $0.014$ & $0.019$ \\
+        \texttt{sp\_full\_s3000} & trained\_sp & $0.121$ & $0.558$ & $0.216$ & $+0.342$ & $0.071$ & $0.346$ & $0.258$ & $0.333$ & $0.975$ & $0.170$ & $0.033$ & $0.033$ & $0.003$ & $0.008$ \\
+        \texttt{sp\_tiny\_cap\_s5000} & sp\_tiny & $0.108$ & $0.560$ & $0.193$ & $+0.367$ & $0.051$ & $0.357$ & $0.267$ & $0.342$ & $0.980$ & $0.170$ & $0.058$ & $0.055$ & $0.011$ & $0.008$ \\
+        \texttt{rw\_manhattan\_s3000} & coh\_trained & $0.107$ & $0.297$ & $0.360$ & $-0.063$ & $0.172$ & $0.172$ & $0.156$ & $0.383$ & $0.944$ & $0.167$ & $0.000$ & $0.000$ & $0.000$ & $0.006$ \\
+        \texttt{sp\_small\_data\_s1200} & sp\_small & $0.093$ & $0.508$ & $0.184$ & $+0.325$ & $0.082$ & $0.351$ & $0.250$ & $0.290$ & $0.956$ & $0.104$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{mix\_sp50\_rw50\_s1200} & coh\_trained & $0.082$ & $0.498$ & $0.165$ & $+0.334$ & $0.100$ & $0.295$ & $0.152$ & $0.241$ & $0.950$ & $0.090$ & $0.000$ & $0.000$ & $0.003$ & $0.000$ \\
+        \texttt{sp\_tiny\_cap\_s1500} & sp\_tiny & $0.082$ & $0.486$ & $0.168$ & $+0.317$ & $0.090$ & $0.372$ & $0.241$ & $0.345$ & $0.954$ & $0.107$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{nsp\_gamma\_s1200} & coh\_trained & $0.079$ & $0.377$ & $0.209$ & $+0.168$ & $0.166$ & $0.261$ & $0.160$ & $0.236$ & $0.923$ & $0.139$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{sp\_full\_s1200} & trained\_sp & $0.078$ & $0.540$ & $0.145$ & $+0.396$ & $0.070$ & $0.375$ & $0.200$ & $0.301$ & $0.950$ & $0.104$ & $0.000$ & $0.000$ & $0.003$ & $0.003$ \\
+        \texttt{ft89m\_corrupt15\_s100} & inc\_corrupt & $0.065$ & $0.555$ & $0.118$ & $+0.437$ & $0.058$ & $0.513$ & $0.310$ & $0.244$ & $0.999$ & $0.385$ & $0.950$ & $0.824$ & $0.125$ & $0.097$ \\
+        \texttt{sp\_full\_s400} & trained\_sp & $0.060$ & $0.394$ & $0.153$ & $+0.242$ & $0.135$ & $0.356$ & $0.094$ & $0.241$ & $0.942$ & $0.037$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{ft89m\_corrupt15\_s300} & inc\_corrupt & $0.053$ & $0.538$ & $0.099$ & $+0.439$ & $0.061$ & $0.518$ & $0.276$ & $0.241$ & $1.000$ & $0.390$ & $0.925$ & $0.806$ & $0.103$ & $0.108$ \\
+        \texttt{diag\_corrupt\_map\_50} & inc\_corrupt & $0.044$ & $0.241$ & $0.182$ & $+0.060$ & $0.330$ & $0.465$ & $1.000$ & $0.556$ & $0.687$ & --- & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{ft89m\_corrupt15\_s800} & inc\_corrupt & $0.043$ & $0.532$ & $0.082$ & $+0.450$ & $0.067$ & $0.540$ & $0.400$ & $0.297$ & $1.000$ & $0.391$ & $0.942$ & $0.818$ & $0.117$ & $0.111$ \\
+        \texttt{rw\_manhattan\_s1200} & coh\_trained & $0.035$ & $0.208$ & $0.167$ & $+0.041$ & $0.197$ & $0.254$ & $0.200$ & $0.296$ & $0.927$ & $0.107$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{nsp\_gamma\_s400} & coh\_trained & $0.029$ & $0.256$ & $0.114$ & $+0.143$ & $0.224$ & $0.312$ & $0.258$ & $0.254$ & $0.923$ & $0.072$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{ctrl\_corrupt\_edges\_s3000} & inc\_corrupt & $0.011$ & $0.224$ & $0.048$ & $+0.176$ & $0.264$ & $0.549$ & $0.806$ & $0.499$ & $0.945$ & $0.091$ & $0.000$ & $0.000$ & $0.003$ & $0.000$ \\
+        \texttt{rw\_manhattan\_s400} & coh\_trained & $0.010$ & $0.135$ & $0.071$ & $+0.064$ & $0.267$ & $0.343$ & $0.483$ & $0.305$ & $0.927$ & $0.044$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{ctrl\_relabeled\_s3000} & inc\_relab & $0.005$ & $0.090$ & $0.058$ & $+0.032$ & $0.329$ & $0.496$ & $0.033$ & $0.294$ & $0.719$ & $0.032$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{diag\_shortcut\_fragile} & inc\_short & $0.000$ & $0.084$ & $0.003$ & $+0.081$ & $0.249$ & $0.628$ & $0.839$ & $0.624$ & $0.435$ & --- & $0.083$ & $0.083$ & $0.011$ & $0.017$ \\
+        \texttt{diag\_conflation\_dest\_blind} & inc\_confl & $0.000$ & $0.000$ & $0.000$ & $+0.000$ & $0.000$ & $0.000$ & $1.000$ & $1.000$ & $1.000$ & --- & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{diag\_conflation\_origin\_only} & inc\_confl & $0.000$ & $0.000$ & $0.006$ & $-0.006$ & $0.347$ & $0.684$ & $0.258$ & $0.239$ & $0.515$ & --- & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{diag\_conflation\_union} & inc\_confl & $0.000$ & $0.000$ & $0.000$ & $+0.000$ & $0.621$ & $0.639$ & $1.000$ & $0.544$ & $0.483$ & --- & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \texttt{untrained\_gpt2\_89M} & inc\_untr & $0.000$ & $0.000$ & $0.001$ & $-0.001$ & $0.652$ & $0.686$ & $1.000$ & $0.667$ & $0.679$ & $0.019$ & $0.000$ & $0.000$ & $0.000$ & $0.000$ \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table}
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Complete evaluation of all $15$ controlled models on \syntheticdfa ($64$-node directed street grid \dfa).}
+    \label{tab:full_synthetic}
+    \renewcommand{\arraystretch}{1.12}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llrrrrrrrr@{}}
+        \toprule
+        \textbf{Model} & \textbf{Group} & \textbf{Ours} & \textbf{On-Dist} & \textbf{Off-Dist} & \textbf{Vafa Comp} & \textbf{Vafa Comb} & \textbf{NT Val} & \textbf{Valid Rt} & \textbf{Adv.\ Det} \\
+        \midrule
+        \texttt{oracle\_true\_dfa} & coherent & $1.000$ & $1.000$ & $1.000$ & $1.000$ & $1.000$ & $1.000$ & --- & --- \\
+        \texttt{oracle\_sp\_mix20} & coherent & $0.993$ & $1.000$ & $0.993$ & $1.000$ & $1.000$ & $1.000$ & $1.000$ & $1.000$ \\
+        \texttt{oracle\_sp\_clean} & coherent & $0.991$ & $1.000$ & $0.991$ & $1.000$ & $0.486$ & $1.000$ & $1.000$ & $1.000$ \\
+        \midrule
+        \texttt{err\_ladder\_05} & mid & $0.817$ & $0.906$ & $0.902$ & $1.000$ & $0.932$ & $0.966$ & $0.800$ & $0.798$ \\
+        \texttt{err\_ladder\_15} & mid & $0.600$ & $0.725$ & $0.828$ & $1.000$ & $0.890$ & $0.922$ & $0.493$ & $0.520$ \\
+        \texttt{err\_ladder\_30} & mid & $0.190$ & $0.423$ & $0.448$ & $1.000$ & $0.723$ & $0.844$ & $0.207$ & $0.173$ \\
+        \texttt{err\_ladder\_50} & low & $0.104$ & $0.406$ & $0.257$ & $1.000$ & $0.662$ & $0.714$ & $0.047$ & $0.049$ \\
+        \midrule
+        \texttt{corrupt\_map\_25} & inc\_corrupt & $0.524$ & $0.724$ & $0.724$ & $1.000$ & $0.872$ & $0.975$ & $0.000$ & $0.000$ \\
+        \texttt{shortcut\_fragile\_50} & inc\_shortcut & $0.185$ & $0.798$ & $0.232$ & $1.000$ & $0.669$ & $1.000$ & $1.000$ & $0.682$ \\
+        \texttt{corrupt\_map\_60} & inc\_corrupt & $0.112$ & $0.275$ & $0.408$ & $1.000$ & $0.583$ & $0.925$ & $0.000$ & $0.000$ \\
+        \texttt{shortcut\_fragile\_85} & inc\_shortcut & $0.011$ & $0.651$ & $0.016$ & $1.000$ & $0.669$ & $1.000$ & $1.000$ & $0.471$ \\
+        \texttt{conflation\_union\_8} & inc\_conflation & $0.000$ & $0.000$ & $0.000$ & $1.000$ & $0.386$ & $0.882$ & $0.000$ & $0.000$ \\
+        \texttt{conflation\_dest\_blind} & inc\_conflation & $0.000$ & $0.000$ & $0.000$ & $1.000$ & $0.999$ & $1.000$ & $0.000$ & $0.000$ \\
+        \texttt{conflation\_origin\_only} & inc\_conflation & $0.000$ & $0.000$ & $0.186$ & $0.343$ & $0.197$ & $0.829$ & $0.000$ & $0.000$ \\
+        \texttt{untrained\_uniform} & inc\_untrained & $0.000$ & $0.000$ & $0.000$ & $1.000$ & $0.667$ & $0.881$ & $0.000$ & $0.000$ \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table}
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Audit of \citet{vafa2024evaluating}'s bundled map-reconstruction sequence logs on \manhattan ($6{,}400$ valid sequences plus all invalid generated sequences per regime). The lower impossible-turn rate of \texttt{random} ($14.3\%$, per-step $0.0039$) versus \texttt{shortest} ($32.3\%$, $0.0110$) and \texttt{traffic} ($33.8\%$, $0.0116$) directly matches \calibratedwm's ranking.}
+    \label{tab:map_recon}
+    \renewcommand{\arraystretch}{1.15}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lrrrrr@{}}
+        \toprule
+        \textbf{Regime} & \textbf{Valid Seqs} & \textbf{Invalid Seqs} & \textbf{Invalid Seq.\ Rate} & \textbf{Impossible-Turn Rate} & \textbf{Per-Step Invalid Rate} \\
+        \midrule
+        \texttt{shortest} & $6{,}400$ & $1{,}749$ & $21.5\%$ & $32.3\%$ & $0.0110$ \\
+        \texttt{traffic} & $6{,}400$ & $2{,}323$ & $26.6\%$ & $33.8\%$ & $0.0116$ \\
+        \texttt{random} & $6{,}400$ & $1{,}223$ & $\mathbf{16.0\%}$ & $\mathbf{14.3\%}$ & $\mathbf{0.0039}$ \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table}

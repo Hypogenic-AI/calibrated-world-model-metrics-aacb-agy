@@ -1,0 +1,32 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\para{Is the accuracy-versus-compression gap a metric artifact or a real world-model failure?}
+Our results show that the answer depends decisively on the training distribution, and that conflating the two regimes led to misleading conclusions in prior work.
+For models trained with broad state coverage---such as \citet{vafa2024evaluating}'s official $1.5$B random-walks checkpoint---the low Myhill-Nerode compression scores under default horizons and thresholds are overwhelmingly a \textbf{binary-metric artifact}: once graded continuation overlap and discounted invalid mass replace thresholded all-or-nothing suffix inclusion, the model scores $0.957$ ($0.964$ on-dist, $0.993$ off-dist, $0.000$ invalid mass), corroborating the mechanistic finding of \citet{beckmann2026world} that random-walks \taxigpt encodes an accurate internal map of \manhattan.
+For models trained solely on shortest paths, however, a substantial \textbf{genuine \ood failure} coexists with the metric artifact: \texttt{vafa\_official\_sp\_89M} maintains strong on-distribution coherence ($0.722$, $0.000$ invalid mass) but collapses under strictly off-shortest-path detours ($0.249$, $+0.473$ detour gap, $0.349$ raw invalid mass), directly matching its $10.0\%$ adversarial detour success.
+Reporting \ondistwm and \offdistwm side by side prevents both false negatives (dismissing coherent models like $1.5$B RW) and false positives (trusting detour-fragile shortcuts or corrupted models because next-token legality reads $1.000$).
+
+\para{Why unbiased regime-level survival matters mathematically.}
+Our development of \calibratedwm revealed three subtle loopholes that arise whenever graded world-model metrics are normalized naively:
+(1) \emph{Per-prefix Jensen bias}: clamping survival per prefix before averaging inflates sharp wrong-action collapses (turning a zero-knowledge sharp one-hot policy from $0.000$ to $0.11$--$0.35$ and inflating \texttt{shortcut\_fragile\_85} by $4.3\times$);
+(2) \emph{Clipping-saturation inflation}: multiplying state distinction by valid mass \emph{inside} the per-pair clip $\min(\cdot, \tilde{d}^*_i)$ allows partially invalid models with sharp distributions ($\tilde{d}_{\mathrm{raw}, i} \gg \tilde{d}^*_i$) to recover full $1.0$ credit; and
+(3) \emph{On-distribution anchor leakage}: pairing an off-distribution prefix against a clean on-distribution anchor $[q, d]$ under a symmetric product $\rho_1 \rho_2$ reduces quadratic $(1-\beta)^2$ grounding to linear $(1-\beta)^1$.
+Unifying all three pillars under rollout-matched unbiased regime-level survival $\rho(\bar{\mu}, \bar{\mu}_{\mathrm{unif}})$---applied via $\rhomin^2$ in Pillar 2, $(\rho_1 \rho_2)$ outside the clip in Pillar 3a, and $\rhoterm^2$ in Pillar 3b---closes all three loopholes at zero extra model queries, widening our \manhattan worst-case gap $6\times$ (from $+0.007$ to $+0.042$), advancing \softmn to $\text{AUROC} = 1.000$, and driving \texttt{shortcut\_fragile\_85} down to $0.011$ on \syntheticdfa and $0.000$ on \manhattan.
+
+\para{Why binary compression inverts controls.}
+The stark $\text{AUROC} = 0.333$ of \vafacomp on \manhattan has a simple mechanistic cause: checking $\forall t, P_m(a_t \mid s) > \epsilon$ rewards high-entropy policies that smear probability above $\epsilon = 0.01$ across all $9$ action tokens.
+Consequently, untrained \gpttwo ($1.000$), $50\%$ corrupted maps ($1.000$), union state conflation ($1.000$), and $30\%$ edge-corrupted \gpttwo ($0.806$) all outscore well-trained coherent models such as \texttt{ft89m\_mix\_sp\_rw\_s1500} ($0.067$), whose sharper distributions place less than $0.01$ mass on suboptimal valid turns.
+Replacing thresholded support checks with valid-masked continuation overlap, chance-calibrated invalid mass, and false-positive-corrected distinction eliminates every one of these inversions simultaneously.
+
+\para{Limitations.}
+We note four limitations of our study.
+First, our large-scale neural evaluation focuses on a single real-world domain (\manhattan street navigation) alongside the controlled $64$-node \syntheticdfa benchmark; although \calibratedwm is domain-agnostic for any black-box \dfa navigation world, validating it on additional domains such as Othello-GPT (whose public weights returned HTTP $404$ during data gathering) and symbolic logic puzzles remains important future work.
+Second, \citet{vafa2024evaluating}'s official $1.5$B noisy-shortest-paths checkpoint exceeded public Google Drive download quotas; we mitigated this by training both $12$M from-scratch (\texttt{nsp\_gamma}) and $89$M fine-tuned (\texttt{ft89m\_nsp}) noisy-shortest-paths checkpoints directly on \manhattan.
+Third, because the unbatched baseline implementation requires $\sim 21{,}000$ forward passes per call, sweeping all $16$ hyperparameter points on the $1.5$B \gpttwo XL model used $8$ trials for the Vafa baseline (while running full exact \calibratedwm at every point and full $30$--$35$ trial baselines on all five other swept models and the entire $41$-model benchmark).
+Fourth, our $6{,}000$-step $12$M from-scratch models remain in the early-to-mid convergence regime ($0$--$22\%$ valid routes), which we complemented with the $10$ fine-tuned $89$M checkpoints and two official models spanning $92$--$98\%$ valid routes.
+
+\para{Broader implications.}
+Reliable black-box world-model evaluation is vital for auditing planning agents before deployment.
+Because \calibratedwm runs in milliseconds on CPU using only next-token probability queries and separates on-distribution competence from \ood detour coherence, practitioners can use it to detect Potemkin shortcuts, verify data-mixture interventions (\eg adding random-walk coverage during fine-tuning), and select checkpoints without expensive white-box probing or repeated fine-tuning.
+At the same time, passing a behavioral world-model metric should be viewed as a necessary soundness and consistency check rather than a complete safety guarantee outside the modeled automaton.

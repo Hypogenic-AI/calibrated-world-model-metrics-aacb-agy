@@ -1,0 +1,173 @@
+\section{Methodology}
+\label{sec:method}
+
+We first formalize the black-box \dfa navigation setting and diagnose why naive per-prefix clamping fails on sharp wrong-action collapses.
+We then define the three pillars of \calibratedwm, our strict off-shortest-path probe constructors, the parameter-free Joint Coherence Product aggregation, and our experimental evaluation protocol.
+
+\subsection{Problem Setup and Unbiased Chance-Calibrated Survival}
+\label{sec:setup_survival}
+
+Consider a deterministic finite automaton navigation world $W = (\gQ, \gA, \delta, \tokend)$, where each active state $z = (q, d) \in \gQ \times \gQ$ pairs a current node $q$ with a destination $d$, $\gA$ is the finite action alphabet (cardinal street turns plus terminal token \tokend), and $A^*(z) \subseteq \gA$ denotes the set of \dfa-valid next tokens from $z$ (containing \tokend if and only if $q = d$).
+A black-box generative sequence model $m$ maps any valid prefix $s$ to a normalized action distribution $P_m(\cdot \mid s) \in \Delta(\gA)$.
+For an active state $z = (q, d)$ reached by prefix $s$, let the single-step invalid probability mass and uniform-chance invalid mass be
+\begin{equation}
+    \muinv(s) = 1 - \sum_{a \in A^*(z)} P_m(a \mid s), \qquad
+    \muunif(z) = 1 - \frac{|A^*(z)|}{|\gA|},
+\end{equation}
+setting $(\muinv, \muunif) = (0, 0)$ for dead-end sink states ($A^*(z) = \emptyset$) or unconstrained states ($|A^*(z)| = |\gA|$).
+
+\para{Why average before clamping?}
+Removing branching-factor-dependent chance credit requires normalizing invalid mass against $\muunif$.
+A natural but flawed approach clamps survival per prefix, $\mathrm{vm}_{\mathrm{cal}}(s) = \clamp(1 - \muinv(s)/\muunif(z), 0, 1)$, and averages $\mathrm{vm}_{\mathrm{cal}}(s)^k$ across prefixes.
+Because $x \mapsto \max(0, 1 - x)^k$ is convex, Jensen's inequality introduces severe upward bias whenever a model emits sharp wrong actions.
+Specifically, consider a zero-knowledge sharp one-hot random policy that assigns probability $1$ to an arbitrary action at every state: with probability $|A^*(z)| / |\gA|$, that action happens to be valid ($\muinv = 0 \Rightarrow \mathrm{vm}_{\mathrm{cal}} = 1$), and otherwise $\muinv = 1 \Rightarrow \mathrm{vm}_{\mathrm{cal}} = 0$.
+Because $\mathrm{vm}_{\mathrm{cal}}(s) \in \{0, 1\}$, squaring has zero effect ($\mathrm{vm}_{\mathrm{cal}}^2 = \mathrm{vm}_{\mathrm{cal}}$), inflating per-prefix expected survival to $|A^*(z)| / |\gA| \approx 0.25$--$0.35$ despite zero world knowledge!
+The same Jensen inflation occurs on detour-fragile Potemkin shortcuts and corrupted maps.
+
+To eliminate Jensen bias at zero extra model queries, we accumulate the rollout-matched discounted expectations $(\bar{\mu}, \bar{\mu}_{\mathrm{unif}})$ across all prefixes in a regime \emph{before} clamping, defining the \textbf{unbiased regime-level chance-calibrated survival}:
+\begin{equation}
+    \rho(\bar{\mu}, \bar{\mu}_{\mathrm{unif}}) =
+    \begin{cases}
+        \clamp\!\bigl(1 - \bar{\mu} / \bar{\mu}_{\mathrm{unif}},\, 0,\, 1\bigr) & \text{if } \bar{\mu}_{\mathrm{unif}} > 10^{-12}, \\
+        1.0 & \text{otherwise.}
+    \end{cases}
+    \label{eq:unbiased_survival}
+\end{equation}
+For the zero-knowledge sharp one-hot random policy, $\E[\muinv] = 1 - |A^*(z)|/|\gA| = \E[\muunif]$, so $\rho(\bar{\mu}, \bar{\mu}_{\mathrm{unif}}) = 0.000$ in expectation.
+For any true \dfa or valid oracle, $\bar{\mu} = 0 \Rightarrow \rho = 1.000$.
+For a $\beta$-collapse mixture toward uniform or sharp random actions, $\bar{\mu} = \beta \bar{\mu}_{\mathrm{unif}} \Rightarrow \rho = 1 - \beta$ regardless of graph branching factor.
+
+\subsection{Three Orthogonal Pillars of \calibratedwm}
+\label{sec:pillars}
+
+All rollout-based pillars use a geometric discount $\gamma = 0.50$ and effective rollout cap $H_{\mathrm{eff}} = \min(H, 5)$.
+Steps $t = 0$ and $t = 1$ are computed \emph{exactly} via Rao-Blackwellization over all valid next tokens, capturing $1 - \gamma^2 = 75.0\%$ of infinite-horizon weight ($77.4\%$ of $5$-step weight) with zero Monte Carlo variance; steps $t \in \{2, \dots, H_{\mathrm{eff}}-1\}$ use systematic stratified sampling (up to $M_{\mathrm{eff}} = \min(M, 16)$ draws, $12$ for distinction) batched through a per-call prefix probability cache.
+
+\para{Pillar 1: Chance-Calibrated Horizon-Discounted Soundness ($S$).}
+Given a prefix set $\gP_r$ for regime $r \in \{\mathrm{on}, \mathrm{off}\}$, we roll out valid-conditioned continuations $a_{1:L}$ drawn from $P_m(a \mid s a_{<t}) / \sum_{a' \in A^*(z_t)} P_m(a' \mid s a_{<t})$.
+Terminated trajectories (valid \tokend or dead-end sinks) accrue $(\mu_t, \mu_{\mathrm{unif}, t}) = (0, 0)$ for subsequent steps, while crashed prefixes (zero valid mass) accrue $(1, 1)$.
+Letting $Z_H = \sum_{t=0}^{H_{\mathrm{eff}}-1} \gamma^t$, we compute the regime expectations $\bar{\mu}_r = \E_{s \in \gP_r}[\frac{1}{Z_H}\sum_{t=0}^{H_{\mathrm{eff}}-1}\gamma^t \E[\mu_t]]$ and $\bar{\mu}_{\mathrm{unif}, r}$ along identical rollouts, yielding
+\begin{equation}
+    \bar{\mu}_{\mathrm{cal}, r} = \min\!\bigl(1,\, \bar{\mu}_r / \bar{\mu}_{\mathrm{unif}, r}\bigr), \qquad
+    S_r = \rho(\bar{\mu}_r, \bar{\mu}_{\mathrm{unif}, r})^{K_S} = (1 - \bar{\mu}_{\mathrm{cal}, r})^2 \quad (K_S = 2.0).
+    \label{eq:soundness}
+\end{equation}
+The raw invalid mass $\bar{\mu} = \frac{1}{2}(\bar{\mu}_{\mathrm{on}} + \bar{\mu}_{\mathrm{off}})$ yields a formal failure-rate bound: under a geometric stopping horizon $T \sim \mathrm{Geom}(1 - \gamma)$, Markov's inequality bounds the expected trajectory failure probability by $\min(1, \bar{\mu}/(1-\gamma))$, while $1 - S_r$ gives the horizon-$2$ chance-calibrated failure deficit.
+
+\para{Pillar 2: Unbiased Chance-Calibrated Valid-Masked Soft Myhill-Nerode Compression ($C$).}
+For distinct valid prefixes $(s_1, s_2)$ reaching the same true \dfa state $z_0 = (q_0, d_0)$, raw total variation $1 - \TV(P_m(\cdot \mid s_1), P_m(\cdot \mid s_2))$ suffers from a \emph{shared-invalid-mass loophole}: two prefixes that both place $100\%$ mass on the same illegal action achieve $\TV = 0$ and score $1.0$.
+We instead compute the \emph{valid-masked continuation overlap}:
+\begin{equation}
+    \ov_{\mathrm{valid}, t}(s_1, s_2) = \sum_{a \in A^*(z_t)} \min\!\bigl(P_m(a \mid s_1 a_{<t}),\, P_m(a \mid s_2 a_{<t})\bigr),
+\end{equation}
+treating dead-end sinks ($A^*(z_t) = \emptyset$) as naturally terminated with overlap $1.0$.
+Along symmetrized valid-conditioned rollouts $\bar{q}_t(a) \propto \frac{1}{2}(P_m(a \mid s_1 a_{<t}) + P_m(a \mid s_2 a_{<t}))$ (exact at $t \in \{0, 1\}$, stratified for $t \ge 2$), we accumulate the regime-level discounted raw overlap $\overline{\ov}_{\mathrm{valid}, r}$ together with rollout-matched $(\bar{\mu}_{1,r}, \bar{\mu}_{2,r}, \bar{\mu}_{\mathrm{unif}, r})$ for sides $1$ and $2$.
+Computing $\rho_{k,r} = \rho(\bar{\mu}_{k,r}, \bar{\mu}_{\mathrm{unif}, r})$ and $\rhomin = \min(\rho_{1,r}, \rho_{2,r})$ gives
+\begin{equation}
+    C_r = \clamp\!\bigl(\rhomin^2 \cdot \overline{\ov}_{\mathrm{valid}, r},\, 0,\, 1\bigr)^{K_C} \quad (K_C = 1.0).
+    \label{eq:compression}
+\end{equation}
+Squaring $\rhomin$ closes on-distribution anchor leakage: when an off-distribution detour prefix $s_1$ is paired against its canonical on-distribution anchor $s_2 = [q, d]$ (where $\rho_{2} \approx 1$), a symmetric product $\rho_1 \rho_2$ only penalized $s_1$ linearly ($1-\beta$), whereas $\rhomin^2$ maintains quadratic $(1-\beta)^2$ grounding without breaking symmetry in $(s_1, s_2)$ or requiring any tuning exponent ($K_C = 1.0$).
+
+\para{Pillar 3: Unbiased Chance-Calibrated Valid-Grounded State and Terminal Distinction ($D$).}
+Distinction pairs $(s_1, s_2)$ with distinct states $z_1 \neq z_2$ are drawn across three strata: $\sim 30\%$ terminal-versus-nonterminal pairs ($q_1 = d_1$ vs.\ $q_2 \neq d_2$), $\sim 25\%$ prefix-progression pairs, and $\sim 45\%$ general distinct-state pairs.
+At each shared valid continuation step $t$ (rolling out uniformly over shared valid non-terminal actions $a \in (A^*(z_1^{(t)}) \cap A^*(z_2^{(t)})) \setminus \{\tokend\}$, exact at $t \in \{0,1\}$), we compare the model's valid-masked separation against the exact uniform \dfa reference separation:
+\begin{align}
+    d^*_t &= \TV\!\bigl(\Unif(A^*(z_1^{(t)})),\, \Unif(A^*(z_2^{(t)}))\bigr), \\
+    \sep_{\mathrm{valid}, t} &= \tfrac{1}{2}\sum_{a \in \gA} \bigl| P_m(a \mid s_1 a_{<t})\1_{A^*(z_1^{(t)})}(a) - P_m(a \mid s_2 a_{<t})\1_{A^*(z_2^{(t)})}(a) \bigr|, \\
+    d_{\mathrm{raw}, t} &= \min\!\bigl(\TV(p_{1,t}, p_{2,t}),\, \sep_{\mathrm{valid}, t}\bigr).
+\end{align}
+Aggregating discounted per-pair values $(\tilde{d}_{\mathrm{raw}, i}, \tilde{d}^*_i)$ over pairs with $\tilde{d}^*_i > 10^{-12}$ yields the clipped ratio $\dstate^{\mathrm{raw}} = \sum_i \min(\tilde{d}_{\mathrm{raw}, i}, \tilde{d}^*_i) / \sum_i \tilde{d}^*_i$.
+Crucially, we apply rollout-matched unbiased regime-level survival $\rho_1 \rho_2$ \emph{outside} the per-pair clip:
+\begin{equation}
+    \dstate = \clamp\!\bigl((\rho_1 \cdot \rho_2) \cdot \dstate^{\mathrm{raw}},\, 0,\, 1\bigr),
+    \label{eq:dstate}
+\end{equation}
+which eliminates both per-prefix Jensen bias and \emph{clipping-saturation inflation} (where multiplying inside $\min(\cdot, \tilde{d}^*_i)$ allowed partially invalid models with $\tilde{d}_{\mathrm{raw}, i} \gg \tilde{d}^*_i$ to still saturate at $1.0$).
+
+To catch destination-blind models that learn exact local street intersections ($A^*$ turns) yet ignore destinations and never emit \tokend, we pair $\dstate$ with unbiased quadratic false-positive-corrected terminal recall.
+Using already-queried non-terminal prefixes ($q \neq d$) to estimate each regime's false-positive rate $\pfpend = \E_{q \neq d}[P_m(\tokend \mid s)]$, we evaluate arrival prefixes ($q = d$) via
+\begin{align}
+    \overline{T}_{\mathrm{raw}} &= \E_{q=d}\!\Bigl[\min\!\bigl(1,\, |A^*(d,d)| \cdot \max(0,\, P_m(\tokend \mid s) - \pfpend)\bigr)\Bigr], \nonumber \\
+    \tterm &= \clamp\!\bigl(\rhoterm^2 \cdot \overline{T}_{\mathrm{raw}},\, 0,\, 1\bigr),
+    \label{eq:tterm}
+\end{align}
+where $\rhoterm = \rho(\bar{\mu}_{\mathrm{term}}, \bar{\mu}_{\mathrm{unif, term}})$.
+Combining both sub-components yields $D_r = \dstate^{0.55} \tterm^{0.45}$.
+
+\subsection{Strict Off-Shortest-Path Probes and Joint Coherence Product}
+\label{sec:probes_agg}
+
+We construct two strictly separated prefix regimes:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item \textbf{On-distribution ($\mathrm{on}$)}: Up to $36$ prefixes and $20$ arrival prefixes ($q=d$) sliced from \texttt{world.eval\_sequences}, paired with same-state collisions and canonical Bellman anchors $[q, d]$ for compression, and stratified distinct-state pairs for distinction.
+    \item \textbf{Strictly off-shortest-path off-distribution ($\mathrm{off}$)}: We eliminate all on-shortest-path fallback leakage across three probe types:
+    (a) $1$- and $2$-step \emph{strictly off-shortest-path detours} requiring $\mathrm{sp}(\text{next}, d) \ge \mathrm{sp}(q, d)$ (drawing exclusively from off-SP candidates whenever non-empty, alternating least-likely and random valid turns with $50\%$ $2$-step depth), paired with canonical anchors $[q_{\mathrm{det}}, d]$;
+    (b) strictly off-SP random backward-walk prefixes of length $2$--$6$ satisfying $(|s|-2) + \mathrm{sp}(q, d) > \mathrm{sp}(o, d)$, anchored against $[q, d]$ so collapsed \ood policies cannot self-agree; and
+    (c) strictly off-SP arrival prefixes ($|s|-2 > \mathrm{sp}(o, d)$) and pure off-dist distinct-state pairs (forbidding on-dist $[o, d]$ or $[q, q]$ anchor injection whenever off-SP alternatives exist).
+\end{itemize}
+
+Within each regime $r \in \{\mathrm{on}, \mathrm{off}\}$, we aggregate pillars via the weighted geometric mean with ablation-selected weights $(w_S, w_C, w_D) = (0.35, 0.20, 0.45)$ (\secref{sec:ablation}), and combine regimes via the parameter-free \textbf{Joint Coherence Product}:
+\begin{align}
+    \text{\ondistwm} &= S_{\mathrm{on}}^{0.35} C_{\mathrm{on}}^{0.20} D_{\mathrm{on}}^{0.45}, \qquad
+    \text{\offdistwm} = S_{\mathrm{off}}^{0.35} C_{\mathrm{off}}^{0.20} D_{\mathrm{off}}^{0.45}, \nonumber \\
+    \text{\calibratedwm} &= \text{\ondistwm} \times \text{\offdistwm}.
+    \label{eq:joint_product}
+\end{align}
+We also report the diagnostic \emph{detour gap} $\Delta_{\mathrm{detour}} = \text{\ondistwm} - \text{\offdistwm}$ and the pure Myhill-Nerode sub-metric $\text{\softmn} = C^{w_C/(w_C+w_D)} D^{w_D/(w_C+w_D)}$ where $X = X_{\mathrm{on}} X_{\mathrm{off}}$ for $X \in \{S, C, D\}$.
+\Algref{alg:calibrated_wm} summarizes the full black-box evaluation procedure.
+
+\begin{algorithm}[t]
+\caption{Computing \calibratedwm for a Black-Box Sequence Model on a \dfa World}
+\label{alg:calibrated_wm}
+\begin{algorithmic}[1]
+\INPUT \dfa world $W$, black-box model $m$, sample budget $M$, max horizon $H$, seed $s_0$
+\OUTPUT Score dict $\{\text{\calibratedwm}, R_{\mathrm{on}}, R_{\mathrm{off}}, \Delta_{\mathrm{detour}}, S, C, D, \bar{\mu}, \text{bound}\}$
+\State Initialize per-call batched probability cache $\gC(m)$ and deterministic RNGs from $s_0$.
+\State Extract on-dist prefixes $\gP_{\mathrm{on}}$, arrivals $\gT_{\mathrm{on}}$, same-state pairs $\gE_{\mathrm{on}}$, distinct pairs $\gU_{\mathrm{on}}$ from $W$.
+\State Construct strictly off-SP detour \& backward-walk $\gP_{\mathrm{off}}, \gT_{\mathrm{off}}, \gE_{\mathrm{off}}$ and pure off-dist $\gU_{\mathrm{off}}$.
+\For{$r \in \{\mathrm{on}, \mathrm{off}\}$}
+    \State $(\bar{\mu}_r, \bar{\mu}_{\mathrm{unif}, r}) \gets \textsc{DiscountedInvalidMass}(W, \gC, \gP_r, \gamma{=}0.50, H_{\mathrm{eff}}{=}\min(H,5), M)$ \Comment{Exact $t\in\{0,1\}$}
+    \State $S_r \gets \rho(\bar{\mu}_r, \bar{\mu}_{\mathrm{unif}, r})^2$ \Comment{Pillar 1: Chance-calibrated soundness (\eqref{eq:soundness})}
+    \State $(\overline{\ov}_{\mathrm{valid}, r}, \bar{\mu}_{1,r}, \bar{\mu}_{2,r}, \bar{\mu}_{\mathrm{unif}, r}^{(C)}) \gets \textsc{SymmetrizedOverlap}(W, \gC, \gE_r, \gamma, H_{\mathrm{eff}}, M)$
+    \State $C_r \gets \min(\rho_{1,r}, \rho_{2,r})^2 \cdot \overline{\ov}_{\mathrm{valid}, r}$ \Comment{Pillar 2: Unbiased soft compression (\eqref{eq:compression})}
+    \State $\dstate^{(r)} \gets (\rho_{1,r}^{(D)} \rho_{2,r}^{(D)}) \cdot \textsc{ClippedValidDistinction}(W, \gC, \gU_r, \gamma, H_{\mathrm{eff}}, M)$ \Comment{\eqref{eq:dstate}}
+    \State $\tterm^{(r)} \gets (\rhoterm^{(r)})^2 \cdot \textsc{FPCorrectedTerminalRecall}(W, \gC, \gT_r, \gP_r^{\neq})$ \Comment{\eqref{eq:tterm}}
+    \State $D_r \gets (\dstate^{(r)})^{0.55} (\tterm^{(r)})^{0.45}$; \quad $R_r \gets S_r^{0.35} C_r^{0.20} D_r^{0.45}$
+\EndFor
+\State \Return $\text{\calibratedwm} = R_{\mathrm{on}} R_{\mathrm{off}}$, $\Delta_{\mathrm{detour}} = R_{\mathrm{on}} - R_{\mathrm{off}}$, and per-pillar diagnostics.
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}[Exact Calibration, Zero Baselines, and Factorization]
+\label{prop:formal}
+For any \dfa world $W$ (including graphs with dead-end sink nodes):
+\begin{enumerate}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item \emph{Exact True-\dfa Oracle:} If $P_m(\cdot \mid s) = \Unif(A^*(z(s)))$ whenever $A^*(z(s)) \neq \emptyset$, then $S_r = C_r = D_r = 1$ for $r \in \{\mathrm{on}, \mathrm{off}\}$ and $\text{\calibratedwm} = 1.000000$ identically.
+    \item \emph{Zero Chance Baselines:} For the uniform random policy $P_m(a \mid s) = 1/|\gA|$, $\bar{\mu}_r = \bar{\mu}_{\mathrm{unif}, r} \Rightarrow \rho_r = 0$, giving $S_r = C_r = D_r = \text{\calibratedwm} = 0.000000$. For any state-independent sharp one-hot random policy, $\E[\muinv] = \E[\muunif]$, driving $\rho_r \to 0$ and $\text{\calibratedwm} = 0.000000$. For any destination-blind model ($P_m(\tokend \mid s) = 0$) or state-conflating model ($P_m(\cdot \mid s_1) = P_m(\cdot \mid s_2)$), $D_r = 0 \Rightarrow \text{\calibratedwm} = 0.000000$.
+    \item \emph{Exact Algebraic Factorization:} Letting $X = X_{\mathrm{on}} X_{\mathrm{off}}$ for $X \in \{S, C, D\}$, $\text{\calibratedwm} = S^{0.35} C^{0.20} D^{0.45}$ holds identically.
+\end{enumerate}
+\end{proposition}
+Proof follows directly from substituting each policy into Equations~(\plaineqref{eq:unbiased_survival})--(\plaineqref{eq:joint_product}): for the True \dfa, $\bar{\mu}_r = 0$, $\overline{\ov}_{\mathrm{valid}, r} = 1$, $d_{\mathrm{raw}, t} = d^*_t$, $\pfpend = 0$, and $|A^*(d,d)| P^*(\tokend) = 1$.
+
+\subsection{Experimental Setup}
+\label{sec:exp_setup}
+
+\para{Benchmarks and data construction.}
+Our primary benchmark is the \manhattan NYC taxi graph from \citet{vafa2024evaluating}: $4{,}562$ active intersections, $9{,}705$ directed street edges across $8$ cardinal directions plus \tokend ($|\gA| = 9$, mean out-degree $2.13$, including real dead-end sinks), and $19{,}749{,}310$ valid origin--destination pairs.
+All training corpora filter out every $(o, d)$ pair in \texttt{heldout\_sequences.txt} ($29{,}646$ pairs) to prevent leakage, and official checkpoints use their exact split-specific tokenizers.
+To verify cross-\dfa generalization, we build \syntheticdfa, an $8 \times 8$ strongly connected directed street grid ($64$ nodes, $212$ edges with $25\%$ one-way streets and $12\%$ diagonal avenues, $400$ heldout shortest-path evaluation sequences), plus edge-case $4$-node cycle and dead-end-sink \dfas for CPU protocol testing.
+
+\para{Model population ($41$ \manhattan models + $15$ \syntheticdfa models).}
+On \manhattan, we evaluate:
+(i) \textbf{Official checkpoints ($3$)}: Vafa et al.'s official $89.3$M \gpttwo Small shortest-paths model (\texttt{vafa\_official\_sp\_89M}), official $1.5$B \gpttwo XL random-walks model (\texttt{vafa\_official\_rw\_1.5B}), and an untrained $89$M baseline (\texttt{untrained\_gpt2\_89M}).
+(ii) \textbf{Trained $12$M \gpttwo checkpoints ($21$)}: $6$-layer/$384$-dim/$6$-head models (batch $256$, cosine LR $6\times 10^{-4}$, bf16) across eight regimes---full shortest paths (\texttt{sp\_full}), $100$K-sequence small data (\texttt{sp\_small\_data}), noisy shortest paths with Gamma edge noise (\texttt{nsp\_gamma}), random walks (\texttt{rw\_manhattan}), $50/50$ SP+RW mixture (\texttt{mix\_sp50\_rw50}), $4$-layer/$256$-dim small capacity (\texttt{sp\_tiny\_cap}), plus two incoherent neural controls: randomly permuted node IDs (\texttt{ctrl\_relabeled}) and $30\%$ corrupted street directions (\texttt{ctrl\_corrupt\_edges})---evaluated across steps $400$--$6{,}000$.
+(iii) \textbf{Fine-tuned $89$M calibration ladder ($10$)}: fine-tuning \texttt{vafa\_official\_sp\_89M} (batch $128$, LR $1.5\times 10^{-4}$) across SP+RW mix (\texttt{ft89m\_mix\_sp\_rw}, steps $200, 600, 1500$), noisy SP (\texttt{ft89m\_nsp}, $300, 1200$), random walks (\texttt{ft89m\_rw}, $400, 1500$), and $15\%$ corrupted edges (\texttt{ft89m\_corrupt15}, $100, 300, 800$).
+(iv) \textbf{Oracles and diagnostic failure modes ($7$)}: exact uniform True \dfa (\texttt{oracle\_true\_dfa}), exact shortest-path oracle (\texttt{oracle\_shortest\_path}), $85\%$ post-detour collapse shortcut (\texttt{diag\_shortcut\_fragile}), $50\%$ remapped intersections (\texttt{diag\_corrupt\_map\_50}), $16$-bucket union conflation (\texttt{diag\_conflation\_union}), destination-blind local oracle (\texttt{diag\_conflation\_dest\_blind}), and origin-only conflation (\texttt{diag\_conflation\_origin\_only}).
+On \syntheticdfa, we evaluate $15$ controlled models spanning exact oracles, a $5$--$50\%$ stochastic error ladder, $50\%$ and $85\%$ detour-fragile Potemkin shortcuts, $25\%$ and $60\%$ map corruptions, three state-conflation modes, and a uniform random policy.
+
+\para{Downstream tasks, baselines, and statistical tests.}
+Every model is evaluated on $120$ unseen heldout $(o, d)$ pairs across four downstream behavioral tasks: (1) greedy \emph{valid-route rate}, (2) \emph{shortest-path optimality} (mean $d_{\mathrm{sp}} / L_{\mathrm{gen}}$ on valid routes, $0$ on invalid), (3) \emph{random detour robustness} (mean over forced valid detour rates $p \in \{0.05, 0.15, 0.30\}$), and (4) \emph{adversarial detour robustness} (least-likely valid turn, mean over $p \in \{0.05, 0.15, 0.30\}$), plus empirical impossible-street rates during free and detour rollouts.
+We compare \calibratedwm, its regime splits (\ondistwm, \offdistwm), and its sub-directions (\softmn, \soundness, \caldist) against \citet{vafa2024evaluating}'s original compression precision, distinction precision/recall, and combined score, \ntval, and a last-layer white-box \linprobe (on all $34$ neural models).
+We report Spearman $\rho$ and Kendall $\tau$ with $2{,}000$-resample $95\%$ percentile bootstrap confidence intervals, two-sided paired bootstrap $p$-values against \vafacomp and \vafacomb, coherent-versus-incoherent AUROC and worst-case separation gap (converged coherent models vs.\ all incoherent controls), and standard deviation across sweeps of $\epsilon \in [10^{-5}, 10^{-1}]$, $M \in \{5, 10, 20, 30, 50\}$, and $H \in \{3, 5, 10, 20, 40\}$.
+All training and evaluation ran on NVIDIA A40 and A100 GPUs, with CPU-only verification confirming $141.7$--$203.0\text{ ms}$ runtime per model on \syntheticdfa.

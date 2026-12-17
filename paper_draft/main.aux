@@ -1,0 +1,131 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{richens2024robust}
+\citation{mancoridis2025potemkin}
+\citation{toshniwal2022chess,li2023emergent}
+\citation{nanda2023emergent}
+\citation{vafa2024evaluating}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\citation{vafa2024evaluating}
+\citation{beckmann2026world}
+\citation{balogh2026verification}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Decomposition of the accuracy-versus-compression disconnect across $10$ representative \textsc  {Manhattan}\xspace  models. \textsc  {Vafa Comp.}\xspace  assigns $1.000$ to Untrained \textsc  {GPT-2}\xspace  and $0.839$ to Detour Shortcut while penalizing fine-tuned \textsc  {FT Mix (89M)} ($0.067$). By contrast, \textsc  {CalibratedWM}\xspace  separates on-distribution competence (\textsc  {On-Dist WM}\xspace  ) from off-distribution detour coherence (\textsc  {Off-Dist WM}\xspace  ): Official RW $1.5$B is coherent in both regimes ($0.964$ on-dist, $0.993$ off-dist), whereas Official SP $89$M shows a $+0.473$ detour gap ($0.722$ vs.\ $0.249$) that mirrors its $10.0\%$ empirical adversarial detour success, and all incoherent controls collapse near zero.}}{2}{figure.caption.2}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:gap_decomposition}{{1}{2}{Decomposition of the accuracy-versus-compression disconnect across $10$ representative \manhattan models. \vafacomp assigns $1.000$ to Untrained \gpttwo and $0.839$ to Detour Shortcut while penalizing fine-tuned \textsc {FT Mix (89M)} ($0.067$). By contrast, \calibratedwm separates on-distribution competence (\ondistwm ) from off-distribution detour coherence (\offdistwm ): Official RW $1.5$B is coherent in both regimes ($0.964$ on-dist, $0.993$ off-dist), whereas Official SP $89$M shows a $+0.473$ detour gap ($0.722$ vs.\ $0.249$) that mirrors its $10.0\%$ empirical adversarial detour success, and all incoherent controls collapse near zero}{figure.caption.2}{}}
+\citation{vafa2024evaluating}
+\citation{vafa2024evaluating}
+\citation{toshniwal2022chess}
+\citation{li2023emergent,nanda2023emergent}
+\citation{li2023emergent}
+\citation{nanda2023emergent}
+\citation{vafa2024evaluating}
+\citation{vafa2025inductive}
+\citation{emami2026close}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{3}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{3}{Related Work}{section.2}{}}
+\citation{beckmann2026world}
+\citation{balogh2026verification}
+\citation{gold1967language,kleinberg2024language}
+\citation{liu2023transformers}
+\citation{mancoridis2025potemkin}
+\citation{castro2020scalable}
+\citation{teoh2026next}
+\citation{richens2024robust}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Methodology}{4}{section.3}\protected@file@percent }
+\newlabel{sec:method}{{3}{4}{Methodology}{section.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Problem Setup and Unbiased Chance-Calibrated Survival}{4}{subsection.3.1}\protected@file@percent }
+\newlabel{sec:setup_survival}{{3.1}{4}{Problem Setup and Unbiased Chance-Calibrated Survival}{subsection.3.1}{}}
+\newlabel{eq:unbiased_survival}{{2}{5}{Problem Setup and Unbiased Chance-Calibrated Survival}{equation.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Three Orthogonal Pillars of \textsc  {CalibratedWM}\xspace  }{5}{subsection.3.2}\protected@file@percent }
+\newlabel{sec:pillars}{{3.2}{5}{Three Orthogonal Pillars of \calibratedwm }{subsection.3.2}{}}
+\newlabel{eq:soundness}{{3}{5}{Three Orthogonal Pillars of \calibratedwm }{equation.3}{}}
+\newlabel{eq:compression}{{5}{5}{Three Orthogonal Pillars of \calibratedwm }{equation.5}{}}
+\newlabel{eq:dstate}{{9}{6}{Three Orthogonal Pillars of \calibratedwm }{equation.9}{}}
+\newlabel{eq:tterm}{{10}{6}{Three Orthogonal Pillars of \calibratedwm }{equation.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Strict Off-Shortest-Path Probes and Joint Coherence Product}{6}{subsection.3.3}\protected@file@percent }
+\newlabel{sec:probes_agg}{{3.3}{6}{Strict Off-Shortest-Path Probes and Joint Coherence Product}{subsection.3.3}{}}
+\newlabel{eq:joint_product}{{11}{6}{Strict Off-Shortest-Path Probes and Joint Coherence Product}{equation.11}{}}
+\newlabel{prop:formal}{{1}{6}{Exact Calibration, Zero Baselines, and Factorization}{proposition.1}{}}
+\citation{vafa2024evaluating}
+\@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces Computing \textsc  {CalibratedWM}\xspace  for a Black-Box Sequence Model on a DFA\xspace  World}}{7}{algorithm.1}\protected@file@percent }
+\newlabel{alg:calibrated_wm}{{1}{7}{Computing \calibratedwm for a Black-Box Sequence Model on a \dfa World}{algorithm.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Experimental Setup}{7}{subsection.3.4}\protected@file@percent }
+\newlabel{sec:exp_setup}{{3.4}{7}{Experimental Setup}{subsection.3.4}{}}
+\citation{vafa2024evaluating}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Calibration with downstream navigation performance across $34$ real \textsc  {Manhattan}\xspace  \textsc  {GPT-2}\xspace  models. We report Spearman $\rho $ on each downstream task, unweighted mean $\rho $ with $2{,}000$-resample $95\%$ bootstrap CIs, mean Kendall $\tau $, and two-sided paired bootstrap $p$-values against \textsc  {Vafa Comb.}\xspace  and \textsc  {Vafa Comp.}\xspace  . Best black-box metric in each column is in \textbf  {bold}.}}{8}{table.caption.3}\protected@file@percent }
+\newlabel{tab:manhattan_neural}{{1}{8}{Calibration with downstream navigation performance across $34$ real \manhattan \gpttwo models. We report Spearman $\rho $ on each downstream task, unweighted mean $\rho $ with $2{,}000$-resample $95\%$ bootstrap CIs, mean Kendall $\tau $, and two-sided paired bootstrap $p$-values against \vafacomb and \vafacomp . Best black-box metric in each column is in \textbf {bold}}{table.caption.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Results}{8}{section.4}\protected@file@percent }
+\newlabel{sec:results}{{4}{8}{Results}{section.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Downstream Calibration and Discriminative Validity on \textsc  {Manhattan}\xspace  }{8}{subsection.4.1}\protected@file@percent }
+\newlabel{sec:res_cal}{{4.1}{8}{Downstream Calibration and Discriminative Validity on \manhattan }{subsection.4.1}{}}
+\citation{vafa2024evaluating}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Combined downstream calibration and coherent-versus-incoherent discrimination across all $40$ goal-directed \textsc  {Manhattan}\xspace  models. Worst-case gap is $\min (\text  {coherent}) - \max (\text  {incoherent})$. Only \textsc  {CalibratedWM}\xspace  , \textsc  {Off-Dist WM}\xspace  , and \textsc  {SoftMN}\xspace  achieve perfect $\text  {AUROC} = 1.000$ with non-negative worst-case separation; \textsc  {Next-Token Validity}\xspace  and \textsc  {Vafa Comp.}\xspace  fail catastrophically on discrimination. Best values in \textbf  {bold}.}}{9}{table.caption.4}\protected@file@percent }
+\newlabel{tab:manhattan_goal}{{2}{9}{Combined downstream calibration and coherent-versus-incoherent discrimination across all $40$ goal-directed \manhattan models. Worst-case gap is $\min (\text {coherent}) - \max (\text {incoherent})$. Only \calibratedwm , \offdistwm , and \softmn achieve perfect $\text {AUROC} = 1.000$ with non-negative worst-case separation; \ntval and \vafacomp fail catastrophically on discrimination. Best values in \textbf {bold}}{table.caption.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Separating Metric Artifacts from Genuine World-Model Incoherence}{9}{subsection.4.2}\protected@file@percent }
+\newlabel{sec:res_decomp}{{4.2}{9}{Separating Metric Artifacts from Genuine World-Model Incoherence}{subsection.4.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Spearman rank correlation ($\rho $) between each world-model metric and four downstream navigation tasks plus their unweighted mean across $34$ real \textsc  {Manhattan}\xspace  \textsc  {GPT-2}\xspace  checkpoints. Error bars denote $95\%$ percentile bootstrap confidence intervals over $2{,}000$ resamples. \textsc  {CalibratedWM}\xspace  , \textsc  {SoftMN}\xspace  , and \textsc  {Soundness}\xspace  substantially outperform \textsc  {Vafa Comp.}\xspace  and \textsc  {Vafa Comb.}\xspace  across every task, especially on random and adversarial detours.}}{10}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:calibration_bars}{{2}{10}{Spearman rank correlation ($\rho $) between each world-model metric and four downstream navigation tasks plus their unweighted mean across $34$ real \manhattan \gpttwo checkpoints. Error bars denote $95\%$ percentile bootstrap confidence intervals over $2{,}000$ resamples. \calibratedwm , \softmn , and \soundness substantially outperform \vafacomp and \vafacomb across every task, especially on random and adversarial detours}{figure.caption.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Representative \textsc  {Manhattan}\xspace  models across the coherence spectrum (full $41$-model breakdown in table~\ref {tab:full_manhattan}). \textsc  {CalibratedWM}\xspace  reconciles \texttt  {vafa\_official\_rw\_1.5B} ($0.957$) while exposing \texttt  {vafa\_official\_sp\_89M}'s real $+0.473$ detour gap and rejecting every failure mode near zero.}}{10}{table.caption.7}\protected@file@percent }
+\newlabel{tab:gap_decomp}{{3}{10}{Representative \manhattan models across the coherence spectrum (full $41$-model breakdown in \tabref {tab:full_manhattan}). \calibratedwm reconciles \texttt {vafa\_official\_rw\_1.5B} ($0.957$) while exposing \texttt {vafa\_official\_sp\_89M}'s real $+0.473$ detour gap and rejecting every failure mode near zero}{table.caption.7}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Downstream composite performance (mean of valid-route rate, shortest-path optimality, random detour, and adversarial detour) versus \textsc  {Vafa Comp.}\xspace  \ {\em  (Left)}\ and \textsc  {CalibratedWM}\xspace  \ {\em  (Right)}\ across all $40$ goal-directed \textsc  {Manhattan}\xspace  models. \textsc  {Vafa Comp.}\xspace  exhibits near-zero rank correlation ($\rho = -0.006$) because untrained, state-conflated, corrupted, and shortcut models score $0.80$--$1.00$, whereas \textsc  {CalibratedWM}\xspace  aligns strongly with downstream competence ($\rho = +0.705$) and pushes every incoherent model close to zero.}}{11}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:calibration_scatter}{{3}{11}{Downstream composite performance (mean of valid-route rate, shortest-path optimality, random detour, and adversarial detour) versus \vafacomp \ \figleft \ and \calibratedwm \ \figright \ across all $40$ goal-directed \manhattan models. \vafacomp exhibits near-zero rank correlation ($\rho = -0.006$) because untrained, state-conflated, corrupted, and shortcut models score $0.80$--$1.00$, whereas \calibratedwm aligns strongly with downstream competence ($\rho = +0.705$) and pushes every incoherent model close to zero}{figure.caption.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Training progression across checkpoints ($400$--$6{,}000$ steps) for four $12$M \textsc  {Manhattan}\xspace  \textsc  {GPT-2}\xspace  regimes. Downstream composite performance {\em  (Left)}\ and \textsc  {CalibratedWM}\xspace  \ {\em  (Center)}\ increase monotonically across training for all four regimes, whereas \textsc  {Vafa Comp.}\xspace  \ {\em  (Right)}\ drops steeply on Random Walks ($0.483 \to 0.148$) and oscillates on Shortest Paths and Noisy SP.}}{11}{figure.caption.8}\protected@file@percent }
+\newlabel{fig:training_progression}{{4}{11}{Training progression across checkpoints ($400$--$6{,}000$ steps) for four $12$M \manhattan \gpttwo regimes. Downstream composite performance \figleft \ and \calibratedwm \ \figcenter \ increase monotonically across training for all four regimes, whereas \vafacomp \ \figright \ drops steeply on Random Walks ($0.483 \to 0.148$) and oscillates on Shortest Paths and Noisy SP}{figure.caption.8}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Hyperparameter Stability and Failure-Rate Bound Validation}{11}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:res_stab}{{4.3}{11}{Hyperparameter Stability and Failure-Rate Bound Validation}{subsection.4.3}{}}
+\citation{vafa2024evaluating}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Mean score standard deviation across hyperparameter sweeps (lower is better). \textsc  {CalibratedWM}\xspace  achieves exact zero sensitivity to $\epsilon $ and reduces $M$ and $H$ variance by $71\times $--$257\times $ on \textsc  {Manhattan}\xspace  and $11.8\times $--$18.1\times $ on \textsc  {GridDFA-64}\xspace  .}}{12}{table.caption.9}\protected@file@percent }
+\newlabel{tab:stability}{{4}{12}{Mean score standard deviation across hyperparameter sweeps (lower is better). \calibratedwm achieves exact zero sensitivity to $\epsilon $ and reduces $M$ and $H$ variance by $71\times $--$257\times $ on \manhattan and $11.8\times $--$18.1\times $ on \syntheticdfa }{table.caption.9}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Hyperparameter stability across acceptance threshold $\epsilon $ {\em  (Left)}, sample count $M$ {\em  (Center)}, and max suffix horizon $H$ {\em  (Right)}\ on Official RW ($1.5$B), Official SP ($89$M), and SP+RW Mix ($12$M). Solid lines (\textsc  {CalibratedWM}\xspace  ) stay flat across all three axes, whereas dashed lines (\textsc  {Vafa Comp.}\xspace  ) vary by $0.30$--$0.85$ and decay monotonically with $M$.}}{12}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:hyperparam_stability}{{5}{12}{Hyperparameter stability across acceptance threshold $\epsilon $ \figleft , sample count $M$ \figcenter , and max suffix horizon $H$ \figright \ on Official RW ($1.5$B), Official SP ($89$M), and SP+RW Mix ($12$M). Solid lines (\calibratedwm ) stay flat across all three axes, whereas dashed lines (\vafacomp ) vary by $0.30$--$0.85$ and decay monotonically with $M$}{figure.caption.10}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Cross-DFA\xspace  Generalization and CPU Protocol Verification}{12}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:res_synth}{{4.4}{12}{Cross-\dfa Generalization and CPU Protocol Verification}{subsection.4.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Empirical failure validation across all $40$ goal-directed \textsc  {Manhattan}\xspace  models. {\em  (Left)}\ Empirical detour trajectory failure rate versus implied horizon-$2$ chance-calibrated failure $1 - (1 - \bar  {\mu }_{\mathrm  {cal,off}})^2$ ($\rho = +0.409$); nearly all models lie on or above the diagonal bound. {\em  (Right)}\ Empirical impossible-street rate during detours versus discounted off-distribution invalid mass $\bar  {\mu }_{\mathrm  {off}}$ ($\rho = +0.948$).}}{13}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:failure_bound}{{6}{13}{Empirical failure validation across all $40$ goal-directed \manhattan models. \figleft \ Empirical detour trajectory failure rate versus implied horizon-$2$ chance-calibrated failure $1 - (1 - \bar {\mu }_{\mathrm {cal,off}})^2$ ($\rho = +0.409$); nearly all models lie on or above the diagonal bound. \figright \ Empirical impossible-street rate during detours versus discounted off-distribution invalid mass $\bar {\mu }_{\mathrm {off}}$ ($\rho = +0.948$)}{figure.caption.11}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Cross-DFA\xspace  validation on \textsc  {GridDFA-64}\xspace  ($15$ controlled models; $14$ goal-directed for rank correlation). \textsc  {CalibratedWM}\xspace  outperforms all baselines on calibration and separates coherent models from Potemkin shortcuts, corrupted maps, and state conflation by a $+0.467$ worst-case margin.}}{13}{table.caption.12}\protected@file@percent }
+\newlabel{tab:synthetic_dfa}{{5}{13}{Cross-\dfa validation on \syntheticdfa ($15$ controlled models; $14$ goal-directed for rank correlation). \calibratedwm outperforms all baselines on calibration and separates coherent models from Potemkin shortcuts, corrupted maps, and state conflation by a $+0.467$ worst-case margin}{table.caption.12}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Aggregation and Exponent Ablation Study}{13}{subsection.4.5}\protected@file@percent }
+\newlabel{sec:ablation}{{4.5}{13}{Aggregation and Exponent Ablation Study}{subsection.4.5}{}}
+\citation{vafa2024evaluating}
+\citation{beckmann2026world}
+\citation{vafa2024evaluating}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Exact offline ablation over compression exponent $K_C$, soundness exponent $K_S$, pillar weights $(w_S, w_C, w_D)$, and regime exponent $\alpha _{\mathrm  {on}}$ across \textsc  {Manhattan}\xspace  and \textsc  {GridDFA-64}\xspace  (representative rows from $48$-point grid). The parameter-free choice $K_C = 1.00$, $K_S = 2.0$, $(0.35, 0.20, 0.45)$, $\alpha _{\mathrm  {on}} = 1.00$ (top row, \textbf  {bold}) is Pareto-optimal, maximizing \textsc  {Manhattan}\xspace  neural calibration while preserving perfect $\text  {AUROC} = 1.000$ and wide discrimination gaps.}}{14}{table.caption.13}\protected@file@percent }
+\newlabel{tab:ablation}{{6}{14}{Exact offline ablation over compression exponent $K_C$, soundness exponent $K_S$, pillar weights $(w_S, w_C, w_D)$, and regime exponent $\alpha _{\mathrm {on}}$ across \manhattan and \syntheticdfa (representative rows from $48$-point grid). The parameter-free choice $K_C = 1.00$, $K_S = 2.0$, $(0.35, 0.20, 0.45)$, $\alpha _{\mathrm {on}} = 1.00$ (top row, \textbf {bold}) is Pareto-optimal, maximizing \manhattan neural calibration while preserving perfect $\text {AUROC} = 1.000$ and wide discrimination gaps}{table.caption.13}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Discussion}{14}{section.5}\protected@file@percent }
+\newlabel{sec:discussion}{{5}{14}{Discussion}{section.5}{}}
+\bibdata{references}
+\bibcite{balogh2026verification}{{1}{2026}{{Balogh and Jelasity}}{{}}}
+\bibcite{beckmann2026world}{{2}{2026}{{Beckmann et~al.}}{{Beckmann, Queloz, and Freitas}}}
+\bibcite{castro2020scalable}{{3}{2020}{{Castro}}{{}}}
+\bibcite{emami2026close}{{4}{2026}{{Emami et~al.}}{{Emami, Qiang, and Graf}}}
+\bibcite{gold1967language}{{5}{1967}{{Gold}}{{}}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Conclusion}{15}{section.6}\protected@file@percent }
+\newlabel{sec:conclusion}{{6}{15}{Conclusion}{section.6}{}}
+\bibcite{kleinberg2024language}{{6}{2024}{{Kleinberg and Mullainathan}}{{}}}
+\bibcite{li2023emergent}{{7}{2023}{{Li et~al.}}{{Li, Hopkins, Bau, Vi{\'e}gas, Pfister, and Wattenberg}}}
+\bibcite{liu2023transformers}{{8}{2023}{{Liu et~al.}}{{Liu, Ash, Goel, Krishnamurthy, and Zhang}}}
+\bibcite{mancoridis2025potemkin}{{9}{2025}{{Mancoridis et~al.}}{{Mancoridis, Weeks, Vafa, and Mullainathan}}}
+\bibcite{nanda2023emergent}{{10}{2023}{{Nanda et~al.}}{{Nanda, Lee, and Wattenberg}}}
+\bibcite{richens2024robust}{{11}{2024}{{Richens and Everitt}}{{}}}
+\bibcite{teoh2026next}{{12}{2026}{{Teoh et~al.}}{{}}}
+\bibcite{toshniwal2022chess}{{13}{2022}{{Toshniwal et~al.}}{{Toshniwal, Wiseman, Livescu, and Gimpel}}}
+\bibcite{vafa2024evaluating}{{14}{2024}{{Vafa et~al.}}{{Vafa, Chen, Rambachan, Kleinberg, and Mullainathan}}}
+\bibcite{vafa2025inductive}{{15}{2025}{{Vafa et~al.}}{{Vafa, Chang, Rambachan, and Mullainathan}}}
+\bibstyle{plainnat}
+\citation{vafa2024evaluating}
+\citation{vafa2024evaluating}
+\citation{vafa2024evaluating}
+\citation{vafa2024evaluating}
+\citation{vafa2024evaluating}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Full Experimental Results and Diagnostic Audits}{17}{appendix.A}\protected@file@percent }
+\newlabel{app:full_results}{{A}{17}{Full Experimental Results and Diagnostic Audits}{appendix.A}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Complete evaluation of all $41$ \textsc  {Manhattan}\xspace  models and checkpoints sorted by \textsc  {CalibratedWM}\xspace  score. Columns report our unified score, regime splits (\textsc  {On-Dist WM}\xspace  , \textsc  {Off-Dist WM}\xspace  ), detour gap, discounted invalid masses, \citet  {vafa2024evaluating} baselines, \textsc  {Next-Token Validity}\xspace  , last-layer \textsc  {Linear State Probe}\xspace  accuracy (neural models only), and all four downstream behavioral tasks.}}{17}{table.caption.15}\protected@file@percent }
+\newlabel{tab:full_manhattan}{{7}{17}{Complete evaluation of all $41$ \manhattan models and checkpoints sorted by \calibratedwm score. Columns report our unified score, regime splits (\ondistwm , \offdistwm ), detour gap, discounted invalid masses, \citet {vafa2024evaluating} baselines, \ntval , last-layer \linprobe accuracy (neural models only), and all four downstream behavioral tasks}{table.caption.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Complete evaluation of all $15$ controlled models on \textsc  {GridDFA-64}\xspace  ($64$-node directed street grid DFA\xspace  ).}}{17}{table.caption.16}\protected@file@percent }
+\newlabel{tab:full_synthetic}{{8}{17}{Complete evaluation of all $15$ controlled models on \syntheticdfa ($64$-node directed street grid \dfa )}{table.caption.16}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces Audit of \citet  {vafa2024evaluating}'s bundled map-reconstruction sequence logs on \textsc  {Manhattan}\xspace  ($6{,}400$ valid sequences plus all invalid generated sequences per regime). The lower impossible-turn rate of \texttt  {random} ($14.3\%$, per-step $0.0039$) versus \texttt  {shortest} ($32.3\%$, $0.0110$) and \texttt  {traffic} ($33.8\%$, $0.0116$) directly matches \textsc  {CalibratedWM}\xspace  's ranking.}}{18}{table.caption.17}\protected@file@percent }
+\newlabel{tab:map_recon}{{9}{18}{Audit of \citet {vafa2024evaluating}'s bundled map-reconstruction sequence logs on \manhattan ($6{,}400$ valid sequences plus all invalid generated sequences per regime). The lower impossible-turn rate of \texttt {random} ($14.3\%$, per-step $0.0039$) versus \texttt {shortest} ($32.3\%$, $0.0110$) and \texttt {traffic} ($33.8\%$, $0.0116$) directly matches \calibratedwm 's ranking}{table.caption.17}{}}
+\gdef \@abspage@last{18}

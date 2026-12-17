@@ -1,0 +1,24 @@
+\section{Related Work}
+\label{sec:related}
+
+Our work bridges three lines of research: evaluating implicit world models in autoregressive transformers, critiquing binary behavioral diagnostics, and quantifying state equivalence through probabilistic bisimulation and causal robustness.
+
+\para{Evaluating implicit world models in sequence models.}
+Early evidence for emergent world representations in next-token predictors relied on next-token move legality and internal state probing in chess \citep{toshniwal2022chess} and Othello \citep{li2023emergent,nanda2023emergent}.
+While \citet{li2023emergent} complemented probes with causal activation interventions and continuous KL divergence against legal-move distributions, white-box probes require weight access, depend on representation geometry \citep{nanda2023emergent}, and can achieve over $90\%$ accuracy even when generative rollouts fail.
+\citet{vafa2024evaluating} instead proposed black-box behavioral diagnostics grounded in the Myhill-Nerode theorem for \dfas---sequence compression precision, distinction precision, and distinction recall---revealing dramatic disconnects between local accuracy and global language equivalence on \manhattan navigation, Othello, and logic puzzles.
+Subsequently, \citet{vafa2025inductive} introduced inductive-bias probes that fine-tune a model on small world-consistent tasks, while \citet{emami2026close} separated internal state probes from generative validity in fine-tuned LLM planners.
+Unlike white-box probes or costly fine-tuning probes, \calibratedwm operates strictly on black-box next-token probabilities in milliseconds per model while capturing both state soundness and equivalence.
+
+\para{Critiques of binary Myhill-Nerode metrics and Potemkin understanding.}
+Recent studies reveal that binary Myhill-Nerode operationalizations conflate genuine world-model failure with scoring artifacts.
+Mechanistic dissection of \manhattan \taxigpt by \citet{beckmann2026world} showed that random-walks models encode an accurate superposed map of \manhattan ($99.6\%$ intersection decoding, $94.0\%$ causal teleportation) and that $146/146$ compression test pairs localize to the exact same intersection, yet Vafa's compression drops from $0.983$ to $0.167$ when destinations move farther away and stays nearly flat across models whose detour success varies by $15$ percentage points.
+In chess, \citet{balogh2026verification} critiqued the ad hoc acceptance cutoff $\epsilon$ and emphasized the distinction between \emph{soundness} and \emph{completeness} \citep{gold1967language,kleinberg2024language}: models trained on optimal trajectories concentrate probability on optimal moves rather than all legal moves, penalizing sharp policies under support-inclusion checks.
+Conversely, \citet{liu2023transformers} showed that shallow transformers learn shortcut circuits for automata that break out of distribution, and \citet{mancoridis2025potemkin} formalized ``Potemkin understanding,'' where high benchmark accuracy masks incoherent concepts.
+Building on these critiques, \calibratedwm removes $\epsilon$ entirely, separates soundness from policy sharpness, and isolates strictly off-shortest-path probes so shortcut policies cannot hide behind high on-distribution accuracy.
+
+\para{Probabilistic bisimulation, belief states, and causal world models.}
+The mathematical transition from hard language-support equivalence to graded continuation metrics draws directly on bisimulation metrics for Markov decision processes \citep{castro2020scalable}, which quantify behavioral similarity between states via discounted total-variation or Wasserstein distances over transition distributions.
+In sequence modeling, \citet{teoh2026next} connected Myhill-Nerode state equivalence to probabilistic belief states whose future continuation expectations match conditional on history.
+Finally, \citet{richens2024robust} proved that bounded regret under distributional shifts and interventions requires an approximate causal world model, directly motivating our use of random and adversarial detour robustness as downstream behavioral ground truth.
+Unlike prior bisimulation metrics designed for reinforcement learning with known rewards, \calibratedwm adapts discounted continuation overlap and valid-masked separation specifically to black-box autoregressive sequence models on \dfa worlds with unbiased chance calibration.

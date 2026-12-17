@@ -1,0 +1,9 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced \calibratedwm, a fast, black-box, threshold-free, probability-weighted, horizon-discounted world-model metric for generative sequence models in \dfa worlds.
+By unifying horizon-discounted soundness, valid-masked soft Myhill-Nerode compression, and valid-grounded state and terminal distinction under unbiased regime-level chance-calibrated survival---and evaluating each pillar separately on on-distribution and strictly off-shortest-path off-distribution probes combined via the parameter-free Joint Coherence Product---\calibratedwm resolves the calibration, discrimination, and stability failures of binary Myhill-Nerode metrics simultaneously.
+
+Across $41$ \manhattan taxi models and $15$ controlled \syntheticdfa models, \calibratedwm attains exact $1.000000$ on the true \dfa and $0.000000$ on uniform and sharp one-hot random policies, improves downstream rank calibration from \vafacomb's $\rho = +0.109$ to $+0.676$ on \manhattan ($p = 0.001$; up to $+0.807$ for \caldist) and from $+0.331$ to $+0.727$ on \syntheticdfa, achieves perfect coherent-versus-incoherent discrimination ($\text{AUROC} = 1.000$ vs.\ $0.333$ for \vafacomp and $0.702$ for \ntval), predicts empirical detour impossible-street rates at $\rho = +0.948$, and slashes hyperparameter variance by $71\times$ to $\infty\times$.
+Scientifically, our decomposition proves that the accuracy-versus-compression disconnect on \manhattan is both a binary-scoring artifact on broad-coverage models (\texttt{RW 1.5B}: $0.957$) and a genuine \ood detour failure on narrow-coverage shortest-path models (\texttt{SP 89M}: $0.180$, $+0.473$ detour gap).
+Promising directions for future work include extending unbiased chance-calibrated continuation metrics to stochastic and partially observable world models (POMDPs) and deploying \calibratedwm as an online black-box checkpoint-selection criterion during planning-model training.
