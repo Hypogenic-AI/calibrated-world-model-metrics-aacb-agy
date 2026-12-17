@@ -1,0 +1,160 @@
+idea:
+  title: 'Calibrated World-Model Metrics: Reconciling High Task Accuracy with Myhill-Nerode
+    Compression and Distinction Scores'
+  domain: machine_learning
+  hypothesis: 'The sequence compression and distinction metrics of Vafa et al. (2024,
+
+    "Evaluating the World Model Implicit in a Generative Model") are
+
+    miscalibrated with respect to how well a generative model actually
+
+    behaves. They are binary per prefix pair (one disagreeing suffix fails
+
+    the pair), depend on a hard acceptance threshold epsilon, and depend
+
+    strongly on boundary/suffix length. As a result, the NYC-taxi
+
+    transformers get ~100% next-token validity and 96-99% valid routes, but
+
+    only 0.05-0.50 compression precision. A graded, probability-weighted
+
+    world-model metric can still detect incoherent world models, and it will
+
+    be substantially better calibrated with downstream performance than the
+
+    original metrics. Example designs: the expected divergence between the
+
+    model''s continuation distributions from two prefixes, weighted by how
+
+    likely those suffixes are under the model or the data; the probability
+
+    mass assigned to world-invalid continuations; or a horizon-discounted
+
+    boundary error. Downstream performance means valid-route rate, shortest-
+
+    path optimality, and robustness to random and adversarial detours.
+
+    Better calibrated means higher rank correlation with these downstream
+
+    measures across many models and checkpoints. The metric must keep the
+
+    paper''s key discriminative finding (it should separate a true or near-
+
+    true world model from incoherent ones, such as the random-relabeling
+
+    control vs. the shortest-path model). It must also be stable to epsilon,
+
+    sample count, and suffix length.
+
+    '
+  background:
+    description: "Vafa et al. formalize world-model recovery for generative sequence\n\
+      models when the world is a deterministic finite automaton (DFA). They\npropose\
+      \ Myhill-Nerode-inspired metrics. Compression asks whether two\nprefixes that\
+      \ reach the same DFA state get the same continuations.\nDistinction asks whether\
+      \ prefixes that reach different states get\ncontinuations that differ exactly\
+      \ on the true boundary. Their headline\nresult: GPT-style models trained on\
+      \ Manhattan taxi routes get near-\nperfect next-token and probe scores, yet\
+      \ low compression precision\n(shortest paths 0.10, noisy 0.05, random walks\
+      \ 0.50). From this they\nconclude the models have incoherent maps. Similar disconnects\
+      \ appear\nin Othello (championship model) and in logic puzzles with LLMs.\n\n\
+      This conclusion is unsatisfying. The models achieve very high\naccuracy, so\
+      \ the metric is arguably miscalibrated: it mixes a real\nlack of coherence with\
+      \ artifacts of a strict, all-or-nothing scoring\nrule. Known sensitivities include:\n\
+      (a) A single disagreeing suffix among M sampled ones fails the pair.\n(b) The\
+      \ epsilon threshold matters. The paper's appendix suggests\n    random-walk\
+      \ compression swings widely as epsilon changes.\n(c) Suffix length matters.\
+      \ Compression is 100% at k=1 but ~50% at the\n    full boundary.\n(d) Low-probability\
+      \ or rarely visited continuations count the same as\n    high-probability ones.\n\
+      (e) Scores are not related to how often a discrepancy would ever\n    affect\
+      \ a real trajectory.\n\nThe goal is a new metric, or a small family of metrics,\
+      \ that:\n1. is graded and probability-aware, not binary;\n2. tracks downstream\
+      \ behavioral performance monotonically across\n   models, training checkpoints,\
+      \ and training-data regimes;\n3. still exposes real world-model failures, such\
+      \ as detour fragility\n   and the impossible streets in map reconstruction;\n\
+      4. is robust to evaluation hyperparameters (epsilon, number of\n   samples,\
+      \ suffix length);\n5. reduces to perfect scores for the true world model and\
+      \ has a\n   clear interpretation, ideally as a bound linking metric value to\n\
+      \   the expected failure rate under a trajectory distribution.\n\nA key scientific\
+      \ question: is the gap between accuracy and the\noriginal metrics mostly an\
+      \ artifact of the metric, or mostly real?\nDetour fragility suggests at least\
+      \ part of it is real. The new metric\nshould separate these two components,\
+      \ for example by reporting\non-distribution and off-distribution (detour/adversarial)\
+      \ versions.\n"
+    papers:
+    - url: https://arxiv.org/abs/2406.03689
+      description: Vafa, Chen, Rambachan, Kleinberg, Mullainathan (NeurIPS 2024).
+        Defines DFA world-model recovery and the compression/distinction metrics;
+        NYC taxi, Othello, and logic-puzzle experiments. The paper whose conclusion
+        this project revisits.
+    - url: https://arxiv.org/abs/2210.13382
+      description: Li et al., Emergent World Representations (Othello-GPT). Provides
+        the championship and synthetic Othello checkpoints.
+    code_references:
+    - repo: https://github.com/keyonvafa/world-model-evaluation
+      description: Official code, NYC taxi graph/data, and metric implementations
+        for Vafa et al. Reuse the graph, data generation, and metric code as the baseline.
+    datasets:
+    - name: NYC taxi traversal sequences (Manhattan graph)
+      source: https://github.com/keyonvafa/world-model-evaluation
+      description: Manhattan intersection graph (4,580 nodes, 9,846 directed edges)
+        and shortest-path / noisy-shortest-path / random-walk traversal sequences.
+  methodology:
+    approach: 'Metric design plus a calibration study across many models of varying
+
+      quality. Because the original models are expensive (89M-1.5B params),
+
+      train a population of smaller transformers on the Manhattan graph,
+
+      and/or on smaller synthetic DFAs or sub-graphs that keep the same
+
+      structure. Vary data regime (shortest, noisy, random walk), dataset
+
+      size, model size, and training checkpoint. This gives a spread of
+
+      downstream performance. Use released checkpoints if available.
+
+      '
+    steps:
+    - Reproduce the original compression/distinction metrics and the next-token, valid-route,
+      and detour-robustness measures on the population of models
+    - Quantify the original metrics' sensitivity to epsilon, sample count M, and suffix
+      length k
+    - Propose graded probability-weighted metrics (e.g., expected continuation-distribution
+      divergence between same-state prefixes, invalid-mass under the world model,
+      horizon-discounted boundary errors) with on- and off-distribution variants
+    - 'Measure calibration: rank correlation (Spearman/Kendall) and monotonicity between
+      each metric and downstream measures across models, with bootstrap CIs'
+    - 'Check discriminative validity: the new metric must still separate the true
+      world model and the relabeling control from incoherent models, and must predict
+      detour fragility'
+    - Ablate robustness to epsilon, M, and k; if possible validate on Othello
+    baselines:
+    - Original compression precision, distinction precision/recall (Vafa et al.)
+    - Next-token validity
+    - Linear probe of current state
+    metrics:
+    - Spearman/Kendall correlation of each world-model metric with valid-route rate,
+      shortest-path optimality, and detour robustness
+    - Discrimination gap between true/control models and incoherent models
+    - Variance of metric under changes in epsilon, M, k
+  constraints:
+    compute: gpu_required
+    time_limit: 7200
+  evaluation_criteria:
+  - The new metric is defined precisely, with code, and gives perfect scores for the
+    true DFA
+  - Calibration with downstream performance is reported with confidence intervals
+    and compared directly against the original metrics on the same models
+  - The metric still detects real world-model incoherence (detour fragility, control
+    comparisons); it is not just a re-scaled accuracy
+  - Robustness to evaluation hyperparameters is demonstrated
+  - Claims are honest about whether the accuracy-vs-metric gap is mostly metric artifact
+    or mostly real
+  metadata:
+    idea_id: calibrated_world_model_metrics_20261217_024413_6fd2194a
+    created_at: '2026-12-17T02:44:13.728553'
+    status: submitted
+    github_repo_name: calibrated-world-model-metrics-aacb-agy
+    github_repo_url: https://github.com/Hypogenic-AI/calibrated-world-model-metrics-aacb-agy
+    github_repo_private: false
