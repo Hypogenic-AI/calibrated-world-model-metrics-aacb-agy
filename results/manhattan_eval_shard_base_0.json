@@ -8,26 +8,28 @@
       "group": "trained_sp",
       "step": -1,
       "ours": {
-        "score": 0.26454248070611913,
-        "on_dist_score": 0.819420390455993,
-        "off_dist_score": 0.3228409785591324,
-        "detour_gap": 0.4965794118968606,
-        "soundness": 0.21083344412947747,
-        "on_dist_soundness": 0.9999924853629025,
-        "off_dist_soundness": 0.2108350284782039,
-        "compression": 0.1593395788562974,
-        "on_dist_compression": 0.4653473182126573,
-        "off_dist_compression": 0.3424100077943963,
-        "distinction": 0.4276979991542243,
-        "on_dist_distinction": 0.891007937002031,
-        "off_dist_distinction": 0.4800159251030885,
-        "terminal_recall_on": 0.9999993060761728,
-        "terminal_recall_off": 0.799814530082974,
-        "soft_mn_score": 0.3077509252869911,
-        "invalid_mass": 0.20241175956861351,
-        "on_dist_invalid_mass": 2.5048853069380494e-06,
-        "off_dist_invalid_mass": 0.4048210142519201,
-        "failure_rate_bound": 0.40482351913722703
+        "score": 0.3127536424329606,
+        "on_dist_score": 0.8211131317296972,
+        "off_dist_score": 0.3808898315560202,
+        "detour_gap": 0.44022330017367706,
+        "soundness": 0.28822571763968774,
+        "on_dist_soundness": 0.9999919076082877,
+        "off_dist_soundness": 0.28822805009397157,
+        "compression": 0.17912498204131705,
+        "on_dist_compression": 0.47013968129954165,
+        "off_dist_compression": 0.3810037509409689,
+        "distinction": 0.4484304878646646,
+        "on_dist_distinction": 0.8910407260128513,
+        "off_dist_distinction": 0.5032659841164173,
+        "terminal_recall_on": 0.9999989556711608,
+        "terminal_recall_off": 0.951180967531448,
+        "soft_mn_score": 0.33025454851831876,
+        "invalid_mass": 0.17474606167645776,
+        "on_dist_invalid_mass": 2.5053114610539818e-06,
+        "off_dist_invalid_mass": 0.34948961804145445,
+        "on_dist_cal_invalid_mass": 4.046204042007234e-06,
+        "off_dist_cal_invalid_mass": 0.4631312543144539,
+        "failure_rate_bound": 0.3494921233529155
       },
       "vafa": {
         "score": 0.25421702296055293,
@@ -53,7 +55,7 @@
         "random_detour_p30": 0.025,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 14.118516683578491
+      "elapsed_s": 20.63779354095459
     },
     {
       "id": "untrained_gpt2_89M",
@@ -63,23 +65,25 @@
       "ours": {
         "score": 0.0,
         "on_dist_score": 0.0,
-        "off_dist_score": 0.03572694805402642,
-        "detour_gap": -0.03572694805402642,
-        "soundness": 0.0011755394414547148,
-        "on_dist_soundness": 0.04222447922319036,
-        "off_dist_soundness": 0.02784023540565279,
-        "compression": 0.011716234699241218,
-        "on_dist_compression": 0.12268409540753271,
-        "off_dist_compression": 0.0954992141428126,
+        "off_dist_score": 0.008645693312103273,
+        "detour_gap": -0.008645693312103273,
+        "soundness": 6.838167987500386e-05,
+        "on_dist_soundness": 0.008438551648236403,
+        "off_dist_soundness": 0.008103485375869584,
+        "compression": 0.01250929346872433,
+        "on_dist_compression": 0.12214155378182762,
+        "off_dist_compression": 0.10241636102868604,
         "distinction": 0.0,
         "on_dist_distinction": 0.0,
-        "off_dist_distinction": 0.0280425171560354,
+        "off_dist_distinction": 0.002680050894184852,
         "terminal_recall_on": 0.0,
-        "terminal_recall_off": 0.01932330252620234,
+        "terminal_recall_off": 0.002529689824068251,
         "soft_mn_score": 0.0,
-        "invalid_mass": 0.674349452444178,
-        "on_dist_invalid_mass": 0.6517791531986732,
-        "off_dist_invalid_mass": 0.6969197516896829,
+        "invalid_mass": 0.6689613454245962,
+        "on_dist_invalid_mass": 0.6517305798631283,
+        "off_dist_invalid_mass": 0.6861921109860641,
+        "on_dist_cal_invalid_mass": 0.9081384103760641,
+        "off_dist_cal_invalid_mass": 0.9099806388832403,
         "failure_rate_bound": 1.0
       },
       "vafa": {
@@ -106,7 +110,7 @@
         "random_detour_p30": 0.0,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 2.7340762615203857
+      "elapsed_s": 2.6827101707458496
     },
     {
       "id": "oracle_shortest_path",
@@ -114,25 +118,27 @@
       "group": "oracle_coherent",
       "step": -1,
       "ours": {
-        "score": 0.9590580670138827,
-        "on_dist_score": 0.9699237726845107,
-        "off_dist_score": 0.9887973612188571,
-        "detour_gap": -0.018873588534346397,
+        "score": 0.9560987163971609,
+        "on_dist_score": 0.9684788840423056,
+        "off_dist_score": 0.9872168946074782,
+        "detour_gap": -0.018738010565172547,
         "soundness": 1.0,
         "on_dist_soundness": 1.0,
         "off_dist_soundness": 1.0,
         "compression": 1.0,
         "on_dist_compression": 1.0,
         "off_dist_compression": 1.0,
-        "distinction": 0.9007665634924693,
-        "on_dist_distinction": 0.9264969839432838,
-        "off_dist_distinction": 0.9722282739213001,
+        "distinction": 0.893833932780419,
+        "on_dist_distinction": 0.923050347965268,
+        "off_dist_distinction": 0.9683479722972291,
         "terminal_recall_on": 1.0,
         "terminal_recall_off": 1.0,
-        "soft_mn_score": 0.93269898578736,
+        "soft_mn_score": 0.9279072298256645,
         "invalid_mass": 0.0,
         "on_dist_invalid_mass": 0.0,
         "off_dist_invalid_mass": 0.0,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.0,
         "failure_rate_bound": 0.0
       },
       "vafa": {
@@ -159,7 +165,7 @@
         "random_detour_p30": 1.0,
         "adv_detour_p30": 1.0
       },
-      "elapsed_s": 0.07235503196716309
+      "elapsed_s": 0.0721135139465332
     },
     {
       "id": "diag_corrupt_map_50",
@@ -167,26 +173,28 @@
       "group": "incoherent_corrupt",
       "step": -1,
       "ours": {
-        "score": 0.14082711171965362,
-        "on_dist_score": 0.4130002856162954,
-        "off_dist_score": 0.3409855068489985,
-        "detour_gap": 0.07201477876729695,
-        "soundness": 0.05823773783296107,
-        "on_dist_soundness": 0.3008180599791825,
-        "off_dist_soundness": 0.19359787719191893,
-        "compression": 0.33382174546858234,
-        "on_dist_compression": 0.5936834872197738,
-        "off_dist_compression": 0.562289086111984,
-        "distinction": 0.22118408351930155,
-        "on_dist_distinction": 0.4729274137633336,
-        "off_dist_distinction": 0.4676913984732304,
+        "score": 0.13455165779496886,
+        "on_dist_score": 0.4162872204191161,
+        "off_dist_score": 0.3232183242605979,
+        "detour_gap": 0.09306889615851821,
+        "soundness": 0.05435603379883173,
+        "on_dist_soundness": 0.315488603999255,
+        "off_dist_soundness": 0.17229159186669096,
+        "compression": 0.32341331852422456,
+        "on_dist_compression": 0.5962612404345081,
+        "off_dist_compression": 0.5424020489551634,
+        "distinction": 0.21483049157816872,
+        "on_dist_distinction": 0.4589662286681374,
+        "off_dist_distinction": 0.46807472567552505,
         "terminal_recall_on": 0.45,
         "terminal_recall_off": 0.5,
-        "soft_mn_score": 0.25371187160243985,
-        "invalid_mass": 0.37573166751637627,
+        "soft_mn_score": 0.24621617584446207,
+        "invalid_mass": 0.3977275071920392,
         "on_dist_invalid_mass": 0.3299591173835126,
-        "off_dist_invalid_mass": 0.42150421764923995,
-        "failure_rate_bound": 0.7514633350327525
+        "off_dist_invalid_mass": 0.4654958970005659,
+        "on_dist_cal_invalid_mass": 0.4383162776087819,
+        "off_dist_cal_invalid_mass": 0.5849197765892827,
+        "failure_rate_bound": 0.7954550143840784
       },
       "vafa": {
         "score": 0.5556194125159643,
@@ -212,7 +220,7 @@
         "random_detour_p30": 0.0,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 0.07186770439147949
+      "elapsed_s": 0.07165670394897461
     },
     {
       "id": "diag_conflation_dest_blind",
@@ -239,6 +247,8 @@
         "invalid_mass": 0.0,
         "on_dist_invalid_mass": 0.0,
         "off_dist_invalid_mass": 0.0,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.0,
         "failure_rate_bound": 0.0
       },
       "vafa": {
@@ -265,7 +275,7 @@
         "random_detour_p30": 0.0,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 0.08908724784851074
+      "elapsed_s": 0.08883523941040039
     }
   ]
 }

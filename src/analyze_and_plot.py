@@ -578,8 +578,9 @@ def main() -> None:
                 "id": r["id"],
                 "group": r["group"],
                 "off_invalid_mass": r["ours"]["off_dist_invalid_mass"],
+                "off_cal_invalid_mass": r["ours"].get("off_dist_cal_invalid_mass", r["ours"]["off_dist_invalid_mass"]),
                 "failure_rate_bound": r["ours"]["failure_rate_bound"],
-                "horizon3_predicted_fail": 1.0 - r["ours"]["off_dist_soundness"],
+                "horizon2_predicted_fail": 1.0 - r["ours"]["off_dist_soundness"],
                 "empirical_detour_fail": 1.0 - 0.5 * (
                     r["downstream"]["random_detour_robustness"] + r["downstream"]["adversarial_detour_robustness"]
                 ),
@@ -590,17 +591,17 @@ def main() -> None:
         json.dump(fig6_pts, f, indent=2)
 
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.8))
-    # Panel A: Trajectory-calibrated (1 - off_soundness) vs Empirical Detour Failure Rate
+    # Panel A: Chance-calibrated (1 - off_soundness) vs Empirical Detour Failure Rate
     ax = axes[0]
-    xs_a = np.array([p["horizon3_predicted_fail"] for p in fig6_pts])
+    xs_a = np.array([p["horizon2_predicted_fail"] for p in fig6_pts])
     ys_a = np.array([p["empirical_detour_fail"] for p in fig6_pts])
-    ax.plot([0, 1], [0, 1], linestyle="--", color=OKABE_ITO["gray"], linewidth=1.6, label="Horizon-3 Lower Bound ($y = x$)")
+    ax.plot([0, 1], [0, 1], linestyle="--", color=OKABE_ITO["gray"], linewidth=1.6, label="Horizon-2 Bound ($y = x$)")
     for p in fig6_pts:
         _, col, mk, sz = group_style.get(p["group"], ("", OKABE_ITO["blue"], "o", 75))
-        ax.scatter(p["horizon3_predicted_fail"], p["empirical_detour_fail"], c=col, marker=mk, s=sz, edgecolors="white", linewidths=0.9, zorder=3)
+        ax.scatter(p["horizon2_predicted_fail"], p["empirical_detour_fail"], c=col, marker=mk, s=sz, edgecolors="white", linewidths=0.9, zorder=3)
     rho_a = safe_spearman(xs_a, ys_a)
-    ax.text(0.42, 0.24, f"Spearman $\\rho = {rho_a:.3f}$", transform=ax.transAxes, fontsize=15, bbox={"facecolor": "white", "edgecolor": "#CCCCCC", "alpha": 0.92})
-    ax.set_xlabel("Implied Horizon-3 Failure $1 - (1 - \\bar{\\mu}_{\\mathrm{off}})^3$")
+    ax.text(0.48, 0.24, f"Spearman $\\rho = {rho_a:.3f}$", transform=ax.transAxes, fontsize=15, bbox={"facecolor": "white", "edgecolor": "#CCCCCC", "alpha": 0.92})
+    ax.set_xlabel("Implied Horizon-2 Failure $1 - (1 - \\bar{\\mu}_{\\mathrm{cal,off}})^2$")
     ax.set_ylabel("Empirical Detour Trajectory Failure Rate")
     ax.set_xlim(-0.04, 1.05)
     ax.set_ylim(-0.04, 1.05)

@@ -19,6 +19,8 @@
     "invalid_mass": 0.0,
     "on_dist_invalid_mass": 0.0,
     "off_dist_invalid_mass": 0.0,
+    "on_dist_cal_invalid_mass": 0.0,
+    "off_dist_cal_invalid_mass": 0.0,
     "failure_rate_bound": 0.0
   },
   "records": [
@@ -45,6 +47,8 @@
         "invalid_mass": 0.0,
         "on_dist_invalid_mass": 0.0,
         "off_dist_invalid_mass": 0.0,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.0,
         "failure_rate_bound": 0.0
       },
       "vafa": {
@@ -75,25 +79,27 @@
       "model": "oracle_sp_clean",
       "group": "coherent",
       "ours": {
-        "score": 0.9896677931294651,
+        "score": 0.991639307221067,
         "on_dist_score": 1.0,
-        "off_dist_score": 0.9896677931294651,
-        "detour_gap": 0.010332206870534932,
+        "off_dist_score": 0.991639307221067,
+        "detour_gap": 0.008360692778933032,
         "soundness": 1.0,
         "on_dist_soundness": 1.0,
         "off_dist_soundness": 1.0,
         "compression": 1.0,
         "on_dist_compression": 1.0,
         "off_dist_compression": 1.0,
-        "distinction": 0.9743693023718899,
+        "distinction": 0.9792291499488647,
         "on_dist_distinction": 1.0,
-        "off_dist_distinction": 0.9743693023718899,
+        "off_dist_distinction": 0.9792291499488647,
         "terminal_recall_on": 1.0,
         "terminal_recall_off": 1.0,
-        "soft_mn_score": 0.9828390315933165,
+        "soft_mn_score": 0.9861043822024651,
         "invalid_mass": 0.0,
         "on_dist_invalid_mass": 0.0,
         "off_dist_invalid_mass": 0.0,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.0,
         "failure_rate_bound": 0.0
       },
       "vafa": {
@@ -124,26 +130,28 @@
       "model": "oracle_sp_mix20",
       "group": "coherent",
       "ours": {
-        "score": 0.9912628280549393,
+        "score": 0.9934045135350547,
         "on_dist_score": 1.0,
-        "off_dist_score": 0.9912628280549393,
-        "detour_gap": 0.00873717194506074,
+        "off_dist_score": 0.9934045135350547,
+        "detour_gap": 0.006595486464945344,
         "soundness": 1.0,
         "on_dist_soundness": 1.0,
         "off_dist_soundness": 1.0,
         "compression": 1.0,
         "on_dist_compression": 1.0,
         "off_dist_compression": 1.0,
-        "distinction": 0.9782999955534359,
+        "distinction": 0.9835927574334729,
         "on_dist_distinction": 1.0,
-        "off_dist_distinction": 0.9782999955534359,
+        "off_dist_distinction": 0.9835927574334729,
         "terminal_recall_on": 1.0,
         "terminal_recall_off": 1.0,
-        "soft_mn_score": 0.9854804981466637,
-        "invalid_mass": 2.7182551562962077e-18,
+        "soft_mn_score": 0.9890317072198238,
+        "invalid_mass": 2.7850198195540472e-18,
         "on_dist_invalid_mass": 1.251819569283144e-18,
-        "off_dist_invalid_mass": 4.184690743309272e-18,
-        "failure_rate_bound": 5.436510312592415e-18
+        "off_dist_invalid_mass": 4.318220069824951e-18,
+        "on_dist_cal_invalid_mass": 2.6733155367786113e-18,
+        "off_dist_cal_invalid_mass": 7.270937019310172e-18,
+        "failure_rate_bound": 5.5700396391080945e-18
       },
       "vafa": {
         "score": 1.0,
@@ -173,26 +181,28 @@
       "model": "err_ladder_05",
       "group": "mid",
       "ours": {
-        "score": 0.9114261203382292,
-        "on_dist_score": 0.9559568257767174,
-        "off_dist_score": 0.9534176604656734,
-        "detour_gap": 0.0025391653110439227,
-        "soundness": 0.8612930953332893,
-        "on_dist_soundness": 0.9306253672040911,
-        "off_dist_soundness": 0.9254992671443086,
-        "compression": 0.9223301670892297,
-        "on_dist_compression": 0.954554262818973,
-        "off_dist_compression": 0.9662417350328731,
-        "distinction": 0.95875911198833,
-        "on_dist_distinction": 0.98269896608323,
-        "off_dist_distinction": 0.9756386697033805,
+        "score": 0.8786679589566161,
+        "on_dist_score": 0.9413116044237164,
+        "off_dist_score": 0.9334506818223582,
+        "detour_gap": 0.007860922601358178,
+        "soundness": 0.8070916883428614,
+        "on_dist_soundness": 0.9004587545526503,
+        "off_dist_soundness": 0.8963116680939218,
+        "compression": 0.908192892270694,
+        "on_dist_compression": 0.9553608284522087,
+        "off_dist_compression": 0.9506281451188112,
+        "distinction": 0.9409142602818539,
+        "on_dist_distinction": 0.9767557840811568,
+        "off_dist_distinction": 0.9633055423029623,
         "terminal_recall_on": 1.0,
         "terminal_recall_off": 1.0,
-        "soft_mn_score": 0.9464590047021536,
-        "invalid_mass": 0.024579201513341302,
+        "soft_mn_score": 0.9298782008601812,
+        "invalid_mass": 0.02756562160974471,
         "on_dist_invalid_mass": 0.02368125248904819,
-        "off_dist_invalid_mass": 0.02547715053763441,
-        "failure_rate_bound": 0.049158403026682604
+        "off_dist_invalid_mass": 0.03144999073044123,
+        "on_dist_cal_invalid_mass": 0.05107494787383213,
+        "off_dist_cal_invalid_mass": 0.053262619258158936,
+        "failure_rate_bound": 0.05513124321948942
       },
       "vafa": {
         "score": 0.9319631444122884,
@@ -222,26 +232,28 @@
       "model": "err_ladder_15",
       "group": "mid",
       "ours": {
-        "score": 0.7591868621332465,
-        "on_dist_score": 0.8611288609121363,
-        "off_dist_score": 0.88161818351912,
-        "detour_gap": -0.020489322606983773,
-        "soundness": 0.6853709078800746,
-        "on_dist_soundness": 0.8259620134336831,
-        "off_dist_soundness": 0.8297850224744062,
-        "compression": 0.7926398313230435,
-        "on_dist_compression": 0.8708655813973566,
-        "off_dist_compression": 0.9101747138188707,
-        "distinction": 0.8230156578523437,
-        "on_dist_distinction": 0.8927600026268124,
-        "off_dist_distinction": 0.9218778343908144,
-        "terminal_recall_on": 0.8224074074074075,
-        "terminal_recall_off": 0.9015938697318008,
-        "soft_mn_score": 0.8127631958107625,
-        "invalid_mass": 0.061024185229552316,
+        "score": 0.7442118964537342,
+        "on_dist_score": 0.8315034283035707,
+        "off_dist_score": 0.8950196368667676,
+        "detour_gap": -0.06351620856319684,
+        "soundness": 0.6271841107212217,
+        "on_dist_soundness": 0.7638868044131487,
+        "off_dist_soundness": 0.8210432581081852,
+        "compression": 0.7986434053316293,
+        "on_dist_compression": 0.8696906007633232,
+        "off_dist_compression": 0.91830750456618,
+        "distinction": 0.8524521647489547,
+        "on_dist_distinction": 0.885011092809037,
+        "off_dist_distinction": 0.9632107119056104,
+        "terminal_recall_on": 0.8171111111111111,
+        "terminal_recall_off": 1.0,
+        "soft_mn_score": 0.8341247005393898,
+        "invalid_mass": 0.05861236190734245,
         "on_dist_invalid_mass": 0.061746863799283166,
-        "off_dist_invalid_mass": 0.06030150665982146,
-        "failure_rate_bound": 0.12204837045910463
+        "off_dist_invalid_mass": 0.05547786001540173,
+        "on_dist_cal_invalid_mass": 0.12599381900746906,
+        "off_dist_cal_invalid_mass": 0.09388562636486927,
+        "failure_rate_bound": 0.1172247238146849
       },
       "vafa": {
         "score": 0.8903348310902489,
@@ -271,26 +283,28 @@
       "model": "err_ladder_30",
       "group": "mid",
       "ours": {
-        "score": 0.46370216509064854,
-        "on_dist_score": 0.6864240237456146,
-        "off_dist_score": 0.6755331239142269,
-        "detour_gap": 0.01089089983138769,
-        "soundness": 0.28420928077474705,
-        "on_dist_soundness": 0.5309499581704304,
-        "off_dist_soundness": 0.5352844960268709,
-        "compression": 0.5296268815825834,
-        "on_dist_compression": 0.7507736070323744,
-        "off_dist_compression": 0.705441529406008,
-        "distinction": 0.7079042890872955,
-        "on_dist_distinction": 0.8485415196067247,
-        "off_dist_distinction": 0.8342600482477149,
-        "terminal_recall_on": 0.8548958333333333,
-        "terminal_recall_off": 0.8520536398467433,
-        "soft_mn_score": 0.6426478156882932,
-        "invalid_mass": 0.1891507711559853,
+        "score": 0.3680514053853169,
+        "on_dist_score": 0.5895002936041986,
+        "off_dist_score": 0.6243447363444968,
+        "detour_gap": -0.03484444274029819,
+        "soundness": 0.1747930883932636,
+        "on_dist_soundness": 0.3720469720713947,
+        "off_dist_soundness": 0.4698145705099875,
+        "compression": 0.5249055809765589,
+        "on_dist_compression": 0.7513119401342784,
+        "off_dist_compression": 0.6986519885238948,
+        "distinction": 0.6489426977848826,
+        "on_dist_distinction": 0.8273745245851896,
+        "off_dist_distinction": 0.7843397137592977,
+        "terminal_recall_on": 0.8529166666666667,
+        "terminal_recall_off": 0.8530574712643679,
+        "soft_mn_score": 0.604641515892409,
+        "invalid_mass": 0.18989306969757472,
         "on_dist_invalid_mass": 0.19024955197132618,
-        "off_dist_invalid_mass": 0.18805199034064443,
-        "failure_rate_bound": 0.3783015423119706
+        "off_dist_invalid_mass": 0.18953658742382326,
+        "on_dist_cal_invalid_mass": 0.39004346706392695,
+        "off_dist_cal_invalid_mass": 0.31456979165637333,
+        "failure_rate_bound": 0.37978613939514944
       },
       "vafa": {
         "score": 0.7227812678715394,
@@ -320,26 +334,28 @@
       "model": "err_ladder_50",
       "group": "low",
       "ours": {
-        "score": 0.3030540631972743,
-        "on_dist_score": 0.6337572990038177,
-        "off_dist_score": 0.4781863083449059,
-        "detour_gap": 0.15557099065891183,
-        "soundness": 0.19140391584232327,
-        "on_dist_soundness": 0.5502443819903506,
-        "off_dist_soundness": 0.34785255807605836,
-        "compression": 0.4565378781297334,
-        "on_dist_compression": 0.737888156244916,
-        "off_dist_compression": 0.6187087762094419,
-        "distinction": 0.3909408486706319,
-        "on_dist_distinction": 0.676482472323798,
-        "off_dist_distinction": 0.5779024064403375,
+        "score": 0.24260833043164087,
+        "on_dist_score": 0.5681528883746616,
+        "off_dist_score": 0.4270124035199056,
+        "detour_gap": 0.141140484854756,
+        "soundness": 0.11057848870302364,
+        "on_dist_soundness": 0.43072632330985977,
+        "off_dist_soundness": 0.2567256346287308,
+        "compression": 0.4643731794471448,
+        "on_dist_compression": 0.7438133095533563,
+        "off_dist_compression": 0.6243141571720339,
+        "distinction": 0.3847335488616231,
+        "on_dist_distinction": 0.6549824458693183,
+        "off_dist_distinction": 0.5873952062195952,
         "terminal_recall_on": 0.6,
-        "terminal_recall_off": 0.5416666666666667,
-        "soft_mn_score": 0.41168619704132786,
-        "invalid_mass": 0.2386358917315536,
+        "terminal_recall_off": 0.6094252873563218,
+        "soft_mn_score": 0.40963376628607767,
+        "invalid_mass": 0.23869190304041532,
         "on_dist_invalid_mass": 0.18055739745121469,
-        "off_dist_invalid_mass": 0.29671438601189254,
-        "failure_rate_bound": 0.4772717834631072
+        "off_dist_invalid_mass": 0.29682640862961596,
+        "on_dist_cal_invalid_mass": 0.34370256490684065,
+        "off_dist_cal_invalid_mass": 0.4933190011173393,
+        "failure_rate_bound": 0.47738380608083064
       },
       "vafa": {
         "score": 0.6618161389455249,
@@ -369,124 +385,130 @@
       "model": "shortcut_fragile_50",
       "group": "incoherent_shortcut",
       "ours": {
-        "score": 0.43742929479808357,
-        "on_dist_score": 0.9553201671038343,
-        "off_dist_score": 0.45788763794676507,
-        "detour_gap": 0.4974325291570692,
-        "soundness": 0.32710587069479485,
+        "score": 0.31836108649204875,
+        "on_dist_score": 0.9518824004030944,
+        "off_dist_score": 0.33445422077058273,
+        "detour_gap": 0.6174281796325116,
+        "soundness": 0.26672220087481574,
         "on_dist_soundness": 1.0,
-        "off_dist_soundness": 0.32710587069479485,
-        "compression": 0.34833103028094065,
-        "on_dist_compression": 0.8116687308615714,
-        "off_dist_compression": 0.4291541820407368,
-        "distinction": 0.6555189342508368,
-        "on_dist_distinction": 0.9901088836210078,
-        "off_dist_distinction": 0.6620675211533151,
+        "off_dist_soundness": 0.26672220087481574,
+        "compression": 0.3562197046997354,
+        "on_dist_compression": 0.8094025415127452,
+        "off_dist_compression": 0.44010203382111107,
+        "distinction": 0.3592376193638385,
+        "on_dist_distinction": 0.9825981925076075,
+        "off_dist_distinction": 0.365599715227501,
         "terminal_recall_on": 1.0,
-        "terminal_recall_off": 0.7369022988505747,
-        "soft_mn_score": 0.530950721297076,
-        "invalid_mass": 0.1554918895691964,
+        "terminal_recall_off": 0.5375714285714286,
+        "soft_mn_score": 0.3582288175697741,
+        "invalid_mass": 0.14348637367633668,
         "on_dist_invalid_mass": 0.0,
-        "off_dist_invalid_mass": 0.3109837791383928,
-        "failure_rate_bound": 0.3109837791383928
+        "off_dist_invalid_mass": 0.28697274735267336,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.4835484525390444,
+        "failure_rate_bound": 0.28697274735267336
       },
       "vafa": {
-        "score": 0.6503968253968254,
-        "compression_precision": 0.9428571428571428,
-        "distinction_precision": 1.0,
-        "distinction_recall": 0.008333333333333333
+        "score": 0.6907407407407408,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.9388888888888889,
+        "distinction_recall": 0.13333333333333333
       },
       "next_token_validity": 1.0,
       "downstream": {
         "valid_route_rate": 1.0,
         "shortest_path_exact_opt": 1.0,
         "shortest_path_optimality": 1.0,
-        "random_detour_robustness": 0.7111111111111111,
+        "random_detour_robustness": 0.7200000000000001,
         "adversarial_detour_robustness": 0.6933333333333334,
-        "downstream_composite": 0.8511111111111112,
+        "downstream_composite": 0.8533333333333334,
         "impossible_street_rate_free": 0.0,
-        "impossible_street_rate_detour": 0.051945188452765474,
-        "random_detour_p05": 0.9133333333333333,
-        "adv_detour_p05": 0.9,
-        "random_detour_p15": 0.7066666666666667,
-        "adv_detour_p15": 0.6866666666666666,
-        "random_detour_p30": 0.5133333333333333,
-        "adv_detour_p30": 0.49333333333333335
+        "impossible_street_rate_detour": 0.05127920309699798,
+        "random_detour_p05": 0.92,
+        "adv_detour_p05": 0.8933333333333333,
+        "random_detour_p15": 0.76,
+        "adv_detour_p15": 0.7133333333333334,
+        "random_detour_p30": 0.48,
+        "adv_detour_p30": 0.47333333333333333
       }
     },
     {
       "model": "shortcut_fragile_85",
       "group": "incoherent_shortcut",
       "ours": {
-        "score": 0.13213566254996778,
-        "on_dist_score": 0.921778032293662,
-        "off_dist_score": 0.14334867822915498,
-        "detour_gap": 0.778429354064507,
-        "soundness": 0.10162649745079258,
+        "score": 0.04977089044552415,
+        "on_dist_score": 0.915290242319239,
+        "off_dist_score": 0.05437716709336975,
+        "detour_gap": 0.8609130752258692,
+        "soundness": 0.014973496548802827,
         "on_dist_soundness": 1.0,
-        "off_dist_soundness": 0.10162649745079258,
-        "compression": 0.08825028223796282,
-        "on_dist_compression": 0.6881265914335628,
-        "off_dist_compression": 0.12824716169464176,
-        "distinction": 0.21022536116477952,
-        "on_dist_distinction": 0.983403419942714,
-        "off_dist_distinction": 0.21377326629291746,
+        "off_dist_soundness": 0.014973496548802827,
+        "compression": 0.09011389435253028,
+        "on_dist_compression": 0.6882921828548849,
+        "off_dist_compression": 0.13092389627143175,
+        "distinction": 0.12294742029617738,
+        "on_dist_distinction": 0.9660745973684017,
+        "off_dist_distinction": 0.12726493443786593,
         "terminal_recall_on": 1.0,
-        "terminal_recall_off": 0.20272392720306529,
-        "soft_mn_score": 0.15740871461041056,
-        "invalid_mass": 0.2666690637669333,
+        "terminal_recall_off": 0.195168472906404,
+        "soft_mn_score": 0.11085200005910924,
+        "invalid_mass": 0.26303614341649206,
         "on_dist_invalid_mass": 0.0,
-        "off_dist_invalid_mass": 0.5333381275338666,
-        "failure_rate_bound": 0.5333381275338666
+        "off_dist_invalid_mass": 0.5260722868329841,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.877633760584045,
+        "failure_rate_bound": 0.5260722868329841
       },
       "vafa": {
-        "score": 0.6287317620650954,
-        "compression_precision": 0.8787878787878788,
-        "distinction_precision": 0.9740740740740741,
-        "distinction_recall": 0.03333333333333333
+        "score": 0.6694444444444444,
+        "compression_precision": 1.0,
+        "distinction_precision": 0.9666666666666667,
+        "distinction_recall": 0.041666666666666664
       },
       "next_token_validity": 1.0,
       "downstream": {
         "valid_route_rate": 1.0,
         "shortest_path_exact_opt": 1.0,
         "shortest_path_optimality": 1.0,
-        "random_detour_robustness": 0.49111111111111105,
-        "adversarial_detour_robustness": 0.46222222222222226,
-        "downstream_composite": 0.7383333333333333,
+        "random_detour_robustness": 0.5044444444444444,
+        "adversarial_detour_robustness": 0.4666666666666666,
+        "downstream_composite": 0.7427777777777778,
         "impossible_street_rate_free": 0.0,
-        "impossible_street_rate_detour": 0.12935467414426008,
-        "random_detour_p05": 0.78,
+        "impossible_street_rate_detour": 0.12814345808093588,
+        "random_detour_p05": 0.7733333333333333,
         "adv_detour_p05": 0.7733333333333333,
-        "random_detour_p15": 0.44666666666666666,
-        "adv_detour_p15": 0.4066666666666667,
-        "random_detour_p30": 0.24666666666666667,
-        "adv_detour_p30": 0.20666666666666667
+        "random_detour_p15": 0.47333333333333333,
+        "adv_detour_p15": 0.4533333333333333,
+        "random_detour_p30": 0.26666666666666666,
+        "adv_detour_p30": 0.17333333333333334
       }
     },
     {
       "model": "corrupt_map_25",
       "group": "incoherent_corrupt",
       "ours": {
-        "score": 0.687647924012506,
-        "on_dist_score": 0.8319936971946611,
-        "off_dist_score": 0.8265061698557764,
-        "detour_gap": 0.00548752733888469,
-        "soundness": 0.6937248228722414,
-        "on_dist_soundness": 0.8244858024502403,
-        "off_dist_soundness": 0.8414029942184594,
-        "compression": 0.8445497532784387,
+        "score": 0.6494734357245835,
+        "on_dist_score": 0.8080006903043486,
+        "off_dist_score": 0.8038030703661244,
+        "detour_gap": 0.004197619938224206,
+        "soundness": 0.6451206423929782,
+        "on_dist_soundness": 0.7934306053905295,
+        "off_dist_soundness": 0.813077587390831,
+        "compression": 0.8364819305039638,
         "on_dist_compression": 0.9080449963042437,
-        "off_dist_compression": 0.9300747834256765,
-        "distinction": 0.6150571706845368,
-        "on_dist_distinction": 0.8036431076031293,
-        "off_dist_distinction": 0.765336210645729,
+        "off_dist_compression": 0.921189956344077,
+        "distinction": 0.5761482684215687,
+        "on_dist_distinction": 0.7761875921574729,
+        "off_dist_distinction": 0.742279668269523,
         "terminal_recall_on": 0.8,
-        "terminal_recall_off": 0.7,
-        "soft_mn_score": 0.6836262605803668,
-        "invalid_mass": 0.05912117609243467,
+        "terminal_recall_off": 0.65,
+        "soft_mn_score": 0.6523916020772309,
+        "invalid_mass": 0.061390769622282654,
         "on_dist_invalid_mass": 0.06230616537236162,
-        "off_dist_invalid_mass": 0.05593618681250773,
-        "failure_rate_bound": 0.11824235218486934
+        "off_dist_invalid_mass": 0.06047537387220369,
+        "on_dist_cal_invalid_mass": 0.10925278255246315,
+        "off_dist_cal_invalid_mass": 0.09829185021381168,
+        "failure_rate_bound": 0.12278153924456531
       },
       "vafa": {
         "score": 0.8716360390266984,
@@ -516,26 +538,28 @@
       "model": "corrupt_map_60",
       "group": "incoherent_corrupt",
       "ours": {
-        "score": 0.2769684919646143,
-        "on_dist_score": 0.4976787342781968,
-        "off_dist_score": 0.5565206485390876,
-        "detour_gap": -0.05884191426089075,
-        "soundness": 0.30467261650598615,
-        "on_dist_soundness": 0.5060781757055006,
-        "off_dist_soundness": 0.6020267838684328,
-        "compression": 0.5398306016525121,
-        "on_dist_compression": 0.6946279914152875,
-        "off_dist_compression": 0.7771506595244174,
-        "distinction": 0.18034900211455787,
-        "on_dist_distinction": 0.41426568473037495,
-        "off_dist_distinction": 0.43534622529002887,
+        "score": 0.2578889273705077,
+        "on_dist_score": 0.44150723554386706,
+        "off_dist_score": 0.58411030807418,
+        "detour_gap": -0.1426030725303129,
+        "soundness": 0.2413739579405047,
+        "on_dist_soundness": 0.42754494056384984,
+        "off_dist_soundness": 0.5645580967983826,
+        "compression": 0.5428690298439844,
+        "on_dist_compression": 0.6949683873809898,
+        "off_dist_compression": 0.7811420486186479,
+        "distinction": 0.18990823372273216,
+        "on_dist_distinction": 0.3633961039478606,
+        "off_dist_distinction": 0.5225929272757966,
         "terminal_recall_on": 0.3,
-        "terminal_recall_off": 0.3,
-        "soft_mn_score": 0.2599131957462962,
-        "invalid_mass": 0.17935747795904916,
+        "terminal_recall_off": 0.4,
+        "soft_mn_score": 0.2695219986211092,
+        "invalid_mass": 0.1788449486054464,
         "on_dist_invalid_mass": 0.20309625149342891,
-        "off_dist_invalid_mass": 0.15561870442466938,
-        "failure_rate_bound": 0.3587149559180983
+        "off_dist_invalid_mass": 0.15459364571746387,
+        "on_dist_cal_invalid_mass": 0.3461307924639288,
+        "off_dist_cal_invalid_mass": 0.24862918821770658,
+        "failure_rate_bound": 0.3576898972108928
       },
       "vafa": {
         "score": 0.5832166538333087,
@@ -569,22 +593,24 @@
         "on_dist_score": 0.0,
         "off_dist_score": 0.0,
         "detour_gap": 0.0,
-        "soundness": 0.15901239950673104,
-        "on_dist_soundness": 0.3927174378386146,
-        "off_dist_soundness": 0.4049028237245641,
-        "compression": 0.3929339757523868,
+        "soundness": 0.1024709609705693,
+        "on_dist_soundness": 0.29116108499453525,
+        "off_dist_soundness": 0.3519390682738133,
+        "compression": 0.4058643200111655,
         "on_dist_compression": 0.6253068672453548,
-        "off_dist_compression": 0.628385831557179,
+        "off_dist_compression": 0.6490642295343839,
         "distinction": 0.0,
         "on_dist_distinction": 0.0,
         "off_dist_distinction": 0.0,
         "terminal_recall_on": 0.0,
         "terminal_recall_off": 0.0,
         "soft_mn_score": 0.0,
-        "invalid_mass": 0.26394410172132365,
+        "invalid_mass": 0.258473021174353,
         "on_dist_invalid_mass": 0.2676926463654233,
-        "off_dist_invalid_mass": 0.260195557077224,
-        "failure_rate_bound": 0.5278882034426473
+        "off_dist_invalid_mass": 0.24925339598328267,
+        "on_dist_cal_invalid_mass": 0.4604065558269493,
+        "off_dist_cal_invalid_mass": 0.4067554734565068,
+        "failure_rate_bound": 0.516946042348706
       },
       "vafa": {
         "score": 0.38598439445624777,
@@ -633,6 +659,8 @@
         "invalid_mass": 0.0,
         "on_dist_invalid_mass": 0.0,
         "off_dist_invalid_mass": 0.0,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.0,
         "failure_rate_bound": 0.0
       },
       "vafa": {
@@ -665,24 +693,26 @@
       "ours": {
         "score": 0.0,
         "on_dist_score": 0.0,
-        "off_dist_score": 0.30210398640627095,
-        "detour_gap": -0.30210398640627095,
-        "soundness": 0.10625170821781466,
-        "on_dist_soundness": 0.288483995201485,
-        "off_dist_soundness": 0.36831058216455165,
-        "compression": 0.028153429554718768,
-        "on_dist_compression": 0.08596429396462722,
-        "off_dist_compression": 0.32750143409894583,
+        "off_dist_score": 0.3242980503949168,
+        "detour_gap": -0.3242980503949168,
+        "soundness": 0.08558518243003782,
+        "on_dist_soundness": 0.21523721585704247,
+        "off_dist_soundness": 0.39763189692475065,
+        "compression": 0.03096570682272051,
+        "on_dist_compression": 0.08620539325954053,
+        "off_dist_compression": 0.3592084630887461,
         "distinction": 0.0,
         "on_dist_distinction": 0.0,
-        "off_dist_distinction": 0.23799637379463026,
+        "off_dist_distinction": 0.2513080205164965,
         "terminal_recall_on": 0.0,
         "terminal_recall_off": 0.1,
         "soft_mn_score": 0.0,
-        "invalid_mass": 0.311216852744476,
+        "invalid_mass": 0.2883509755352312,
         "on_dist_invalid_mass": 0.33924482277976903,
-        "off_dist_invalid_mass": 0.283188882709183,
-        "failure_rate_bound": 0.622433705488952
+        "off_dist_invalid_mass": 0.23745712829069338,
+        "on_dist_cal_invalid_mass": 0.5360633493061338,
+        "off_dist_cal_invalid_mass": 0.3694193969643923,
+        "failure_rate_bound": 0.5767019510704624
       },
       "vafa": {
         "score": 0.19657174709348624,
@@ -716,21 +746,23 @@
         "on_dist_score": 0.0,
         "off_dist_score": 0.0,
         "detour_gap": 0.0,
-        "soundness": 0.004861157149359749,
-        "on_dist_soundness": 0.0850026048159605,
-        "off_dist_soundness": 0.05718833157977524,
-        "compression": 0.06827060355756209,
+        "soundness": 0.0,
+        "on_dist_soundness": 0.0,
+        "off_dist_soundness": 0.0,
+        "compression": 0.06917995519838704,
         "on_dist_compression": 0.28515846094310066,
-        "off_dist_compression": 0.23941286305085133,
+        "off_dist_compression": 0.24260179750440905,
         "distinction": 0.0,
         "on_dist_distinction": 0.0,
         "off_dist_distinction": 0.0,
         "terminal_recall_on": 0.0,
         "terminal_recall_off": 0.0,
         "soft_mn_score": 0.0,
-        "invalid_mass": 0.587519519001451,
+        "invalid_mass": 0.5862835778322508,
         "on_dist_invalid_mass": 0.5603125414841365,
-        "off_dist_invalid_mass": 0.6147264965187657,
+        "off_dist_invalid_mass": 0.6122546141803651,
+        "on_dist_cal_invalid_mass": 1.0,
+        "off_dist_cal_invalid_mass": 1.0,
         "failure_rate_bound": 1.0
       },
       "vafa": {
@@ -762,46 +794,46 @@
     "CalibratedWM (Ours)": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.4719438030711592,
-          "kendall": 0.43243286993264857
+          "spearman": 0.45659603711762564,
+          "kendall": 0.4096732451993513
         },
         "shortest_path_optimality": {
-          "spearman": 0.4719438030711592,
-          "kendall": 0.43243286993264857
+          "spearman": 0.45659603711762564,
+          "kendall": 0.4096732451993513
         },
         "random_detour_robustness": {
-          "spearman": 0.591282535722496,
-          "kendall": 0.5405544370625543
+          "spearman": 0.5760726955752936,
+          "kendall": 0.5184909906518379
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.591282535722496,
-          "kendall": 0.5405544370625543
+          "spearman": 0.5760726955752936,
+          "kendall": 0.5184909906518379
         }
       },
-      "mean_spearman": 0.5316131693968276,
-      "mean_kendall": 0.48649365349760143
+      "mean_spearman": 0.5163343663464597,
+      "mean_kendall": 0.4640821179255946
     },
     "OnDistWM": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.7028021293363153,
-          "kendall": 0.647150228929434
+          "spearman": 0.7124295557655799,
+          "kendall": 0.6702627371054852
         },
         "shortest_path_optimality": {
-          "spearman": 0.7028021293363153,
-          "kendall": 0.647150228929434
+          "spearman": 0.7124295557655799,
+          "kendall": 0.6702627371054852
         },
         "random_detour_robustness": {
-          "spearman": 0.7327417046256355,
-          "kendall": 0.7057743760434478
+          "spearman": 0.7289253415807103,
+          "kendall": 0.6833688402960368
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.7327417046256355,
-          "kendall": 0.7057743760434478
+          "spearman": 0.7289253415807103,
+          "kendall": 0.6833688402960368
         }
       },
-      "mean_spearman": 0.7177719169809754,
-      "mean_kendall": 0.6764623024864409
+      "mean_spearman": 0.7206774486731451,
+      "mean_kendall": 0.6768157887007611
     },
     "OffDistWM": {
       "per_downstream": {
@@ -850,112 +882,112 @@
     "SoftMN (Dir 1)": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.4719438030711592,
-          "kendall": 0.43243286993264857
+          "spearman": 0.45084062488505044,
+          "kendall": 0.4096732451993513
         },
         "shortest_path_optimality": {
-          "spearman": 0.4719438030711592,
-          "kendall": 0.43243286993264857
+          "spearman": 0.45084062488505044,
+          "kendall": 0.4096732451993513
         },
         "random_detour_robustness": {
-          "spearman": 0.591282535722496,
-          "kendall": 0.5405544370625543
+          "spearman": 0.5760726955752936,
+          "kendall": 0.5184909906518379
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.591282535722496,
-          "kendall": 0.5405544370625543
+          "spearman": 0.5760726955752936,
+          "kendall": 0.5184909906518379
         }
       },
-      "mean_spearman": 0.5316131693968276,
-      "mean_kendall": 0.48649365349760143
+      "mean_spearman": 0.513456660230172,
+      "mean_kendall": 0.4640821179255946
     },
     "Vafa Combined": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.05233151592257911,
-          "kendall": 0.05551444896054094
+          "spearman": 0.16650936884456993,
+          "kendall": 0.14433756729740643
         },
         "shortest_path_optimality": {
-          "spearman": 0.05233151592257911,
-          "kendall": 0.05551444896054094
+          "spearman": 0.16650936884456993,
+          "kendall": 0.14433756729740643
         },
         "random_detour_robustness": {
-          "spearman": 0.14992609594982323,
-          "kendall": 0.12915925467288528
+          "spearman": 0.2253606096352689,
+          "kendall": 0.21526542445480878
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.14992609594982323,
-          "kendall": 0.12915925467288528
+          "spearman": 0.2253606096352689,
+          "kendall": 0.21526542445480878
         }
       },
-      "mean_spearman": 0.10112880593620116,
-      "mean_kendall": 0.09233685181671311
+      "mean_spearman": 0.19593498923991942,
+      "mean_kendall": 0.1798014958761076
     },
     "Vafa Compression": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": -0.23375434668684544,
-          "kendall": -0.21757131728816842
+          "spearman": 0.2634469205183384,
+          "kendall": 0.24209101306752095
         },
         "shortest_path_optimality": {
-          "spearman": -0.23375434668684544,
-          "kendall": -0.21757131728816842
+          "spearman": 0.2634469205183384,
+          "kendall": 0.24209101306752095
         },
         "random_detour_robustness": {
-          "spearman": -0.03771106189397934,
-          "kendall": -0.017576348305930706
+          "spearman": 0.26107940142481284,
+          "kendall": 0.23468585953954302
         },
         "adversarial_detour_robustness": {
-          "spearman": -0.03771106189397934,
-          "kendall": -0.017576348305930706
+          "spearman": 0.26107940142481284,
+          "kendall": 0.23468585953954302
         }
       },
-      "mean_spearman": -0.1357327042904124,
-      "mean_kendall": -0.11757383279704955
+      "mean_spearman": 0.2622631609715756,
+      "mean_kendall": 0.238388436303532
     },
     "Vafa Dist Prec": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.19555144047524894,
-          "kendall": 0.20910451060719687
+          "spearman": 0.13908912895389855,
+          "kendall": 0.1706971854997297
         },
         "shortest_path_optimality": {
-          "spearman": 0.19555144047524894,
-          "kendall": 0.20910451060719687
+          "spearman": 0.13908912895389855,
+          "kendall": 0.1706971854997297
         },
         "random_detour_robustness": {
-          "spearman": 0.1458252467069054,
-          "kendall": 0.1351389054984827
+          "spearman": 0.0960121159292156,
+          "kendall": 0.08825378564286603
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.1458252467069054,
-          "kendall": 0.1351389054984827
+          "spearman": 0.0960121159292156,
+          "kendall": 0.08825378564286603
         }
       },
-      "mean_spearman": 0.17068834359107715,
-      "mean_kendall": 0.1721217080528398
+      "mean_spearman": 0.11755062244155708,
+      "mean_kendall": 0.12947548557129787
     },
     "Vafa Dist Rec": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": -0.0770700507223438,
-          "kendall": -0.011102889792108188
+          "spearman": -0.004757410538416283,
+          "kendall": 0.03330866937632456
         },
         "shortest_path_optimality": {
-          "spearman": -0.0770700507223438,
-          "kendall": -0.011102889792108188
+          "spearman": -0.004757410538416283,
+          "kendall": 0.03330866937632456
         },
         "random_detour_robustness": {
-          "spearman": 0.07826330794864987,
-          "kendall": 0.08610616978192352
+          "spearman": 0.13672505605487026,
+          "kendall": 0.12915925467288528
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.07826330794864987,
-          "kendall": 0.08610616978192352
+          "spearman": 0.13672505605487026,
+          "kendall": 0.12915925467288528
         }
       },
-      "mean_spearman": 0.0005966286131530371,
-      "mean_kendall": 0.037501639994907666
+      "mean_spearman": 0.06598382275822698,
+      "mean_kendall": 0.08123396202460492
     },
     "Next-Token Validity": {
       "per_downstream": {
@@ -984,46 +1016,46 @@
     "CalibratedWM (Ours)": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.6719082334346732,
-          "kendall": 0.5963474256679913
+          "spearman": 0.6555202277411447,
+          "kendall": 0.5704192767259046
         },
         "shortest_path_optimality": {
-          "spearman": 0.6719082334346732,
-          "kendall": 0.5963474256679913
+          "spearman": 0.6555202277411447,
+          "kendall": 0.5704192767259046
         },
         "random_detour_robustness": {
-          "spearman": 0.8151839991077989,
-          "kendall": 0.7138956918370704
+          "spearman": 0.7989729536709961,
+          "kendall": 0.6888467201936643
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.8151839991077989,
-          "kendall": 0.7138956918370704
+          "spearman": 0.7989729536709961,
+          "kendall": 0.6888467201936643
         }
       },
-      "mean_spearman": 0.7435461162712361,
-      "mean_kendall": 0.6551215587525308
+      "mean_spearman": 0.7272465907060703,
+      "mean_kendall": 0.6296329984597845
     },
     "OnDistWM": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.9000109865292948,
-          "kendall": 0.8085428229838166
+          "spearman": 0.9117298795830616,
+          "kendall": 0.8346248495316817
         },
         "shortest_path_optimality": {
-          "spearman": 0.9000109865292948,
-          "kendall": 0.8085428229838166
+          "spearman": 0.9117298795830616,
+          "kendall": 0.8346248495316817
         },
         "random_detour_robustness": {
-          "spearman": 0.9297065187535916,
-          "kendall": 0.8693182879212226
+          "spearman": 0.9250695785104315,
+          "kendall": 0.8441206563872742
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.9297065187535916,
-          "kendall": 0.8693182879212226
+          "spearman": 0.9250695785104315,
+          "kendall": 0.8441206563872742
         }
       },
-      "mean_spearman": 0.9148587526414431,
-      "mean_kendall": 0.8389305554525196
+      "mean_spearman": 0.9183997290467465,
+      "mean_kendall": 0.8393727529594779
     },
     "OffDistWM": {
       "per_downstream": {
@@ -1072,112 +1104,112 @@
     "SoftMN (Dir 1)": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.6719082334346732,
-          "kendall": 0.5963474256679913
+          "spearman": 0.6461556530591284,
+          "kendall": 0.5704192767259046
         },
         "shortest_path_optimality": {
-          "spearman": 0.6719082334346732,
-          "kendall": 0.5963474256679913
+          "spearman": 0.6461556530591284,
+          "kendall": 0.5704192767259046
         },
         "random_detour_robustness": {
-          "spearman": 0.8151839991077989,
-          "kendall": 0.7138956918370704
+          "spearman": 0.7966570900371671,
+          "kendall": 0.6888467201936643
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.8151839991077989,
-          "kendall": 0.7138956918370704
+          "spearman": 0.7966570900371671,
+          "kendall": 0.6888467201936643
         }
       },
-      "mean_spearman": 0.7435461162712361,
-      "mean_kendall": 0.6551215587525308
+      "mean_spearman": 0.7214063715481478,
+      "mean_kendall": 0.6296329984597845
     },
     "Vafa Combined": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.16438444587805834,
-          "kendall": 0.15035280330977643
+          "spearman": 0.2986703312432328,
+          "kendall": 0.25058800551629407
         },
         "shortest_path_optimality": {
-          "spearman": 0.16438444587805834,
-          "kendall": 0.15035280330977643
+          "spearman": 0.2986703312432328,
+          "kendall": 0.25058800551629407
         },
         "random_detour_robustness": {
-          "spearman": 0.27941332978116556,
-          "kendall": 0.22998646241414492
+          "spearman": 0.36644371118841385,
+          "kendall": 0.32682286764115326
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.27941332978116556,
-          "kendall": 0.22998646241414492
+          "spearman": 0.36644371118841385,
+          "kendall": 0.32682286764115326
         }
       },
-      "mean_spearman": 0.22189888782961198,
-      "mean_kendall": 0.19016963286196067
+      "mean_spearman": 0.3325570212158233,
+      "mean_kendall": 0.28870543657872366
     },
     "Vafa Compression": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": -0.21262683567849258,
-          "kendall": -0.19920476822239894
+          "spearman": 0.289918148505782,
+          "kendall": 0.26519741765271837
         },
         "shortest_path_optimality": {
-          "spearman": -0.21262683567849258,
-          "kendall": -0.19920476822239894
+          "spearman": 0.289918148505782,
+          "kendall": 0.26519741765271837
         },
         "random_detour_robustness": {
-          "spearman": 0.0031868311779710322,
-          "kendall": 0.01924500897298752
+          "spearman": 0.2867875668506078,
+          "kendall": 0.2562050460881394
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.0031868311779710322,
-          "kendall": 0.01924500897298752
+          "spearman": 0.2867875668506078,
+          "kendall": 0.2562050460881394
         }
       },
-      "mean_spearman": -0.10472000225026078,
-      "mean_kendall": -0.0899798796247057
+      "mean_spearman": 0.2883528576781949,
+      "mean_kendall": 0.2607012318704289
     },
     "Vafa Dist Prec": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.31839553918855595,
-          "kendall": 0.3111377873050389
+          "spearman": 0.2744111842219022,
+          "kendall": 0.2803059552906941
         },
         "shortest_path_optimality": {
-          "spearman": 0.31839553918855595,
-          "kendall": 0.3111377873050389
+          "spearman": 0.2744111842219022,
+          "kendall": 0.2803059552906941
         },
         "random_detour_robustness": {
-          "spearman": 0.2582187951719306,
-          "kendall": 0.22544074479065382
+          "spearman": 0.21853868367802948,
+          "kendall": 0.18463723646899907
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.2582187951719306,
-          "kendall": 0.22544074479065382
+          "spearman": 0.21853868367802948,
+          "kendall": 0.18463723646899907
         }
       },
-      "mean_spearman": 0.2883071671802433,
-      "mean_kendall": 0.26828926604784636
+      "mean_spearman": 0.24647493394996584,
+      "mean_kendall": 0.2324715958798466
     },
     "Vafa Dist Rec": {
       "per_downstream": {
         "valid_route_rate": {
-          "spearman": 0.013891643313638733,
-          "kendall": 0.07517640165488822
+          "spearman": 0.09724150319547113,
+          "kendall": 0.12529400275814703
         },
         "shortest_path_optimality": {
-          "spearman": 0.013891643313638733,
-          "kendall": 0.07517640165488822
+          "spearman": 0.09724150319547113,
+          "kendall": 0.12529400275814703
         },
         "random_detour_robustness": {
-          "spearman": 0.1992537679587,
-          "kendall": 0.1815682598006407
+          "spearman": 0.2656716906116,
+          "kendall": 0.22998646241414492
         },
         "adversarial_detour_robustness": {
-          "spearman": 0.1992537679587,
-          "kendall": 0.1815682598006407
+          "spearman": 0.2656716906116,
+          "kendall": 0.22998646241414492
         }
       },
-      "mean_spearman": 0.10657270563616937,
-      "mean_kendall": 0.12837233072776447
+      "mean_spearman": 0.18145659690353558,
+      "mean_kendall": 0.17764023258614597
     },
     "Next-Token Validity": {
       "per_downstream": {
@@ -1206,12 +1238,12 @@
     "epsilon": {
       "oracle_sp_mix20": {
         "ours": [
-          0.9912628280549393,
-          0.9912628280549393,
-          0.9912628280549393,
-          0.9912628280549393,
-          0.9912628280549393,
-          0.9912628280549393
+          0.9934045135350547,
+          0.9934045135350547,
+          0.9934045135350547,
+          0.9934045135350547,
+          0.9934045135350547,
+          0.9934045135350547
         ],
         "vafa": [
           1.0,
@@ -1232,12 +1264,12 @@
       },
       "oracle_sp_noise15": {
         "ours": [
-          0.7320936417871953,
-          0.7320936417871953,
-          0.7320936417871953,
-          0.7320936417871953,
-          0.7320936417871953,
-          0.7320936417871953
+          0.6534154232474555,
+          0.6534154232474555,
+          0.6534154232474555,
+          0.6534154232474555,
+          0.6534154232474555,
+          0.6534154232474555
         ],
         "vafa": [
           0.6666666666666666,
@@ -1258,38 +1290,38 @@
       },
       "shortcut_fragile_85": {
         "ours": [
-          0.13213566254996778,
-          0.13213566254996778,
-          0.13213566254996778,
-          0.13213566254996778,
-          0.13213566254996778,
-          0.13213566254996778
+          0.04977089044552415,
+          0.04977089044552415,
+          0.04977089044552415,
+          0.04977089044552415,
+          0.04977089044552415,
+          0.04977089044552415
         ],
         "vafa": [
-          0.6495279593318809,
-          0.6495279593318809,
-          0.6495279593318809,
-          0.6495279593318809,
-          0.12178895734842027,
-          0.1620532108671915
+          0.6694444444444444,
+          0.6694444444444444,
+          0.6694444444444444,
+          0.6694444444444444,
+          0.13467347542199473,
+          0.12391187052275913
         ],
         "vafa_comp": [
-          0.9411764705882353,
-          0.9411764705882353,
-          0.9411764705882353,
-          0.9411764705882353,
-          0.03125,
-          0.05714285714285714
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.058823529411764705,
+          0.0
         ]
       },
       "corrupt_map_60": {
         "ours": [
-          0.2769684919646143,
-          0.2769684919646143,
-          0.2769684919646143,
-          0.2769684919646143,
-          0.2769684919646143,
-          0.2769684919646143
+          0.2578889273705077,
+          0.2578889273705077,
+          0.2578889273705077,
+          0.2578889273705077,
+          0.2578889273705077,
+          0.2578889273705077
         ],
         "vafa": [
           0.5832166538333087,
@@ -1312,11 +1344,11 @@
     "num_samples": {
       "oracle_sp_mix20": {
         "ours": [
-          0.9916112030114488,
-          0.9914509262435129,
-          0.9912628280549393,
-          0.9912628280549393,
-          0.9912628280549393
+          0.9932360865528718,
+          0.9947365466318349,
+          0.9934045135350547,
+          0.9934045135350547,
+          0.9934045135350547
         ],
         "vafa": [
           1.0,
@@ -1335,11 +1367,11 @@
       },
       "oracle_sp_noise15": {
         "ours": [
-          0.7323642111396079,
-          0.7321251654175758,
-          0.7320936417871953,
-          0.7320936417871953,
-          0.7320936417871953
+          0.6538823990286525,
+          0.6537880711461008,
+          0.6534154232474555,
+          0.6534154232474555,
+          0.6534154232474555
         ],
         "vafa": [
           0.6666666666666666,
@@ -1358,34 +1390,34 @@
       },
       "shortcut_fragile_85": {
         "ours": [
-          0.13128599733663962,
-          0.1319339554705079,
-          0.13213566254996778,
-          0.13213566254996778,
-          0.13213566254996778
+          0.050738402026506875,
+          0.04873720644691846,
+          0.04977089044552415,
+          0.04977089044552415,
+          0.04977089044552415
         ],
         "vafa": [
-          0.6559139784946237,
-          0.6768518518518519,
-          0.6495279593318809,
-          0.6287317620650954,
-          0.6691358024691358
+          0.6666666666666666,
+          0.6726984126984128,
+          0.6694444444444444,
+          0.6694444444444444,
+          0.6694444444444444
         ],
         "vafa_comp": [
-          0.967741935483871,
           1.0,
-          0.9411764705882353,
-          0.8787878787878788,
+          1.0,
+          1.0,
+          1.0,
           1.0
         ]
       },
       "corrupt_map_60": {
         "ours": [
-          0.27848999086855913,
-          0.27672036624923135,
-          0.2769684919646143,
-          0.2769684919646143,
-          0.2769684919646143
+          0.25603493235484687,
+          0.2566573350533315,
+          0.2578889273705077,
+          0.2578889273705077,
+          0.2578889273705077
         ],
         "vafa": [
           0.5674956264403871,
@@ -1406,11 +1438,11 @@
     "max_suffix_len": {
       "oracle_sp_mix20": {
         "ours": [
-          0.9906911227883205,
-          0.9912628280549393,
-          0.9912628280549393,
-          0.9912628280549393,
-          0.9912628280549393
+          0.9919145691051303,
+          0.9934045135350547,
+          0.9934045135350547,
+          0.9934045135350547,
+          0.9934045135350547
         ],
         "vafa": [
           1.0,
@@ -1429,11 +1461,11 @@
       },
       "oracle_sp_noise15": {
         "ours": [
-          0.7275304274410993,
-          0.7320936417871953,
-          0.7320936417871953,
-          0.7320936417871953,
-          0.7320936417871953
+          0.653211211722637,
+          0.6534154232474555,
+          0.6534154232474555,
+          0.6534154232474555,
+          0.6534154232474555
         ],
         "vafa": [
           0.6666666666666666,
@@ -1452,34 +1484,34 @@
       },
       "shortcut_fragile_85": {
         "ours": [
-          0.13203357301173577,
-          0.13213566254996778,
-          0.13213566254996778,
-          0.13213566254996778,
-          0.13213566254996778
+          0.05047808682285158,
+          0.04977089044552415,
+          0.04977089044552415,
+          0.04977089044552415,
+          0.04977089044552415
         ],
         "vafa": [
-          0.6675805675805676,
-          0.6666666666666666,
-          0.6476190476190476,
-          0.6495279593318809,
-          0.6568627450980392
+          0.6818627450980391,
+          0.6685185185185185,
+          0.6740056022408965,
+          0.6694444444444444,
+          0.6711111111111111
         ],
         "vafa_comp": [
-          0.9696969696969697,
+          0.9705882352941176,
           1.0,
-          0.9428571428571428,
-          0.9411764705882353,
-          0.9705882352941176
+          0.9705882352941176,
+          1.0,
+          1.0
         ]
       },
       "corrupt_map_60": {
         "ours": [
-          0.2755956288872437,
-          0.2769684919646143,
-          0.2769684919646143,
-          0.2769684919646143,
-          0.2769684919646143
+          0.2548256076723125,
+          0.2578889273705077,
+          0.2578889273705077,
+          0.2578889273705077,
+          0.2578889273705077
         ],
         "vafa": [
           0.5747350334850335,
@@ -1500,38 +1532,38 @@
     "gamma": {
       "oracle_sp_mix20": {
         "ours": [
-          0.9900497883402163,
-          0.9912628280549393,
-          0.9923862263896988,
-          0.9931756851945297,
-          0.9938426740699526
+          0.9922342049839369,
+          0.9934045135350547,
+          0.9943121208659946,
+          0.9947846956458867,
+          0.9948464143214274
         ]
       },
       "oracle_sp_noise15": {
         "ours": [
-          0.7273068711416383,
-          0.7320936417871953,
-          0.73637684483644,
-          0.7404013500676272,
-          0.744210844208078
+          0.6526015240578751,
+          0.6534154232474555,
+          0.6541925632804614,
+          0.654908734099701,
+          0.6555308108794865
         ]
       },
       "shortcut_fragile_85": {
         "ours": [
-          0.13244234908787617,
-          0.13213566254996778,
-          0.13138686639795344,
-          0.12983022591245877,
-          0.1271837583280877
+          0.049934386857216774,
+          0.04977089044552415,
+          0.049321888136421334,
+          0.048427603055147275,
+          0.047106173105584855
         ]
       },
       "corrupt_map_60": {
         "ours": [
-          0.273624898614685,
-          0.2769684919646143,
-          0.2799105658542651,
-          0.28241789567204395,
-          0.2843015363821199
+          0.2536301436642282,
+          0.2578889273705077,
+          0.26167151911995423,
+          0.2651562591362237,
+          0.2681689249512217
         ]
       }
     }
@@ -1569,43 +1601,45 @@
   },
   "instability": {
     "epsilon": {
-      "ours_mean_std": 0.0,
-      "vafa_mean_std": 0.13388140459191356,
-      "vafa_comp_mean_std": 0.1057266267048344
+      "ours_mean_std": 4.163336342344337e-17,
+      "vafa_mean_std": 0.13765106222285106,
+      "vafa_comp_mean_std": 0.11446367087093742
     },
     "num_samples": {
-      "ours_mean_std": 0.0003040971873037874,
-      "vafa_mean_std": 0.006158190388107224,
-      "vafa_comp_mean_std": 0.011280206320107521
+      "ours_mean_std": 0.0005438473457790575,
+      "vafa_mean_std": 0.0024634103471344497,
+      "vafa_comp_mean_std": 0.0
     },
     "max_suffix_len": {
-      "ours_mean_std": 0.0006609872228317355,
-      "vafa_mean_std": 0.008533838347904176,
-      "vafa_comp_mean_std": 0.005403776194077588
+      "ours_mean_std": 0.0005464672030265531,
+      "vafa_mean_std": 0.007654193415372832,
+      "vafa_comp_mean_std": 0.0036021907982105566
     }
   },
   "manhattan_sp_smoke": {
     "ours": {
-      "score": 0.3776023191209284,
-      "on_dist_score": 0.8289296295730907,
-      "off_dist_score": 0.45553000598542776,
-      "detour_gap": 0.37339962358766293,
-      "soundness": 0.3413059639527538,
-      "on_dist_soundness": 0.9999954928559469,
-      "off_dist_soundness": 0.341307502274833,
-      "compression": 0.2244871371271512,
-      "on_dist_compression": 0.4530182511371836,
-      "off_dist_compression": 0.49553662918355956,
-      "distinction": 0.5418100100634243,
-      "on_dist_distinction": 0.929476184623435,
-      "off_dist_distinction": 0.5829197337454445,
-      "terminal_recall_on": 0.9964176777882068,
-      "terminal_recall_off": 0.9735782975794042,
-      "soft_mn_score": 0.40391982555245615,
-      "invalid_mass": 0.1505773801712465,
-      "on_dist_invalid_mass": 1.5023836081488273e-06,
-      "off_dist_invalid_mass": 0.30115325795888487,
-      "failure_rate_bound": 0.301154760342493
+      "score": 0.3528150767323999,
+      "on_dist_score": 0.8280311261402435,
+      "off_dist_score": 0.426089147610912,
+      "detour_gap": 0.40194197852933156,
+      "soundness": 0.34256381345413334,
+      "on_dist_soundness": 0.9999951297351029,
+      "off_dist_soundness": 0.3425654818387745,
+      "compression": 0.21201281627824553,
+      "on_dist_compression": 0.45313401005284487,
+      "off_dist_compression": 0.4678810496998899,
+      "distinction": 0.46875433432831076,
+      "on_dist_distinction": 0.9268414362935102,
+      "off_dist_distinction": 0.5057546155930243,
+      "terminal_recall_on": 0.9953940644355859,
+      "terminal_recall_off": 0.9062811208441317,
+      "soft_mn_score": 0.35981911908733766,
+      "invalid_mass": 0.1610579217836359,
+      "on_dist_invalid_mass": 1.5031698362098132e-06,
+      "off_dist_invalid_mass": 0.3221143403974356,
+      "on_dist_cal_invalid_mass": 2.4351354135781303e-06,
+      "off_dist_cal_invalid_mass": 0.4147090622273616,
+      "failure_rate_bound": 0.3221158435672718
     },
     "vafa": {
       "score": 0.29911195286195286,

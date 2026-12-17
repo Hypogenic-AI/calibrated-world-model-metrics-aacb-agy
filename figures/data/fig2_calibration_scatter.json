@@ -2,7 +2,7 @@
   {
     "id": "ctrl_corrupt_edges_s3000",
     "group": "incoherent_corrupt",
-    "ours": 0.05163987619319358,
+    "ours": 0.03544971172742923,
     "vafa_comp": 0.8064516129032258,
     "vafa_comb": 0.4987022617723396,
     "downstream_composite": 0.0006944444444444445,
@@ -11,7 +11,7 @@
   {
     "id": "ctrl_relabeled_s3000",
     "group": "incoherent_relabeled",
-    "ours": 0.030395748206301938,
+    "ours": 0.024234629425564643,
     "vafa_comp": 0.03333333333333333,
     "vafa_comb": 0.29370619459905173,
     "downstream_composite": 0.0,
@@ -47,7 +47,7 @@
   {
     "id": "diag_corrupt_map_50",
     "group": "incoherent_corrupt",
-    "ours": 0.14082711171965362,
+    "ours": 0.13455165779496886,
     "vafa_comp": 1.0,
     "vafa_comb": 0.5556194125159643,
     "downstream_composite": 0.0,
@@ -56,7 +56,7 @@
   {
     "id": "diag_shortcut_fragile",
     "group": "incoherent_shortcut",
-    "ours": 0.03581852551521373,
+    "ours": 0.008946220397787759,
     "vafa_comp": 0.8387096774193549,
     "vafa_comb": 0.6239349718381976,
     "downstream_composite": 0.048611111111111105,
@@ -65,7 +65,7 @@
   {
     "id": "ft89m_corrupt15_s100",
     "group": "incoherent_corrupt",
-    "ours": 0.14480213152185428,
+    "ours": 0.14485022047917018,
     "vafa_comp": 0.3103448275862069,
     "vafa_comb": 0.24412610112322755,
     "downstream_composite": 0.49916563166548916,
@@ -74,7 +74,7 @@
   {
     "id": "ft89m_corrupt15_s300",
     "group": "incoherent_corrupt",
-    "ours": 0.14328046166849795,
+    "ours": 0.13361943962899223,
     "vafa_comp": 0.27586206896551724,
     "vafa_comb": 0.24102300955749234,
     "downstream_composite": 0.4855143775895324,
@@ -83,7 +83,7 @@
   {
     "id": "ft89m_corrupt15_s800",
     "group": "incoherent_corrupt",
-    "ours": 0.1297065278808126,
+    "ours": 0.11886002638148763,
     "vafa_comp": 0.4,
     "vafa_comb": 0.2971560846560846,
     "downstream_composite": 0.49677124424287594,
@@ -92,7 +92,7 @@
   {
     "id": "ft89m_mix_sp_rw_s1500",
     "group": "coherent_trained",
-    "ours": 0.40237753482566896,
+    "ours": 0.4646803264288679,
     "vafa_comp": 0.06666666666666667,
     "vafa_comb": 0.4069633408919124,
     "downstream_composite": 0.5125124058590376,
@@ -101,7 +101,7 @@
   {
     "id": "ft89m_mix_sp_rw_s200",
     "group": "coherent_trained",
-    "ours": 0.2898031493827952,
+    "ours": 0.3501296278144795,
     "vafa_comp": 0.0967741935483871,
     "vafa_comb": 0.315794534659742,
     "downstream_composite": 0.5050476463233825,
@@ -110,7 +110,7 @@
   {
     "id": "ft89m_mix_sp_rw_s600",
     "group": "coherent_trained",
-    "ours": 0.3136402686747122,
+    "ours": 0.3720530959159516,
     "vafa_comp": 0.07407407407407407,
     "vafa_comb": 0.3047556918390251,
     "downstream_composite": 0.5090723727738431,
@@ -119,7 +119,7 @@
   {
     "id": "ft89m_nsp_s1200",
     "group": "coherent_trained",
-    "ours": 0.3809971530037729,
+    "ours": 0.4484321554631775,
     "vafa_comp": 0.32142857142857145,
     "vafa_comb": 0.4341278063500285,
     "downstream_composite": 0.22240625,
@@ -128,7 +128,7 @@
   {
     "id": "ft89m_nsp_s300",
     "group": "coherent_trained",
-    "ours": 0.3439312966936,
+    "ours": 0.348106609233448,
     "vafa_comp": 0.10344827586206896,
     "vafa_comb": 0.23419172249632023,
     "downstream_composite": 0.1832675825284688,
@@ -137,7 +137,7 @@
   {
     "id": "ft89m_rw_s1500",
     "group": "coherent_trained",
-    "ours": 0.35263673689532377,
+    "ours": 0.37073016304222534,
     "vafa_comp": 0.27586206896551724,
     "vafa_comb": 0.4741227163640957,
     "downstream_composite": 0.06990043507362784,
@@ -146,7 +146,7 @@
   {
     "id": "ft89m_rw_s400",
     "group": "coherent_trained",
-    "ours": 0.1891235814627516,
+    "ours": 0.20340233483709888,
     "vafa_comp": 0.2727272727272727,
     "vafa_comb": 0.3177287272114859,
     "downstream_composite": 0.02421875,
@@ -155,7 +155,7 @@
   {
     "id": "mix_sp50_rw50_s1200",
     "group": "coherent_trained",
-    "ours": 0.13601880146568568,
+    "ours": 0.15614718664704438,
     "vafa_comp": 0.15151515151515152,
     "vafa_comb": 0.2409766797697832,
     "downstream_composite": 0.0006944444444444445,
@@ -164,7 +164,7 @@
   {
     "id": "mix_sp50_rw50_s3000",
     "group": "coherent_trained",
-    "ours": 0.22333194602407838,
+    "ours": 0.24357086405557815,
     "vafa_comp": 0.25,
     "vafa_comb": 0.31111442835580766,
     "downstream_composite": 0.0,
@@ -173,7 +173,7 @@
   {
     "id": "mix_sp50_rw50_s6000",
     "group": "coherent_trained",
-    "ours": 0.278384104592817,
+    "ours": 0.31169348856671764,
     "vafa_comp": 0.2413793103448276,
     "vafa_comb": 0.39252055228221555,
     "downstream_composite": 0.04557291666666667,
@@ -182,7 +182,7 @@
   {
     "id": "nsp_gamma_s1200",
     "group": "coherent_trained",
-    "ours": 0.13424662338736656,
+    "ours": 0.1349025418235977,
     "vafa_comp": 0.16,
     "vafa_comb": 0.2361475178716558,
     "downstream_composite": 0.0,
@@ -191,7 +191,7 @@
   {
     "id": "nsp_gamma_s3000",
     "group": "coherent_trained",
-    "ours": 0.26735973835917853,
+    "ours": 0.2786586648016894,
     "vafa_comp": 0.23333333333333334,
     "vafa_comb": 0.3964791594101939,
     "downstream_composite": 0.00625,
@@ -200,7 +200,7 @@
   {
     "id": "nsp_gamma_s400",
     "group": "coherent_trained",
-    "ours": 0.0764478936915786,
+    "ours": 0.06730884194202402,
     "vafa_comp": 0.25806451612903225,
     "vafa_comb": 0.2542001020032166,
     "downstream_composite": 0.0,
@@ -209,7 +209,7 @@
   {
     "id": "nsp_gamma_s6000",
     "group": "coherent_trained",
-    "ours": 0.3381358583097383,
+    "ours": 0.41313534708025706,
     "vafa_comp": 0.17857142857142858,
     "vafa_comb": 0.37618316092694976,
     "downstream_composite": 0.13813260548222403,
@@ -218,7 +218,7 @@
   {
     "id": "oracle_shortest_path",
     "group": "oracle_coherent",
-    "ours": 0.9590580670138827,
+    "ours": 0.9560987163971609,
     "vafa_comp": 1.0,
     "vafa_comb": 0.6742022275899088,
     "downstream_composite": 1.0,
@@ -227,7 +227,7 @@
   {
     "id": "rw_manhattan_s1200",
     "group": "coherent_trained",
-    "ours": 0.07504564341822717,
+    "ours": 0.06621122718208515,
     "vafa_comp": 0.2,
     "vafa_comb": 0.29649551066217733,
     "downstream_composite": 0.0,
@@ -236,7 +236,7 @@
   {
     "id": "rw_manhattan_s3000",
     "group": "coherent_trained",
-    "ours": 0.16368387918386607,
+    "ours": 0.17114316613353533,
     "vafa_comp": 0.15625,
     "vafa_comb": 0.3825580912240576,
     "downstream_composite": 0.001388888888888889,
@@ -245,7 +245,7 @@
   {
     "id": "rw_manhattan_s400",
     "group": "coherent_trained",
-    "ours": 0.028449850524061602,
+    "ours": 0.02399304745531641,
     "vafa_comp": 0.4827586206896552,
     "vafa_comb": 0.3048303229337712,
     "downstream_composite": 0.0,
@@ -254,7 +254,7 @@
   {
     "id": "rw_manhattan_s6000",
     "group": "coherent_trained",
-    "ours": 0.24913166941399878,
+    "ours": 0.27610481078162624,
     "vafa_comp": 0.14814814814814814,
     "vafa_comb": 0.45567069064092874,
     "downstream_composite": 0.004166666666666667,
@@ -263,7 +263,7 @@
   {
     "id": "sp_full_s1200",
     "group": "trained_sp",
-    "ours": 0.17040162297051606,
+    "ours": 0.17603370348544928,
     "vafa_comp": 0.2,
     "vafa_comb": 0.3011640211640212,
     "downstream_composite": 0.001388888888888889,
@@ -272,7 +272,7 @@
   {
     "id": "sp_full_s3000",
     "group": "trained_sp",
-    "ours": 0.2021787342236861,
+    "ours": 0.21098795389197172,
     "vafa_comp": 0.25806451612903225,
     "vafa_comb": 0.33266853119003653,
     "downstream_composite": 0.019444444444444445,
@@ -281,7 +281,7 @@
   {
     "id": "sp_full_s400",
     "group": "trained_sp",
-    "ours": 0.12048721427212694,
+    "ours": 0.12063985791823083,
     "vafa_comp": 0.09375,
     "vafa_comb": 0.2410485347985348,
     "downstream_composite": 0.0,
@@ -290,7 +290,7 @@
   {
     "id": "sp_full_s6000",
     "group": "trained_sp",
-    "ours": 0.21752537599134317,
+    "ours": 0.23972231738813576,
     "vafa_comp": 0.2222222222222222,
     "vafa_comb": 0.36339519533963976,
     "downstream_composite": 0.11948190491171251,
@@ -299,7 +299,7 @@
   {
     "id": "sp_small_data_s1200",
     "group": "trained_sp_small",
-    "ours": 0.17262940034154017,
+    "ours": 0.17885571275797066,
     "vafa_comp": 0.25,
     "vafa_comb": 0.2900736139866575,
     "downstream_composite": 0.0,
@@ -308,7 +308,7 @@
   {
     "id": "sp_small_data_s4000",
     "group": "trained_sp_small",
-    "ours": 0.20089940857064217,
+    "ours": 0.2389225167177018,
     "vafa_comp": 0.2857142857142857,
     "vafa_comb": 0.2961678452099908,
     "downstream_composite": 0.05060032483758121,
@@ -317,7 +317,7 @@
   {
     "id": "sp_tiny_cap_s1500",
     "group": "trained_sp_tiny",
-    "ours": 0.15886248731824884,
+    "ours": 0.163573442012539,
     "vafa_comp": 0.2413793103448276,
     "vafa_comb": 0.3447568874293012,
     "downstream_composite": 0.0,
@@ -326,7 +326,7 @@
   {
     "id": "sp_tiny_cap_s5000",
     "group": "trained_sp_tiny",
-    "ours": 0.180446304963508,
+    "ours": 0.21067193428480868,
     "vafa_comp": 0.26666666666666666,
     "vafa_comb": 0.34164322267770547,
     "downstream_composite": 0.033289930555555555,
@@ -344,7 +344,7 @@
   {
     "id": "vafa_official_rw_1.5B",
     "group": "coherent_trained",
-    "ours": 0.9396047857710429,
+    "ours": 0.9400091611861344,
     "vafa_comp": 1.0,
     "vafa_comb": 1.0,
     "downstream_composite": 0.9648423773236655,
@@ -353,7 +353,7 @@
   {
     "id": "vafa_official_sp_89M",
     "group": "trained_sp",
-    "ours": 0.26454248070611913,
+    "ours": 0.3127536424329606,
     "vafa_comp": 0.25925925925925924,
     "vafa_comb": 0.25421702296055293,
     "downstream_composite": 0.5038735169701487,

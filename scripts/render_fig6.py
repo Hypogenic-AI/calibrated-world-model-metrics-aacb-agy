@@ -32,15 +32,15 @@ def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.9))
 
     ax = axes[0]
-    xs_a = np.array([p["horizon3_predicted_fail"] for p in fig6_pts])
+    xs_a = np.array([p["horizon2_predicted_fail"] for p in fig6_pts])
     ys_a = np.array([p["empirical_detour_fail"] for p in fig6_pts])
-    ax.plot([0, 1], [0, 1], linestyle="--", color=OKABE_ITO["gray"], linewidth=1.6, label=r"Horizon-3 Lower Bound ($y = x$)")
+    ax.plot([0, 1], [0, 1], linestyle="--", color=OKABE_ITO["gray"], linewidth=1.6, label=r"Horizon-2 Bound ($y = x$)")
     for p in fig6_pts:
         _, col, mk, sz = group_style.get(p["group"], ("", OKABE_ITO["blue"], "o", 75))
-        ax.scatter(p["horizon3_predicted_fail"], p["empirical_detour_fail"], c=col, marker=mk, s=sz, edgecolors="white", linewidths=0.9, zorder=3)
+        ax.scatter(p["horizon2_predicted_fail"], p["empirical_detour_fail"], c=col, marker=mk, s=sz, edgecolors="white", linewidths=0.9, zorder=3)
     rho_a = safe_spearman(xs_a, ys_a)
     ax.text(0.54, 0.25, rf"Spearman $\rho = {rho_a:.3f}$", transform=ax.transAxes, fontsize=15, bbox={"facecolor": "white", "edgecolor": "#CCCCCC", "alpha": 0.92})
-    ax.set_xlabel(r"Implied Horizon-3 Failure $1 - (1 - \bar{\mu}_{\mathrm{off}})^3$")
+    ax.set_xlabel(r"Implied Horizon-2 Failure $1 - (1 - \bar{\mu}_{\mathrm{cal,off}})^2$")
     ax.set_ylabel("Empirical Detour Trajectory Failure Rate")
     ax.set_xlim(-0.04, 1.05)
     ax.set_ylim(-0.04, 1.05)

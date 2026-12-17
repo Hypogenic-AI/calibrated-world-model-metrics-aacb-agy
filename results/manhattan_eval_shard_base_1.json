@@ -8,26 +8,28 @@
       "group": "coherent_trained",
       "step": -1,
       "ours": {
-        "score": 0.9396047857710429,
-        "on_dist_score": 0.9477491987476274,
-        "off_dist_score": 0.9914065736089814,
-        "detour_gap": -0.043657374861354015,
-        "soundness": 0.9997428109333323,
-        "on_dist_soundness": 0.9998579992743579,
-        "off_dist_soundness": 0.9998847952998233,
-        "compression": 0.7566824731015954,
-        "on_dist_compression": 0.7768838857472465,
-        "off_dist_compression": 0.9739968700390531,
-        "distinction": 0.9840517164611785,
-        "on_dist_distinction": 0.9922410326655224,
-        "off_dist_distinction": 0.9917466462938501,
-        "terminal_recall_on": 0.9975054398926708,
-        "terminal_recall_off": 0.992232146653049,
-        "soft_mn_score": 0.9015362077681952,
-        "invalid_mass": 4.286942867915146e-05,
-        "on_dist_invalid_mass": 4.733581585808685e-05,
-        "off_dist_invalid_mass": 3.840304150021607e-05,
-        "failure_rate_bound": 8.573885735830292e-05
+        "score": 0.9400091611861344,
+        "on_dist_score": 0.9482762192031062,
+        "off_dist_score": 0.9912820148290558,
+        "detour_gap": -0.04300579562594953,
+        "soundness": 0.9997639060627345,
+        "on_dist_soundness": 0.9998556715336484,
+        "off_dist_soundness": 0.9999082212828045,
+        "compression": 0.7546217287601558,
+        "on_dist_compression": 0.7792773332971018,
+        "off_dist_compression": 0.9683609371356552,
+        "distinction": 0.9864341722346861,
+        "on_dist_distinction": 0.992096259518583,
+        "off_dist_distinction": 0.9942928045241854,
+        "terminal_recall_on": 0.9972357373644296,
+        "terminal_recall_off": 0.9982941300206098,
+        "soft_mn_score": 0.9021702629353735,
+        "invalid_mass": 4.072261049528648e-05,
+        "on_dist_invalid_mass": 4.7189566182265e-05,
+        "off_dist_invalid_mass": 3.425565480830797e-05,
+        "on_dist_cal_invalid_mass": 7.216683720201403e-05,
+        "off_dist_cal_invalid_mass": 4.589041156266e-05,
+        "failure_rate_bound": 8.144522099057296e-05
       },
       "vafa": {
         "score": 1.0,
@@ -53,7 +55,7 @@
         "random_detour_p30": 1.0,
         "adv_detour_p30": 0.9916666666666667
       },
-      "elapsed_s": 97.33428239822388
+      "elapsed_s": 107.962899684906
     },
     {
       "id": "oracle_true_dfa",
@@ -80,6 +82,8 @@
         "invalid_mass": 0.0,
         "on_dist_invalid_mass": 0.0,
         "off_dist_invalid_mass": 0.0,
+        "on_dist_cal_invalid_mass": 0.0,
+        "off_dist_cal_invalid_mass": 0.0,
         "failure_rate_bound": 0.0
       },
       "vafa": {
@@ -106,7 +110,7 @@
         "random_detour_p30": 0.0,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 0.08225488662719727
+      "elapsed_s": 0.08659172058105469
     },
     {
       "id": "diag_shortcut_fragile",
@@ -114,26 +118,28 @@
       "group": "incoherent_shortcut",
       "step": -1,
       "ours": {
-        "score": 0.03581852551521373,
-        "on_dist_score": 0.35520712244346625,
-        "off_dist_score": 0.10083842145061296,
-        "detour_gap": 0.2543687009928533,
-        "soundness": 0.027272224266975814,
-        "on_dist_soundness": 0.43185572297208136,
-        "off_dist_soundness": 0.06315123967626315,
-        "compression": 0.0497292740192218,
-        "on_dist_compression": 0.27551431670240495,
-        "off_dist_compression": 0.1804961521216938,
-        "distinction": 0.03992479002734317,
-        "on_dist_distinction": 0.3317366072848758,
-        "off_dist_distinction": 0.12035087219981762,
-        "terminal_recall_on": 0.31469305555555566,
-        "terminal_recall_off": 0.21916410919540236,
-        "soft_mn_score": 0.04295685391656051,
-        "invalid_mass": 0.4229538306580831,
-        "on_dist_invalid_mass": 0.24413153575965987,
-        "off_dist_invalid_mass": 0.6017761255565064,
-        "failure_rate_bound": 0.8459076613161662
+        "score": 0.008946220397787759,
+        "on_dist_score": 0.26351131646047676,
+        "off_dist_score": 0.033950042517925695,
+        "detour_gap": 0.22956127394255108,
+        "soundness": 0.007070806706047922,
+        "on_dist_soundness": 0.4015048721041898,
+        "off_dist_soundness": 0.01761076190431149,
+        "compression": 0.03040899119423843,
+        "on_dist_compression": 0.24739488683984756,
+        "off_dist_compression": 0.1229168136119315,
+        "distinction": 0.006139443562200006,
+        "on_dist_distinction": 0.1784892223306452,
+        "off_dist_distinction": 0.03439671864795789,
+        "terminal_recall_on": 0.12723642857142864,
+        "terminal_recall_off": 0.0408645112781955,
+        "soft_mn_score": 0.010465340069064447,
+        "invalid_mass": 0.45128216588572656,
+        "on_dist_invalid_mass": 0.24592412999845698,
+        "off_dist_invalid_mass": 0.6566402017729961,
+        "on_dist_cal_invalid_mass": 0.36635587897922567,
+        "off_dist_cal_invalid_mass": 0.867294454131293,
+        "failure_rate_bound": 0.9025643317714531
       },
       "vafa": {
         "score": 0.6239349718381976,
@@ -159,7 +165,7 @@
         "random_detour_p30": 0.0,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 0.12063241004943848
+      "elapsed_s": 0.12513947486877441
     },
     {
       "id": "diag_conflation_union",
@@ -171,21 +177,23 @@
         "on_dist_score": 0.0,
         "off_dist_score": 0.0,
         "detour_gap": 0.0,
-        "soundness": 0.002870768592699995,
-        "on_dist_soundness": 0.05456983044399522,
-        "off_dist_soundness": 0.052607247802359446,
-        "compression": 0.0555673633238875,
-        "on_dist_compression": 0.23742132062048968,
-        "off_dist_compression": 0.2340453805019059,
+        "soundness": 0.0006530472059852755,
+        "on_dist_soundness": 0.02731432771598623,
+        "off_dist_soundness": 0.02390859525358434,
+        "compression": 0.05228446980297472,
+        "on_dist_compression": 0.23770687941290983,
+        "off_dist_compression": 0.21995354081508825,
         "distinction": 0.0,
         "on_dist_distinction": 0.0,
         "off_dist_distinction": 0.0,
         "terminal_recall_on": 0.0,
         "terminal_recall_off": 0.0,
         "soft_mn_score": 0.0,
-        "invalid_mass": 0.6230001971578611,
+        "invalid_mass": 0.6297397307839814,
         "on_dist_invalid_mass": 0.6206988133018964,
-        "off_dist_invalid_mass": 0.6253015810138259,
+        "off_dist_invalid_mass": 0.6387806482660665,
+        "on_dist_cal_invalid_mass": 0.8347295316277399,
+        "off_dist_cal_invalid_mass": 0.8453759551247467,
         "failure_rate_bound": 1.0
       },
       "vafa": {
@@ -212,7 +220,7 @@
         "random_detour_p30": 0.0,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 0.08397197723388672
+      "elapsed_s": 0.08869671821594238
     },
     {
       "id": "diag_conflation_origin_only",
@@ -222,23 +230,25 @@
       "ours": {
         "score": 0.0,
         "on_dist_score": 0.0,
-        "off_dist_score": 0.04073644967860216,
-        "detour_gap": -0.04073644967860216,
-        "soundness": 0.004500306610793183,
-        "on_dist_soundness": 0.27902089637046074,
-        "off_dist_soundness": 0.016128923207307206,
-        "compression": 0.0044378766384889036,
-        "on_dist_compression": 0.10970518943041374,
-        "off_dist_compression": 0.04045275033505921,
+        "off_dist_score": 0.04363490693143707,
+        "detour_gap": -0.04363490693143707,
+        "soundness": 0.009251362738012154,
+        "on_dist_soundness": 0.3112504533605144,
+        "off_dist_soundness": 0.029723210482512967,
+        "compression": 0.007065539664684432,
+        "on_dist_compression": 0.10931333158766467,
+        "off_dist_compression": 0.06463566302540297,
         "distinction": 0.0,
         "on_dist_distinction": 0.0,
-        "off_dist_distinction": 0.10324726091509116,
+        "off_dist_distinction": 0.05263241697155178,
         "terminal_recall_on": 0.0,
         "terminal_recall_off": 0.05,
         "soft_mn_score": 0.0,
-        "invalid_mass": 0.546945487269806,
+        "invalid_mass": 0.5154835172608943,
         "on_dist_invalid_mass": 0.3465501792114696,
-        "off_dist_invalid_mass": 0.7473407953281423,
+        "off_dist_invalid_mass": 0.6844168553103188,
+        "on_dist_cal_invalid_mass": 0.4421017535782045,
+        "off_dist_cal_invalid_mass": 0.8275957933154966,
         "failure_rate_bound": 1.0
       },
       "vafa": {
@@ -265,7 +275,7 @@
         "random_detour_p30": 0.0,
         "adv_detour_p30": 0.0
       },
-      "elapsed_s": 0.06983113288879395
+      "elapsed_s": 0.07362151145935059
     }
   ]
 }

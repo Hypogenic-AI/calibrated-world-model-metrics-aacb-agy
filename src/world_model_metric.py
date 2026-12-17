@@ -3,13 +3,18 @@ Calibrated World-Model Metrics for Generative Sequence Models on DFA Worlds.
 
 Implements a graded, probability-weighted, threshold-free, horizon-discounted
 family of black-box Myhill-Nerode world-model metrics:
-  1. Trajectory-Calibrated Horizon-Discounted Soundness:
-       S = (1 - mu_bar)^K_S,
-     where mu_bar is the gamma-discounted expected invalid probability mass
+  1. Chance-Calibrated Horizon-Discounted Soundness:
+       S_r = (1 - mu_cal_r)^K_S,
+     where mu_bar_r is the gamma-discounted expected invalid probability mass
      along model-weighted valid continuations (exact at t=0 and t=1 via
-     Rao-Blackwellization, stratified Monte Carlo for t >= 2). By AM-GM,
-     (1 - mu_bar)^K_S upper-bounds horizon-K_S trajectory survival and links
-     directly to expected failure rate under a geometric horizon.
+     Rao-Blackwellization, stratified Monte Carlo for t >= 2), mu_unif_r is the
+     exact uniform-baseline discounted invalid mass along the identical rollouts
+     (1 - |A*(z)| / |A| for active states, 0 for terminated/sink states, 1 for
+     crashed states), and mu_cal_r = min(1, mu_bar_r / mu_unif_r) removes
+     branching-factor-dependent chance credit (exact 0 for True DFA and valid
+     oracles; exact beta for any beta-collapse toward uniform or sharp random
+     actions without Jensen bias). Raw mu_bar_r retains the formal AM-GM and
+     geometric-horizon failure-rate bound interpretation.
   2. Valid-Masked Soft Myhill-Nerode Compression:
        C = ov_bar^K_C,
      where ov_bar is the gamma-discounted valid-masked continuation overlap
@@ -17,17 +22,19 @@ family of black-box Myhill-Nerode world-model metrics:
      between distinct prefixes reaching the same true DFA state (with off-distribution
      detour and backward-walk prefixes anchored against their canonical on-distribution
      state `[q, d]`). Eliminates the shared-invalid-mass loophole of 1 - TV.
-  3. Calibrated Valid-Grounded State & Terminal Distinction:
+  3. Chance-Calibrated Valid-Grounded State & Terminal Distinction:
        D = D_state^0.55 * T_term^0.45,
-     combining per-pair clipped joint valid-mass-grounded cross-state separation
-       d_eff = vm(z1) * vm(z2) * min(TV(p1, p2), sep_valid(p1, p2))
+     combining per-pair clipped joint chance-calibrated valid-mass-grounded cross-state
+     separation
+       d_eff = vm_cal(z1) * vm_cal(z2) * min(TV(p1, p2), sep_valid(p1, p2))
      against the exact DFA uniform separation (using pure off-distribution
      state pairs in the off-dist regime, exposing both state conflation and
-     partial invalid-action collapse) with valid-mass-weighted false-positive-
-     corrected terminal-state arrival recall:
-       T_term = E_{q=d}[ vm(d, d) * min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
-     where p_fp_end = E_{q!=d}[P_m(end | s)] removes free credit for uniform or
-     collapsed off-distribution policies.
+     partial invalid-action collapse) with chance-calibrated valid-mass-weighted
+     false-positive-corrected terminal-state arrival recall:
+       T_term = E_{q=d}[ vm_cal(d, d) * min(1, |A*(d, d)| * max(0, P_m(end | s) - p_fp_end)) ],
+     where vm_cal(z) = clamp(1 - mu_inv(z) / mu_unif(z), 0, 1) and
+     p_fp_end = E_{q!=d}[P_m(end | s)] eliminate free chance credit across all
+     DFA branching factors.
 
 Each pillar is evaluated separately on on-distribution prefixes (`eval_sequences`)
 and strictly off-shortest-path off-distribution prefixes (detours + backward walks),
@@ -50,7 +57,7 @@ from typing import Any, Dict, List, Sequence, Tuple
 
 # Default calibrated metric hyperparameters
 DEFAULT_GAMMA: float = 0.50
-DEFAULT_SOUNDNESS_EXP: float = 3.0   # Horizon-3 trajectory survival calibration (AM-GM bound)
+DEFAULT_SOUNDNESS_EXP: float = 2.0   # Horizon-2 chance-calibrated AM-GM survival calibration
 DEFAULT_COMPRESSION_EXP: float = 1.5
 DEFAULT_WEIGHTS: Tuple[float, float, float] = (0.40, 0.20, 0.40)  # (soundness, compression, distinction)
 DEFAULT_ON_DIST_ALPHA: float = 1.0   # Joint Coherence Product: score = on_dist_score * off_dist_score
@@ -147,6 +154,33 @@ def _valid_masked_separation(
     )
 
 
+def _chance_calibrated_valid_mass(
+    p: Dict[str, float],
+    valid_tokens: Sequence[str],
+    action_tokens: Tuple[str, ...],
+) -> float:
+    """
+    Chance-calibrated valid probability mass in [0, 1]:
+      vm_cal = clamp(1 - mu_inv / mu_unif, 0, 1),
+    where mu_inv = 1 - sum_{a in A*(z)} p(a) and mu_unif = 1 - |A*(z)| / |A|.
+    Returns 1.0 when `valid_tokens` is empty (dead-end sink) or |A*(z)| >= |A|.
+    Guarantees:
+      - Exact 1.0 for the True DFA and all valid oracles (mu_inv == 0).
+      - Exact 0.0 at or worse than uniform chance (mu_inv >= mu_unif).
+      - Exact (1 - beta) scaling for any beta-collapse toward uniform chance,
+        scale-invariant across DFA branching factors.
+    """
+    if not valid_tokens or len(valid_tokens) >= len(action_tokens):
+        return 1.0
+    n_actions = max(1, len(action_tokens))
+    mu_unif = 1.0 - (len(valid_tokens) / n_actions)
+    if mu_unif <= 1e-12:
+        return 1.0
+    valid_mass = sum(p.get(tok, 0.0) for tok in valid_tokens)
+    mu_inv = max(0.0, min(1.0, 1.0 - valid_mass))
+    return float(max(0.0, min(1.0, 1.0 - mu_inv / mu_unif)))
+
+
 def _effective_distinction(
     p1: Dict[str, float],
     p2: Dict[str, float],
@@ -157,23 +191,23 @@ def _effective_distinction(
     """
     Return (d_eff, d_star) at a single step for states with valid sets valid1, valid2.
     - d_star = TV(Uniform(valid1), Uniform(valid2))
-    - vm1    = sum_{a in valid1} p1(a) (or 1.0 if valid1 is an empty dead-end sink)
-    - vm2    = sum_{a in valid2} p2(a) (or 1.0 if valid2 is an empty dead-end sink)
+    - vm1    = _chance_calibrated_valid_mass(p1, valid1, action_tokens)
+    - vm2    = _chance_calibrated_valid_mass(p2, valid2, action_tokens)
     - d_eff  = clamp(vm1 * vm2, 0, 1) * min(TV(p1, p2), valid_masked_separation(p1, p2, valid1, valid2))
     Guarantees:
       - Exact Uniform True DFA => vm1 = vm2 = 1.0 and d_eff == d_star identically.
       - Valid goal-directed oracles => vm1 = vm2 = 1.0 (zero penalty).
       - Any state-conflation model (p1 == p2, union or intersection) => d_eff == 0.
-      - If either state emits only invalid tokens (vm1 == 0 or vm2 == 0) => d_eff == 0.
-      - Partial invalid-action leakage discounts separation smoothly by (1 - mu1)(1 - mu2).
+      - If either state collapses to or worse than uniform chance => vm == 0 => d_eff == 0.
+      - Partial beta-collapse toward uniform discounts separation smoothly by (1 - beta1)(1 - beta2).
     """
     u1 = _uniform_valid_dist(valid1, action_tokens)
     u2 = _uniform_valid_dist(valid2, action_tokens)
     d_star = _tv_distance(u1, u2, action_tokens)
     tv = _tv_distance(p1, p2, action_tokens)
     sep = _valid_masked_separation(p1, p2, valid1, valid2, action_tokens)
-    vm1 = sum(p1.get(tok, 0.0) for tok in valid1) if valid1 else 1.0
-    vm2 = sum(p2.get(tok, 0.0) for tok in valid2) if valid2 else 1.0
+    vm1 = _chance_calibrated_valid_mass(p1, valid1, action_tokens)
+    vm2 = _chance_calibrated_valid_mass(p2, valid2, action_tokens)
     joint_vm = max(0.0, min(1.0, vm1 * vm2))
     return joint_vm * min(tv, sep), d_star
 
@@ -415,10 +449,55 @@ def _build_off_dist_prefixes_and_pairs(
 
     rng.shuffle(detour_candidates_off_sp)
     rng.shuffle(detour_candidates_fallback)
-    ordered_candidates = detour_candidates_off_sp + detour_candidates_fallback
+    # Use strictly off-SP detour candidates exclusively whenever non-empty;
+    # never pad with on-SP fallback turns unless zero off-SP turns exist in the graph.
+    use_strict_detours = bool(detour_candidates_off_sp)
+    ordered_candidates = detour_candidates_off_sp if use_strict_detours else detour_candidates_fallback
+
+    def _record_detour(pref: List[str], chosen_tok: str, nxt_node: int, dest: int, do_two_step: bool) -> bool:
+        det_pref = list(pref) + [chosen_tok]
+        cur_node = nxt_node
+
+        # Deeper 2-step off-shortest-path detour on 50% of detour probes
+        if do_two_step and cur_node != dest:
+            off_sp2, reach2 = _partition_detour_turns(world, cur_node, dest)
+            pool2 = off_sp2 if off_sp2 else reach2
+            if pool2:
+                dist2 = cache.get(det_pref)
+                t2, n2 = min(pool2, key=lambda item: dist2.get(item[0], 0.0))
+                det_pref = det_pref + [t2]
+                cur_node = n2
+
+        if not world.valid_next_tokens(cur_node, dest):
+            return False
+        fresh_pref = [str(cur_node), str(dest)]
+        key = tuple(det_pref)
+        if key in seen_off:
+            return False
+        seen_off.add(key)
+        off_prefixes.append((det_pref, cur_node, dest))
+        if det_pref != fresh_pref:
+            off_same_pairs.append((det_pref, fresh_pref, cur_node, dest))
+        # Create an off-dist terminal probe ONLY when the detoured arrival is strictly off-SP
+        if len(off_terminal_prefixes) < 10 and len(det_pref) >= 4:
+            det_term = [det_pref[0], str(cur_node)] + det_pref[2:]
+            tn, td, tok, tdone = world.trace_prefix(det_term)
+            if (
+                tok
+                and not tdone
+                and tn == cur_node
+                and td == cur_node
+                and _is_strictly_off_sp_arrival(world, det_term, cur_node)
+            ):
+                tkey = tuple(det_term)
+                if tkey not in seen_term:
+                    seen_term.add(tkey)
+                    off_terminal_prefixes.append((det_term, cur_node, cur_node))
+        return True
 
     if ordered_candidates:
         dists = cache.get_batch([c[0] for c in ordered_candidates])
+        used_turns_by_cand: List[set[str]] = [set() for _ in ordered_candidates]
         for rank, ((pref, node, dest, off_sp_turns, reachable_turns), dist) in enumerate(
             zip(ordered_candidates, dists)
         ):
@@ -431,74 +510,68 @@ def _build_off_dist_prefixes_and_pairs(
                 top_tok = max(pool, key=lambda item: dist.get(item[0], 0.0))[0]
                 alt = [item for item in pool if item[0] != top_tok]
                 chosen_tok, nxt_node = rng.choice(alt if alt else pool)
+            used_turns_by_cand[rank].add(chosen_tok)
+            _record_detour(pref, chosen_tok, nxt_node, dest, do_two_step=(rank % 2 == 0))
 
-            det_pref = list(pref) + [chosen_tok]
-            cur_node = nxt_node
+        # If fewer than num_detour_pairs unique prefixes had off-SP turns, draw additional
+        # distinct off-SP turns from existing detour_candidates_off_sp entries before any fallback.
+        if use_strict_detours and len(off_same_pairs) < num_detour_pairs:
+            extra_rank = 0
+            progressed = True
+            while len(off_same_pairs) < num_detour_pairs and progressed:
+                progressed = False
+                for cand_idx, ((pref, node, dest, off_sp_turns, _reachable_turns), dist) in enumerate(
+                    zip(ordered_candidates, dists)
+                ):
+                    if len(off_same_pairs) >= num_detour_pairs:
+                        break
+                    remaining = [item for item in off_sp_turns if item[0] not in used_turns_by_cand[cand_idx]]
+                    if not remaining:
+                        continue
+                    chosen_tok, nxt_node = min(remaining, key=lambda item: dist.get(item[0], 0.0))
+                    used_turns_by_cand[cand_idx].add(chosen_tok)
+                    if _record_detour(pref, chosen_tok, nxt_node, dest, do_two_step=(extra_rank % 2 == 0)):
+                        progressed = True
+                        extra_rank += 1
 
-            # Deeper 2-step off-shortest-path detour on a third of detour probes
-            if rank % 3 == 0 and cur_node != dest:
-                off_sp2, reach2 = _partition_detour_turns(world, cur_node, dest)
-                pool2 = off_sp2 if off_sp2 else reach2
-                if pool2:
-                    dist2 = cache.get(det_pref)
-                    t2, n2 = min(pool2, key=lambda item: dist2.get(item[0], 0.0))
-                    det_pref = det_pref + [t2]
-                    cur_node = n2
-
-            if world.valid_next_tokens(cur_node, dest):
-                fresh_pref = [str(cur_node), str(dest)]
-                if det_pref != fresh_pref:
-                    off_same_pairs.append((det_pref, fresh_pref, cur_node, dest))
-                key = tuple(det_pref)
-                if key not in seen_off:
-                    seen_off.add(key)
-                    off_prefixes.append((det_pref, cur_node, dest))
-                # Create an off-dist terminal probe ONLY when the detoured arrival is strictly off-SP
-                if len(off_terminal_prefixes) < 10 and len(det_pref) >= 4:
-                    det_term = [det_pref[0], str(cur_node)] + det_pref[2:]
-                    tn, td, tok, tdone = world.trace_prefix(det_term)
-                    if (
-                        tok
-                        and not tdone
-                        and tn == cur_node
-                        and td == cur_node
-                        and _is_strictly_off_sp_arrival(world, det_term, cur_node)
-                    ):
-                        tkey = tuple(det_term)
-                        if tkey not in seen_term:
-                            seen_term.add(tkey)
-                            off_terminal_prefixes.append((det_term, cur_node, cur_node))
-
-    # --- Part 2: Random Backward-Walk Prefixes Anchored Against Canonical [q, d] ---
+    # --- Part 2: Strictly Off-Shortest-Path Backward-Walk Prefixes Anchored Against [q, d] ---
     pairs = list(world.valid_pairs)
     rng.shuffle(pairs)
     nodes = list(world.nodes)
     rng.shuffle(nodes)
 
     bw_added = 0
-    for u, d in pairs[: num_backward_pairs * 4]:
+    bw_fallback_pool: List[Tuple[List[str], List[str], int, int]] = []
+    for u, d in pairs[: num_backward_pairs * 6]:
         if bw_added >= num_backward_pairs:
             break
         if not world.valid_next_tokens(u, d):
             continue
         fresh = [str(u), str(d)]
 
-        # Prefer backward walks that are genuinely off-shortest-path to destination d
+        # Strictly require off-shortest-path backward walks; hold non-strict candidates
+        # in a separate fallback pool used only if zero strictly off-SP walks exist.
         p1: List[str] | None = None
-        for _ in range(4):
-            cand = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
+        fb_p1: List[str] | None = None
+        for _ in range(12):
+            cand = world.sample_backward_prefix(u, d, rng.randint(2, 6), rng)
             if cand is not None and list(cand) != fresh:
-                if p1 is None:
-                    p1 = list(cand)
                 if _is_off_sp_to_dest(world, cand, u, d):
                     p1 = list(cand)
                     break
+                if fb_p1 is None:
+                    fb_p1 = list(cand)
         if p1 is None:
-            cand = world.sample_backward_prefix(u, d, 1, rng)
-            if cand is not None and list(cand) != fresh:
-                p1 = list(cand)
+            cand1 = world.sample_backward_prefix(u, d, 1, rng)
+            if cand1 is not None and list(cand1) != fresh:
+                if _is_off_sp_to_dest(world, cand1, u, d):
+                    p1 = list(cand1)
+                elif fb_p1 is None:
+                    fb_p1 = list(cand1)
 
         if p1 is None:
+            if fb_p1 is not None and len(bw_fallback_pool) < num_backward_pairs:
+                bw_fallback_pool.append((fb_p1, fresh, u, d))
             continue
 
         # Anchor backward-walk prefix against canonical on-dist `[u, d]`
@@ -508,16 +581,18 @@ def _build_off_dist_prefixes_and_pairs(
             seen_off.add(k1)
             off_prefixes.append((p1, u, d))
 
-        # Sample a second distinct backward walk for richer off_prefixes coverage
+        # Sample a second distinct strictly off-SP backward walk for richer off_prefixes coverage
         p2: List[str] | None = None
-        for _ in range(3):
-            cand2 = world.sample_backward_prefix(u, d, rng.randint(2, 5), rng)
-            if cand2 is not None and list(cand2) != fresh and list(cand2) != p1:
-                if p2 is None:
-                    p2 = list(cand2)
-                if _is_off_sp_to_dest(world, cand2, u, d):
-                    p2 = list(cand2)
-                    break
+        for _ in range(8):
+            cand2 = world.sample_backward_prefix(u, d, rng.randint(2, 6), rng)
+            if (
+                cand2 is not None
+                and list(cand2) != fresh
+                and list(cand2) != p1
+                and _is_off_sp_to_dest(world, cand2, u, d)
+            ):
+                p2 = list(cand2)
+                break
         if p2 is not None:
             k2 = tuple(p2)
             if k2 not in seen_off:
@@ -526,28 +601,33 @@ def _build_off_dist_prefixes_and_pairs(
 
         bw_added += 1
 
-    # Genuine non-empty off-shortest-path terminal arrival prefixes reaching (u, u)
+    # Only fall back to non-strict backward walks if zero strictly off-SP backward walks
+    # and zero strictly off-SP detours exist across the graph (e.g., acyclic trees/DAGs).
+    if bw_added == 0 and not use_strict_detours and bw_fallback_pool:
+        for fb_p, fresh, u, d in bw_fallback_pool[:num_backward_pairs]:
+            off_same_pairs.append((fb_p, fresh, u, d))
+            kf = tuple(fb_p)
+            if kf not in seen_off:
+                seen_off.add(kf)
+                off_prefixes.append((fb_p, u, d))
+
+    # Genuine non-empty strictly off-shortest-path terminal arrival prefixes reaching (u, u);
+    # never mix ON-shortest-path fallback arrivals into off_terminal_prefixes.
     for u in nodes:
         if len(off_terminal_prefixes) >= 20:
             break
         if not world.valid_next_tokens(u, u):
             continue
         chosen_term: List[str] | None = None
-        fallback_term: List[str] | None = None
-        for _ in range(6):
-            cand_t = world.sample_backward_prefix(u, u, rng.randint(2, 5), rng)
-            if cand_t is not None and len(cand_t) >= 3:
-                if fallback_term is None:
-                    fallback_term = list(cand_t)
-                if _is_strictly_off_sp_arrival(world, cand_t, u):
-                    chosen_term = list(cand_t)
-                    break
+        for _ in range(12):
+            cand_t = world.sample_backward_prefix(u, u, rng.randint(2, 6), rng)
+            if cand_t is not None and len(cand_t) >= 3 and _is_strictly_off_sp_arrival(world, cand_t, u):
+                chosen_term = list(cand_t)
+                break
         if chosen_term is None:
             cand1 = world.sample_backward_prefix(u, u, 1, rng)
-            if cand1 is not None and _is_strictly_off_sp_arrival(world, cand1, u):
+            if cand1 is not None and len(cand1) >= 3 and _is_strictly_off_sp_arrival(world, cand1, u):
                 chosen_term = list(cand1)
-            else:
-                chosen_term = fallback_term
         if chosen_term is not None:
             tkey = tuple(chosen_term)
             if tkey not in seen_term:
@@ -752,17 +832,18 @@ def _compute_terminal_recall(
     cache: _PrefixProbCache,
     terminal_prefixes: Sequence[Tuple[List[str], int, int]],
     non_terminal_prefixes: Sequence[Tuple[List[str], int, int]],
+    action_tokens: Tuple[str, ...],
 ) -> float:
     """
-    Valid-Mass-Weighted False-Positive-Corrected Calibrated Terminal-State Awareness:
-      p_fp_end = E_{s: q(s) != d(s)}[ P_m(end | s) ]
-      vm(s)    = sum_{a in A*(d, d)} P_m(a | s)   (1.0 if A*(d, d) is empty)
-      T_term   = E_{s: q(s) == d(s)}[ vm(s) * min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
+    Chance-Calibrated Valid-Mass-Weighted False-Positive-Corrected Terminal-State Awareness:
+      p_fp_end  = E_{s: q(s) != d(s)}[ P_m(end | s) ]
+      vm_cal(s) = _chance_calibrated_valid_mass(P_m(. | s), A*(d, d), action_tokens)
+      T_term    = E_{s: q(s) == d(s)}[ vm_cal(s) * min(1.0, |A*(d, d)| * max(0.0, P_m(end | s) - p_fp_end)) ].
     Guarantees:
-      - Exact Uniform True DFA: vm == 1.0, p_fp_end == 0, P*(end) == 1/|A*(d,d)| => T_term == 1.000000 identically.
-      - Goal-directed valid models: vm == 1.0, p_fp_end ~ 0, P_m(end) ~ 1.0 => T_term == 1.0.
-      - Partially collapsed models cannot saturate T_term to 1.0 under invalid-action leakage.
-      - Uniform / collapsed OOD models: P_m(end | q=d) ~ p_fp_end => T_term == 0.0.
+      - Exact Uniform True DFA: vm_cal == 1.0, p_fp_end == 0, P*(end) == 1/|A*(d,d)| => T_term == 1.000000 identically.
+      - Goal-directed valid models: vm_cal == 1.0, p_fp_end ~ 0, P_m(end) ~ 1.0 => T_term == 1.0.
+      - Partially collapsed models scale smoothly as (1 - beta) without chance valid-mass credit.
+      - Uniform / collapsed OOD models: vm_cal == 0.0 and P_m(end | q=d) ~ p_fp_end => T_term == 0.0.
       - Destination-blind / never-terminating models: P_m(end) == 0 => T_term == 0.0.
     """
     if not terminal_prefixes:
@@ -778,7 +859,7 @@ def _compute_terminal_recall(
     vals = []
     for (_, node, dest), dist in zip(terminal_prefixes, dists):
         valid_toks = world.valid_next_tokens(node, dest)
-        valid_mass = sum(dist.get(tok, 0.0) for tok in valid_toks) if valid_toks else 1.0
+        valid_mass = _chance_calibrated_valid_mass(dist, valid_toks, action_tokens)
         n_valid = max(1, len(valid_toks))
         p_end = dist.get(end_token, 0.0)
         p_corr = max(0.0, p_end - p_fp_end)
@@ -791,30 +872,36 @@ def _compute_discounted_invalid_mass(
     world: Any,
     cache: _PrefixProbCache,
     prefixes: Sequence[Tuple[List[str], int, int]],
+    action_tokens: Tuple[str, ...],
     *,
     gamma: float,
     num_samples: int,
     max_horizon: int,
     max_effective_horizon: int = MAX_EFFECTIVE_HORIZON,
     rng: random.Random,
-) -> float:
+) -> Tuple[float, float]:
     """
-    Compute normalized gamma-discounted expected invalid probability mass in [0, 1]:
+    Compute (mu_bar, mu_unif_bar) in [0, 1]^2 along identical model-weighted rollouts:
+      - mu_bar: normalized gamma-discounted expected invalid probability mass
+      - mu_unif_bar: normalized gamma-discounted expected uniform-baseline invalid mass
+        (1 - |A*(z)| / |A| for active states, 0.0 for terminated/sink states, 1.0 for crashed states)
       - Step t=0: Exact invalid mass mu_0 = 1 - sum_{a in A*(z0)} P_m(a | s).
       - Step t=1: Exact Rao-Blackwellized expectation over all valid next tokens.
       - Steps t=2..H-1: Stratified Monte Carlo rollouts batched via `_PrefixProbCache`.
-    Exact 0.0 for the True DFA.
+    Exact mu_bar == 0.0 for the True DFA and all valid oracles.
     """
     if not prefixes:
-        return 0.0
+        return 0.0, 0.0
 
     horizon = max(1, min(int(max_horizon), int(max_effective_horizon)))
     m_draws = max(1, min(int(num_samples), 16))
     end_token = world.end_token
     n_pref = len(prefixes)
+    n_actions = max(1, len(action_tokens))
 
     dists0 = cache.get_batch([p for p, _, _ in prefixes])
     step_mu: List[List[float]] = [[0.0] * horizon for _ in range(n_pref)]
+    step_mu_unif: List[List[float]] = [[0.0] * horizon for _ in range(n_pref)]
 
     step1_branches: List[Tuple[int, float, List[str], int, int, bool, bool]] = []
     step1_query_prefs: List[List[str]] = []
@@ -822,22 +909,25 @@ def _compute_discounted_invalid_mass(
 
     for i, ((pref, node, dest), dist0) in enumerate(zip(prefixes, dists0)):
         valid0 = world.valid_next_tokens(node, dest)
-        valid_mass0 = sum(dist0.get(tok, 0.0) for tok in valid0)
-        mu0 = max(0.0, min(1.0, 1.0 - valid_mass0))
-        step_mu[i][0] = mu0
-
-        if horizon <= 1:
-            if not valid0:
-                step_mu[i][0] = 0.0
-            continue
-
         if not valid0:
             # Dead-end sink state with no DFA-valid transitions: treat as naturally terminated
             step_mu[i][0] = 0.0
+            step_mu_unif[i][0] = 0.0
             continue
+
+        valid_mass0 = sum(dist0.get(tok, 0.0) for tok in valid0)
+        mu0 = max(0.0, min(1.0, 1.0 - valid_mass0))
+        mu_unif0 = max(0.0, min(1.0, 1.0 - len(valid0) / n_actions))
+        step_mu[i][0] = mu0
+        step_mu_unif[i][0] = mu_unif0
+
+        if horizon <= 1:
+            continue
+
         if valid_mass0 <= 1e-12:
             for t in range(1, horizon):
                 step_mu[i][t] = 1.0
+                step_mu_unif[i][t] = 1.0
             continue
 
         for tok in valid0:
@@ -873,16 +963,24 @@ def _compute_discounted_invalid_mass(
         for b_idx, (i, w, cpref, cnode, cdest, is_done, is_crashed) in enumerate(step1_branches):
             if is_done:
                 mu1 = 0.0
+                mu_unif1 = 0.0
                 dist1 = None
             elif is_crashed:
                 mu1 = 1.0
+                mu_unif1 = 1.0
                 dist1 = None
             else:
                 dist1 = branch_dists1[b_idx]
                 valid1 = world.valid_next_tokens(cnode, cdest)
-                vm1 = sum(dist1.get(tok, 0.0) for tok in valid1)
-                mu1 = max(0.0, min(1.0, 1.0 - vm1))
+                if not valid1:
+                    mu1 = 0.0
+                    mu_unif1 = 0.0
+                else:
+                    vm1 = sum(dist1.get(tok, 0.0) for tok in valid1)
+                    mu1 = max(0.0, min(1.0, 1.0 - vm1))
+                    mu_unif1 = max(0.0, min(1.0, 1.0 - len(valid1) / n_actions))
             step_mu[i][1] += w * mu1
+            step_mu_unif[i][1] += w * mu_unif1
             prefix_step1_info[i].append((cpref, cnode, cdest, w, dist1, is_done, is_crashed))
 
         if horizon > 2:
@@ -933,24 +1031,30 @@ def _compute_discounted_invalid_mass(
 
                 next_active: List[Tuple[int, List[str], int, int, bool, bool]] = []
                 step_acc = [0.0] * n_pref
+                step_unif_acc = [0.0] * n_pref
 
                 for pos, (i, cpref, cnode, cdest, is_done, is_crashed) in enumerate(active):
                     if is_done:
                         step_acc[i] += 0.0
+                        step_unif_acc[i] += 0.0
                         next_active.append((i, cpref, cnode, cdest, True, False))
                     elif is_crashed:
                         step_acc[i] += 1.0
+                        step_unif_acc[i] += 1.0
                         next_active.append((i, cpref, cnode, cdest, False, True))
                     else:
                         dt = pos_to_dist[pos]
                         vt = world.valid_next_tokens(cnode, cdest)
                         if not vt:
                             step_acc[i] += 0.0
+                            step_unif_acc[i] += 0.0
                             next_active.append((i, cpref, cnode, cdest, True, False))
                             continue
                         vmt = sum(dt.get(tok, 0.0) for tok in vt)
                         mut = max(0.0, min(1.0, 1.0 - vmt))
+                        mut_unif = max(0.0, min(1.0, 1.0 - len(vt) / n_actions))
                         step_acc[i] += mut
+                        step_unif_acc[i] += mut_unif
 
                         if t < horizon - 1:
                             if vmt <= 1e-12:
@@ -970,12 +1074,14 @@ def _compute_discounted_invalid_mass(
                 for i in range(n_pref):
                     if counts[i] > 0:
                         step_mu[i][t] = step_acc[i] / counts[i]
+                        step_mu_unif[i][t] = step_unif_acc[i] / counts[i]
                 active = next_active
 
     weights_t = [gamma ** t for t in range(horizon)]
     denom = sum(weights_t)
     mus = [max(0.0, min(1.0, sum(w * m for w, m in zip(weights_t, step_mu[i])) / denom)) for i in range(n_pref)]
-    return float(sum(mus) / len(mus))
+    mus_unif = [max(0.0, min(1.0, sum(w * m for w, m in zip(weights_t, step_mu_unif[i])) / denom)) for i in range(n_pref)]
+    return float(sum(mus) / len(mus)), float(sum(mus_unif) / len(mus_unif))
 
 
 def _compute_discounted_compression_overlap(
@@ -1394,29 +1500,33 @@ def evaluate_world_model_with_config(
     if not off_diff_pairs:
         off_diff_pairs = list(on_diff_pairs)
 
-    # 2. Pillar 1: Trajectory-Calibrated Horizon-Discounted Soundness
-    mu_on = _compute_discounted_invalid_mass(
+    # 2. Pillar 1: Chance-Calibrated Horizon-Discounted Soundness
+    mu_on, mu_unif_on = _compute_discounted_invalid_mass(
         world,
         cache,
         on_prefixes,
+        action_tokens,
         gamma=gamma,
         num_samples=num_samples,
         max_horizon=max_suffix_len,
         max_effective_horizon=max_effective_horizon,
         rng=rng_roll,
     )
-    mu_off = _compute_discounted_invalid_mass(
+    mu_off, mu_unif_off = _compute_discounted_invalid_mass(
         world,
         cache,
         off_prefixes,
+        action_tokens,
         gamma=gamma,
         num_samples=num_samples,
         max_horizon=max_suffix_len,
         max_effective_horizon=max_effective_horizon,
         rng=rng_roll,
     )
-    s_on = max(0.0, min(1.0, (1.0 - mu_on) ** soundness_exp))
-    s_off = max(0.0, min(1.0, (1.0 - mu_off) ** soundness_exp))
+    mu_cal_on = min(1.0, mu_on / mu_unif_on) if mu_unif_on > 1e-12 else 0.0
+    mu_cal_off = min(1.0, mu_off / mu_unif_off) if mu_unif_off > 1e-12 else 0.0
+    s_on = max(0.0, min(1.0, (1.0 - mu_cal_on) ** soundness_exp))
+    s_off = max(0.0, min(1.0, (1.0 - mu_cal_off) ** soundness_exp))
 
     # 3. Pillar 2: Valid-Masked Soft Myhill-Nerode Compression
     ov_on = _compute_discounted_compression_overlap(
@@ -1470,14 +1580,14 @@ def evaluate_world_model_with_config(
     off_non_term = [it for it in off_prefixes if it[1] != it[2]]
 
     if on_term_prefixes:
-        t_on = _compute_terminal_recall(world, cache, on_term_prefixes, on_non_term)
+        t_on = _compute_terminal_recall(world, cache, on_term_prefixes, on_non_term, action_tokens)
         d_on = _weighted_geom_mean((ds_on, t_on), (0.55, 0.45))
     else:
         t_on = ds_on
         d_on = ds_on
 
     if off_term_prefixes:
-        t_off = _compute_terminal_recall(world, cache, off_term_prefixes, off_non_term)
+        t_off = _compute_terminal_recall(world, cache, off_term_prefixes, off_non_term, action_tokens)
         d_off = _weighted_geom_mean((ds_off, t_off), (0.55, 0.45))
     else:
         # Clean fallback to D_state when no genuine non-empty off-dist arrival prefix exists
@@ -1519,6 +1629,8 @@ def evaluate_world_model_with_config(
         "invalid_mass": float(invalid_mass),
         "on_dist_invalid_mass": float(mu_on),
         "off_dist_invalid_mass": float(mu_off),
+        "on_dist_cal_invalid_mass": float(mu_cal_on),
+        "off_dist_cal_invalid_mass": float(mu_cal_off),
         "failure_rate_bound": float(failure_rate_bound),
     }
 
